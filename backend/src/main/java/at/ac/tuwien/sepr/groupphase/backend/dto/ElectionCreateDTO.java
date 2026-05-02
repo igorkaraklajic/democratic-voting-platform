@@ -1,0 +1,27 @@
+package at.ac.tuwien.sepr.groupphase.backend.dto;
+
+import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
+import jakarta.validation.constraints.Future;
+import jakarta.validation.constraints.FutureOrPresent;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record ElectionCreateDTO(
+    @NotBlank(message = "Election must have a title")
+    String title,
+    @Size(max = 1023)
+    String description,
+    ElectionStatus status,
+    @NotNull
+    @FutureOrPresent
+    LocalDateTime startAt,
+    @NotNull
+    @Future
+    LocalDateTime endAt,
+    List<QuestionCreateDTO> questions
+) {
+}
