@@ -1,0 +1,53 @@
+package at.ac.tuwien.sepr.groupphase.backend.service.impl;
+
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCreateDTO;
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterResponseDTO;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
+import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
+import at.ac.tuwien.sepr.groupphase.backend.mapper.VoterMapper;
+import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
+import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
+import jakarta.validation.ValidationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class VoterServiceImpl implements VoterService {
+
+    private final VoterRepository voterRepository;
+    private final VoterMapper voterMapper;
+    private final ElectionService electionService;
+
+    public VoterServiceImpl(VoterRepository voterRepository, VoterMapper voterMapper, ElectionService electionService) {
+        this.voterRepository = voterRepository;
+        this.voterMapper = voterMapper;
+        this.electionService = electionService;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VoterResponseDTO getVoterByFingerprint(String fingerprint) {
+        Voter voter = voterRepository.findByVoterFingerprint(fingerprint)
+                                     .orElseThrow(() -> new ValidationException("Voter not found"));
+
+        if (voter.getStatus().equals(VoterStatus.VOTED)) {
+            throw new ValidationException("Voter has already voted for this election");
+        }
+
+        return voterMapper.toDto(voter);
+    }
+
+    @Override
+    @Transactional
+    public VoterResponseDTO createVoter(VoterCreateDTO toCreate) {
+        electionService.getElectionById(toCreate.electionId());
+        voterRepository.findByVoterFingerprint(toCreate.voterFingerprint())
+            .ifPresent(_ -> {
+                throw new ValidationException("Another voter with the same fingerprint has been found");
+            });
+        Voter voter = voterMapper.toEntity(toCreate);
+        voter.setStatus(VoterStatus.INVITED);
+        return voterMapper.toDto(voterRepository.save(voter));
+    }
+}
