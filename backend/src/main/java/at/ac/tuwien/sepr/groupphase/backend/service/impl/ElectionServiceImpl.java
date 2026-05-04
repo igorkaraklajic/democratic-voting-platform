@@ -2,9 +2,7 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDTO;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDTO;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
+import at.ac.tuwien.sepr.groupphase.backend.entity.*;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
@@ -36,6 +34,7 @@ public class ElectionServiceImpl implements ElectionService {
     public ElectionResponseDTO createElection(ElectionCreateDTO toCreate) {
         //TODO Validate data (endent after startat, no invalid characters)
         Election election = electionMapper.toEntity(toCreate);
+        election.setStatus(ElectionStatus.ACTIVE);
 
         //this tells every question what its corresponding election is
         //and every option what its corresponding question is

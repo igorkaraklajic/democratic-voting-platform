@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public record ElectionCreateDTO(
+    @NotNull
+    Long creatorId,
     @NotBlank(message = "Election must have a title")
     String title,
     @Size(max = 1023)

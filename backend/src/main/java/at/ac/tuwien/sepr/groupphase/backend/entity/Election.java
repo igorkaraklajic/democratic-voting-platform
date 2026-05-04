@@ -27,6 +27,9 @@ public class Election {
     private Long id;
 
     @NotNull
+    private Long creatorId;
+
+    @NotNull
     private String title;
 
     @Column(columnDefinition = "TEXT")
@@ -47,8 +50,9 @@ public class Election {
     public Election() {
     }
 
-    public Election(Long id, String title, String description, ElectionStatus status, LocalDateTime startAt, LocalDateTime endAt, List<Question> questions) {
+    public Election(Long id, Long creatorId, String title, String description, ElectionStatus status, LocalDateTime startAt, LocalDateTime endAt, List<Question> questions) {
         this.id = id;
+        this.creatorId = creatorId;
         this.title = title;
         this.description = description;
         this.status = status;
@@ -65,6 +69,14 @@ public class Election {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getCreatorId() {
+        return creatorId;
+    }
+
+    public void setCreatorId(Long creatorId) {
+        this.creatorId = creatorId;
     }
 
     public String getTitle() {
