@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 public interface UserRepository extends JpaRepository<ApplicationUser, Long> {
 
     /**
-     * Used to retrieve the user given the email
+     * Used to retrieve the user given the email.
      *
      * @param email used for search
      * @return the user with the corresponding email

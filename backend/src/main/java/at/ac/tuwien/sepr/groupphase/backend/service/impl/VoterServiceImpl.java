@@ -1,7 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCreateDTO;
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterResponseDTO;
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.VoterMapper;
@@ -27,7 +27,7 @@ public class VoterServiceImpl implements VoterService {
 
     @Override
     @Transactional(readOnly = true)
-    public VoterResponseDTO getVoterByFingerprint(String fingerprint) {
+    public VoterResponseDto getVoterByFingerprint(String fingerprint) {
         Voter voter = voterRepository.findByVoterFingerprint(fingerprint)
                                      .orElseThrow(() -> new ValidationException("Voter not found"));
 
@@ -40,10 +40,10 @@ public class VoterServiceImpl implements VoterService {
 
     @Override
     @Transactional
-    public VoterResponseDTO createVoter(VoterCreateDTO toCreate) {
+    public VoterResponseDto createVoter(VoterCreateDto toCreate) {
         electionService.getElectionById(toCreate.electionId());
         voterRepository.findByVoterFingerprint(toCreate.voterFingerprint())
-            .ifPresent(_ -> {
+            .ifPresent(a -> {
                 throw new ValidationException("Another voter with the same fingerprint has been found");
             });
         Voter voter = voterMapper.toEntity(toCreate);

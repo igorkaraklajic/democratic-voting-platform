@@ -1,12 +1,11 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
-import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record ElectionResponseDTO(
+public record ElectionResponseDto(
     Long id,
     Long creatorId,
     String title,
@@ -14,5 +13,5 @@ public record ElectionResponseDTO(
     ElectionStatus status,
     LocalDateTime startAt,
     LocalDateTime endAt,
-    List<QuestionResponseDTO> questions
+    List<QuestionResponseDto> questions
 ) {}

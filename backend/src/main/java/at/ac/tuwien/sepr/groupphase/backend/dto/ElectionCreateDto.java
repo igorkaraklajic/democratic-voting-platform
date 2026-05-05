@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record ElectionCreateDTO(
+public record ElectionCreateDto(
     @NotNull
     Long creatorId,
     @NotBlank(message = "Election must have a title")
@@ -24,6 +24,6 @@ public record ElectionCreateDTO(
     @NotNull
     @Future
     LocalDateTime endAt,
-    List<QuestionCreateDTO> questions
+    List<QuestionCreateDto> questions
 ) {
 }

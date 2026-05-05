@@ -1,4 +1,5 @@
 package at.ac.tuwien.sepr.groupphase.backend.entity;
 
-public enum ElectionStatus {ACTIVE, CLOSED
+public enum ElectionStatus {
+    ACTIVE, CLOSED
 }
