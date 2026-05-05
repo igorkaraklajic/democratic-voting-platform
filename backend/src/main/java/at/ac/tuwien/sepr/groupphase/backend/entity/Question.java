@@ -60,25 +60,60 @@ public class Question {
 
     // Getters and Setters
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getText() { return text; }
-    public void setText(String text) { this.text = text; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public QuestionType getType() { return type; }
-    public void setType(QuestionType type) { this.type = type; }
+    public String getText() {
+        return text;
+    }
 
-    public int getMinChoices() { return minChoices; }
-    public void setMinChoices(int minChoices) { this.minChoices = minChoices; }
+    public void setText(String text) {
+        this.text = text;
+    }
 
-    public int getMaxChoices() { return maxChoices; }
-    public void setMaxChoices(int maxChoices) { this.maxChoices = maxChoices; }
+    public QuestionType getType() {
+        return type;
+    }
 
-    public Election getElection() { return election; }
-    public void setElection(Election election) { this.election = election; }
+    public void setType(QuestionType type) {
+        this.type = type;
+    }
 
-    public List<Option> getOptions() { return options; }
-    public void setOptions(List<Option> options) { this.options = options; }
+    public int getMinChoices() {
+        return minChoices;
+    }
+
+    public void setMinChoices(int minChoices) {
+        this.minChoices = minChoices;
+    }
+
+    public int getMaxChoices() {
+        return maxChoices;
+    }
+
+    public void setMaxChoices(int maxChoices) {
+        this.maxChoices = maxChoices;
+    }
+
+    public Election getElection() {
+        return election;
+    }
+
+    public void setElection(Election election) {
+        this.election = election;
+    }
+
+    public List<Option> getOptions() {
+        return options;
+    }
+
+    public void setOptions(List<Option> options) {
+        this.options = options;
+    }
 }
 

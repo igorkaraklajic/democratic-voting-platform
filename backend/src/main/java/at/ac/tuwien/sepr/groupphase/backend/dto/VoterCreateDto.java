@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-public record VoterCreateDTO(
+public record VoterCreateDto(
     @NotNull
     Long electionId,
     @Email
