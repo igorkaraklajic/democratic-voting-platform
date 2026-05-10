@@ -3,7 +3,11 @@
     <h1>Homepage</h1>
 
     <router-link to="/create">
-      <button>Create Election</button>
+      <Button label="Create Election" />
+    </router-link>
+
+    <router-link to="/inputs">
+      <Button label="View Inputs" />
     </router-link>
   </div>
 </template>

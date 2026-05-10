@@ -1,9 +1,60 @@
-import './assets/main.css'
+import "./assets/main.css";
 
-import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router'
+import { createApp } from "vue";
+import App from "./App.vue";
+import router from "./router";
 
-createApp(App)
-  .use(router)
-  .mount('#app')
+import PrimeVue from "primevue/config";
+import { definePreset } from "@primeuix/themes";
+import Aura from "@primeuix/themes/aura";
+import Button from "primevue/button";
+import InputText from "primevue/inputtext";
+import InputNumber from "primevue/inputnumber";
+import Select from "primevue/select";
+import MultiSelect from "primevue/multiselect";
+import Checkbox from "primevue/checkbox";
+import DatePicker from "primevue/datepicker";
+import Textarea from "primevue/textarea";
+import "primeicons/primeicons.css";
+
+const MyPreset = definePreset(Aura, {
+  semantic: {
+    primary: {
+      50: "{blue.50}",
+      100: "{blue.100}",
+      200: "{blue.200}",
+      300: "{blue.300}",
+      400: "{blue.400}",
+      500: "{blue.500}",
+      600: "{blue.600}",
+      700: "{blue.700}",
+      800: "{blue.800}",
+      900: "{blue.900}",
+      950: "{blue.950}",
+    },
+  },
+});
+
+const app = createApp(App);
+
+app.use(router);
+app.use(PrimeVue, {
+  theme: {
+    preset: MyPreset,
+    options: {
+      prefix: "p",
+      darkModeSelector: "system",
+      cssLayer: false,
+    },
+  },
+});
+app.component("Button", Button);
+app.component("InputText", InputText);
+app.component("InputNumber", InputNumber);
+app.component("Select", Select);
+app.component("MultiSelect", MultiSelect);
+app.component("Checkbox", Checkbox);
+app.component("DatePicker", DatePicker);
+app.component("Textarea", Textarea);
+
+app.mount("#app");
