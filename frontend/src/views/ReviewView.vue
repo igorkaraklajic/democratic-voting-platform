@@ -1,3 +1,36 @@
+<template>
+  <div v-if="election">
+    <h2>Review your Election</h2>
+    
+    <div class="review-box">
+      <p><strong>Title:</strong> {{ election.title }}</p>
+      <p><strong>Description:</strong> {{ election.description }}</p>
+      <p><strong>Starts at:</strong> {{ election.startAt }}</p>
+    </div>
+
+    <h3>Questions:</h3>
+    <ul>
+      <!-- loop through questions of backend-->
+      <li v-for="(question, qIndex) in election.questions" :key="qIndex">
+        {{ question.text }} (Typ: {{ question.type }})
+        
+        <ul>
+          <!-- loop through options of each question -->
+          <li v-for="(option, oIndex) in question.options" :key="oIndex">
+            {{ option.text }}
+          </li>
+        </ul>
+      </li>
+    </ul>
+    
+    <button @click="confirm">Save</button>
+  </div>
+
+  <div v-else>
+    <p>Loading Data...</p>
+  </div>
+</template>
+
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -28,35 +61,3 @@ onMounted(async () => {
 })
 </script>
 
-<template>
-  <div v-if="election">
-    <h2>Review your Election</h2>
-    
-    <div class="review-box">
-      <p><strong>Titel:</strong> {{ election.title }}</p>
-      <p><strong>Beschreibung:</strong> {{ election.description }}</p>
-      <p><strong>Startet am:</strong> {{ election.startAt }}</p>
-    </div>
-
-    <h3>Questions:</h3>
-    <ul>
-      <!-- loop through questions of backend-->
-      <li v-for="(question, qIndex) in election.questions" :key="qIndex">
-        {{ question.text }} (Typ: {{ question.type }})
-        
-        <ul>
-          <!-- loop through options of each question -->
-          <li v-for="(option, oIndex) in question.options" :key="oIndex">
-            {{ option.text }}
-          </li>
-        </ul>
-      </li>
-    </ul>
-    
-    <button @click="confirm">Save</button>
-  </div>
-
-  <div v-else>
-    <p>Loading Data...</p>
-  </div>
-</template>
