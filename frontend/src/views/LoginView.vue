@@ -41,7 +41,7 @@
     </p>
 
     <p>While login not implemented, you can access the homepage here:
-        <router-link to="/Home">
+        <router-link to="/Home" >
             <button>Homepage</button>
         </router-link>
     </p>
@@ -92,3 +92,4 @@ const handleLogin = async () => {
   }
 };
 </script>
+

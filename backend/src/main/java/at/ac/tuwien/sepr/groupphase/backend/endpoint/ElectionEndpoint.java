@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/elections")
 public class ElectionEndpoint {
@@ -29,5 +31,10 @@ public class ElectionEndpoint {
     @PostMapping
     public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate) {
         return electionService.createElection(toCreate);
+    }
+
+    @GetMapping
+    public List<ElectionResponseDto> getAllElections() {
+        return electionService.getAllElections();
     }
 }
