@@ -9,5 +9,9 @@
     <router-link to="/inputs">
       <Button label="View Inputs" />
     </router-link>
+
+    <router-link to="/electionList">
+      <Button label="View Elections" />
+    </router-link>
   </div>
 </template>

@@ -13,6 +13,8 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.ValidationException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class ElectionServiceImpl implements ElectionService {
 
@@ -30,6 +32,15 @@ public class ElectionServiceImpl implements ElectionService {
         return electionRepository.findById(id)
                 .map(electionMapper::toDto)
                 .orElseThrow(() -> new ValidationException("Election not found"));
+    }
+
+    @Override
+    @Transactional
+    public List<ElectionResponseDto> getAllElections() {
+        return electionRepository.findAll()
+            .stream()
+            .map(electionMapper::toDto)
+            .toList();
     }
 
     @Override

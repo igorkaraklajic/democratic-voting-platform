@@ -23,7 +23,9 @@
       </li>
     </ul>
     
-    <button @click="confirm">Save</button>
+    <router-link to="/Home" class="details-button">
+            Home
+    </router-link>
   </div>
 
   <div v-else>
@@ -61,3 +63,22 @@ onMounted(async () => {
 })
 </script>
 
+<style scoped>
+.election-list {
+  list-style: none;
+  padding: 0;
+}
+
+.details-button {
+  background-color: #42b983;
+  color: white;
+  padding: 8px 16px;
+  text-decoration: none;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.details-button:hover {
+  background-color: #3aa876;
+}
+</style>
