@@ -4,7 +4,6 @@ import  at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import electionguard.keyceremony.KeyCeremonyTrustee;
 
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import java.util.List;
 
 public record ElectionResponseDto(
@@ -13,8 +12,8 @@ public record ElectionResponseDto(
     String title,
     String description,
     ElectionStatus status,
-    OffsetDateTime startAt,
-    OffsetDateTime endAt,
+    LocalDateTime startAt,
+    LocalDateTime endAt,
     List<QuestionResponseDto> questions,
     KeyCeremonyTrustee secretKey
 ) {}
