@@ -6,6 +6,7 @@ import LoginView from '@/views/LoginView.vue'
 import RegisterView from '@/views/RegisterView.vue'
 import VoteView from '@/views/VoteView.vue'
 import InputsView from "@/views/InputsView.vue";
+import ElectionListView from "@/views/ElectionListView.vue";
 
 const routes = [
   { 
@@ -43,6 +44,11 @@ const routes = [
     name: "inputs",
     component: InputsView,
   },
+  {
+    path: "/electionList",
+    name: "electionList",
+    component: ElectionListView,
+  }
 ]
 
 const router = createRouter({
