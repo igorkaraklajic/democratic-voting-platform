@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Entity
@@ -38,8 +39,8 @@ public class Election {
     @Enumerated(EnumType.STRING)
     private ElectionStatus status;
 
-    private LocalDateTime startAt;
-    private LocalDateTime endAt;
+    private OffsetDateTime startAt;
+    private OffsetDateTime endAt;
 
     @OneToMany(mappedBy = "election", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
@@ -50,7 +51,7 @@ public class Election {
     public Election() {
     }
 
-    public Election(Long id, Long creatorId, String title, String description, ElectionStatus status, LocalDateTime startAt, LocalDateTime endAt, List<Question> questions) {
+    public Election(Long id, Long creatorId, String title, String description, ElectionStatus status, OffsetDateTime startAt, OffsetDateTime endAt, List<Question> questions) {
         this.id = id;
         this.creatorId = creatorId;
         this.title = title;
@@ -103,19 +104,19 @@ public class Election {
         this.status = status;
     }
 
-    public LocalDateTime getStartAt() {
+    public OffsetDateTime getStartAt() {
         return startAt;
     }
 
-    public void setStartAt(LocalDateTime startAt) {
+    public void setStartAt(OffsetDateTime startAt) {
         this.startAt = startAt;
     }
 
-    public LocalDateTime getEndAt() {
+    public OffsetDateTime getEndAt() {
         return endAt;
     }
 
-    public void setEndAt(LocalDateTime endAt) {
+    public void setEndAt(OffsetDateTime endAt) {
         this.endAt = endAt;
     }
 
