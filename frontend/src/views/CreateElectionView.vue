@@ -17,103 +17,140 @@
           <Textarea id="description" v-model="description" autoResize rows="5" placeholder="Election description" />
         </div>
 
-        <div class="field">
-          <label for="startAt">Start At</label>
-          <input
-              id="startAt"
-              v-model="startAt"
-              type="datetime-local"
-              :min="now"
-              @change="validateDates"
-          />
-        </div>
+        <div class="form-section">
+          <div class="form-grid">
+            <div class="field">
+              <label for="startAt">Start At</label>
+              <DatePicker 
+                id="startAt" 
+                v-model="startAt" 
+                showTime 
+                hourFormat="24" 
+                :minDate="minDate"
+                @date-select="validateDates" 
+              />
+            </div>
 
-        <div class="field">
-          <label for="endAt">End At</label>
-          <input
-              id="endAt"
-              v-model="endAt"
-              type="datetime-local"
-              :min="startAt || now"
-              @change="validateDates"
-          />
-        </div>
-      </div>
-
-      <hr />
-
-      <!-- All Questions -->
-      <div 
-        class="form-grid question-grid question-container" 
-        v-for="(question, qIndex) in questions" 
-        :key="qIndex" 
-      >
-        <div style="display: flex; justify-content: space-between;">
-          <h3>Question {{ qIndex + 1 }}</h3>
-          <button v-if="questions.length > 1" @click="removeQuestion(qIndex)" class="btn-danger">
-            Remove Question
-          </button>
-        </div>
-
-        <div style="margin-top: 10px;">
-          <label>Question:</label>
-          <input 
-            v-model="question.text" 
-            placeholder="Question text" 
-            class="question-input"
-          />
-        </div>
-
-        <div class="field">
-          <label class="limit-label">Question Type (Multiple Choice cant be sent to backend yet):</label>
-          <select
-            v-model="question.type"
-            @change="handleTypeChange(qIndex)"
-            style="display: block; margin-bottom: 10px;"
-          >
-            <option value="SINGLE_CHOICE">Single Choice</option>
-            <option value="MULTIPLE_CHOICE">Multiple Choice</option>
-          </select>
-
-          <div class="field" v-if="question.type === 'MULTIPLE_CHOICE'">
-            <p class="limit-label">Allowed number of choices:</p>
-            <div class="limit-inputs">
-              <div class="input-with-hint">
-                <label>Min</label>
-                <input
-                  v-model.number="question.minChoices"
-                  type="number"
-                  min="1"
-                  :max="question.maxChoices"
-                  @input="validateChoices(qIndex)"
-                  style="width: 60px;"
-                />
-              </div>
-
-            <div class="input-with-hint"> 
-              <label>Max</label>
-              <input
-                v-model.number="question.maxChoices"
-                type="number"
-                :min="question.minChoices"
-                :max="question.options.length"
-                @input="validateChoices(qIndex)"
-                style="width: 60px;"
+            <div class="field">
+              <label for="endAt">End At</label>
+              <DatePicker 
+                id="endAt" 
+                v-model="endAt" 
+                showTime 
+                hourFormat="24" 
+                :minDate="startAt || minDate"
+                @date-select="validateDates" 
               />
             </div>
           </div>
         </div>
       </div>
 
-        <div class="options-header">
-          <h4>Options</h4>
-          <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
-            <input v-model="option.text" :placeholder="'Option ' + (oIndex + 1)" class="option-input" />
-            <button v-if="question.options.length > 1" @click="removeOption(qIndex, oIndex)"  class="btn-remove">×</button>
+      <!-- Loop through all Questions -->
+      <div v-for="(question, qIndex) in questions" 
+        :key="qIndex" class = "field"> 
+
+        <label for="question">Question {{ qIndex + 1 }} </label>
+        <div class="question-container" >
+          <div class="form-grid">
+            <!-- Question Text -->
+            <div class="field field-full">
+              <label :for="'q-text-' + qIndex">Title</label>
+              <InputText 
+                :id="'q-text-' + qIndex"
+                v-model="question.text" 
+                placeholder="What is your question?" 
+              />
+            </div>
+
+            <!-- Question Type Selection -->
+            
+
+            <!-- Multiple Choice Limits (Only if MC) -->
+            <div class="form-section">
+              <div class="form-grid" :class="{ 'grid-3-cols': question.type === 'MULTIPLE_CHOICE' }">
+                
+                <!-- 1. Type Selection -->
+                <div class="field">
+                  <label for="question-type">Question Type</label>
+                  <Select 
+                    v-model="question.type" 
+                    :options="questionTypes" 
+                    optionLabel="name" 
+                    optionValue="value" 
+                    placeholder="Select Type" 
+                    @change="handleTypeChange(qIndex)"
+                    class="w-full"
+                  />
+                </div>
+
+                <!-- 2. Min Choices -->
+                <div class="field" v-if="question.type === 'MULTIPLE_CHOICE'">
+                  <label for = "min-choices">Min Choices</label>
+                  <input
+                    v-model.number="question.minChoices"
+                    type="number"
+                    min="1"
+                    :max="question.maxChoices"
+                    class="small-number-input"
+                  />
+                </div>
+
+                <!-- 3. Max Choices -->
+                <div class="field" v-if="question.type === 'MULTIPLE_CHOICE'">
+                  <label for="max-choices">Max Choices</label>
+                  <input
+                    v-model.number="question.maxChoices"
+                    type="number"
+                    :min="question.minChoices"
+                    :max="question.options.length"
+                    class="small-number-input"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Options Section -->
+            <div class="field field-full">
+              <div class="options-section-header">
+                <label for="options">Options</label>
+              </div>
+              
+              <div class="options-list">
+                <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
+                  <InputText 
+                    v-model="option.text" 
+                    :placeholder="'Option ' + (oIndex + 1)" 
+                  />
+                  <button 
+                    v-if="question.options.length > 1" 
+                    @click="removeOption(qIndex, oIndex)" 
+                    class="btn-remove btn-small"
+                  >
+                    <i class="pi pi-times"></i> 
+                  </button>
+                </div>
+              </div>
+
+              <button 
+                @click="addOption(qIndex)" 
+                type="button" 
+                class="btn-secondary btn-small add-option-btn"
+              >
+                + Add Option
+              </button>
+            </div>
+            <div class="question-header">
+              <button 
+                v-if="questions.length > 1" 
+                @click="removeQuestion(qIndex)" 
+                class=" btn-danger btn-small"
+              >
+                <i class="pi pi-trash"></i> remove
+              </button>
+            </div>
           </div>
         </div>
-
-        <button @click="addOption(qIndex)" type="button" class="btn-secondary btn-small">+ Add Option</button>
       </div>
     
       <button @click="addQuestion" type="button" class="btn-secondary">
@@ -122,28 +159,48 @@
 
     
 
-      <div class="participants-section">
-        <h3>Participants</h3>
+      <div class="form-section">
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="new-participant-email">Participants</label>
+            
+            <div class="input-group">
+              <InputText 
+                id="new-participant-email" 
+                v-model="newEmail"
+                placeholder="Enter participant email"
+                @keyup.enter="addEmail"
+                class="flex-1"
+              />
+              <button type="button" @click="addEmail" class="btn-primary btn-inline">
+                Add
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        <!-- Add email -->
-        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-          <input
-            v-model="newEmail"
-            placeholder="Enter participant email"
-            @keyup.enter="addEmail"
+
+      <!-- CSV Upload -->
+      <div class="form-section">
+        <label for="csv-upload">Or upload CSV</label>
+        <div class="field">
+          <label for="csv-upload" class="btn-secondary btn-small add-option-btn">
+            <i class="pi pi-upload"></i> Upload
+          </label>
+          
+          <input 
+            id="csv-upload" 
+            type="file" 
+            accept=".csv" 
+            @change="handleCsvUpload" 
+            class="hidden-input"
           />
-          <button type="button" @click="addEmail" class="btn-primary">Add</button>
         </div>
-        
-
-        <!-- CSV Upload -->
-        <div style="margin-bottom: 15px;">
-          <label style="font-size: 0.8rem; display: block; margin-bottom: 5px;">Or upload CSV list:</label>
-          <input type="file" accept=".csv, .txt" @change="handleCsvUpload" />
-        </div>
-
+      
+    
         <!-- List of participants -->
-        <div v-if="participants.length > 0" class="email-list">
+        <div class=" email-list" v-if="participants.length > 0" >
           <div v-for="(email, index) in participants" :key="index" class="email-item">
             <span>{{ email }}</span>
             <button @click="removeEmail(index)" class="btn-remove">×</button>
@@ -151,12 +208,14 @@
           <p style="font-size: 0.8rem; color: #666;">Total: {{ participants.length }} participants</p>
         </div>
         <p v-else style="color: #999; font-style: italic;">No participants added yet.</p>
-      
       </div>
+    </div>
+
+
+    <div class="form-section">
       <div class="actions">
         <hr />
         <button @click="createElection" class="btn-primary">Save and View</button>
-        <button @click="createElection" class="btn-outline">Dev: Vote</button>
       </div>
     </div>
   </div>
@@ -167,36 +226,34 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
+import DatePicker from 'primevue/datepicker'
 
 const router = useRouter()
 const title = ref('')
 const description = ref('')
 const status = ref('ACTIVE')
-const startAt = ref('')
-const endAt = ref('')
-
-
-const now = new Date().toISOString().slice(0, 16);
+const startAt = ref(null) 
+const endAt = ref(null)
+const minDate = ref(new Date())
 
 const participants = ref([])
 const newEmail = ref('')
 
 const validateDates = () => {
-  const currentNow = new Date();
-  const startDate = new Date(startAt.value);
-  const endDate = new Date(endAt.value);
-
-  // if start time is in the past, reset to now and alert user
-  if (startAt.value && startDate < currentNow) {
-    startAt.value = now;
+  const now = new Date()
+  if (startAt.value && startAt.value < now) {
+    startAt.value = now
   }
-
-  // if end time is before start time, alert user
-  if (endAt.value && startAt.value && endDate <= startDate) {
-    const suggestedEnd = new Date(startDate.getTime() + 60 * 60 * 1000);
-    endAt.value = suggestedEnd.toISOString().slice(0, 16);
+  if (endAt.value && startAt.value && endAt.value <= startAt.value) {
+    const suggestedEnd = new Date(startAt.value.getTime() + 60 * 60 * 1000)
+    endAt.value = suggestedEnd
   }
 }
+
+const questionTypes = ref([
+  { name: 'Single Choice', value: 'SINGLE_CHOICE' },
+  { name: 'Multiple Choice', value: 'MULTIPLE_CHOICE' }
+])
 
 const questions = ref([
   {
@@ -221,31 +278,6 @@ const addQuestion = () => {
 const removeQuestion = (qIndex) => {
   if (questions.value.length > 1) {
     questions.value.splice(qIndex, 1)
-  }
-}
-
-
-
-const validateChoices = (qIndex) => {
-  const question = questions.value[qIndex];
-  const totalOptions = question.options.length;
-
-  //cant have more choices than options
-  if (question.maxChoices > totalOptions) {
-    question.maxChoices = totalOptions;
-  }
-  if (question.minChoices > totalOptions-1) {
-    question.minChoices = totalOptions - 1;
-  }
-
-  //max choice has to be at least min choice
-  if (question.maxChoices < question.minChoices) {
-    question.maxChoices = question.minChoices;
-  }
-
-  //min choices must be at least 1
-  if (question.minChoices < 1) {
-    question.minChoices = 1;
   }
 }
 
@@ -414,6 +446,12 @@ h4 {
   gap: 1rem;
 }
 
+.grid-3-cols {
+  grid-template-columns: 2fr 1fr 1fr !important; 
+  gap: 1.5rem;
+  align-items: flex-end; 
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -442,14 +480,19 @@ h3 {
   margin-bottom: 1rem;
 }
 
+.flex-1 {
+  flex: 1;
+}
+
 .question-grid {
   margin-bottom: 1.5rem;
 }
 
 .question-container {
-  border: 1px solid #ccc;
+  border: 1px solid var(--p-surface-300);
   padding: 20px;
   margin-bottom: 20px;
+  border-radius: 4px;
 }
 
 .options-header {
@@ -459,6 +502,8 @@ h3 {
   gap: 1rem;
   margin: 1.5rem 0 1rem;
 }
+
+
 
 .options-list {
   display: flex;
@@ -486,7 +531,7 @@ h3 {
 
 /* Button styles */
 .btn-primary {
-  background: green;
+  background: #1C8BB0;
   color: white;
   padding: 10px 20px;
   border: none;
@@ -495,21 +540,34 @@ h3 {
 }
 
 .btn-secondary {
-  background: #e0e0e0;
+  background: #bcc8cc;
   color: black;
   padding: 10px;
-  width: 100%;
   border: none;
   border-radius: 4px;
+  width: 100%;
   cursor: pointer;
   margin-bottom: 20px;
 }
 
+.btn-inline {
+  width: auto !important;
+  min-width: fit-content;
+  padding: 0.5rem 1.5rem; 
+  white-space: nowrap;    
+}
+
+.add-option-btn {
+  width: auto !important; 
+  padding: 8px 20px;   
+  align-self: flex-start; 
+}
+
 .btn-danger {
-  background: red;
-  color: white;
+  background-color: white;
+  color: #e32733;
   padding: 5px 10px;
-  border: none;
+  border: 1px solid #e32733;
   border-radius: 4px;
   cursor: pointer;
 }
@@ -527,6 +585,7 @@ h3 {
   padding: 5px;
   font-size: 0.9em;
 }
+
 
 /* Email list styles */
 .email-list {
@@ -549,7 +608,7 @@ h3 {
 .btn-remove {
   background: none;
   border: none;
-  color: red;
+  color: #e32733;
   font-size: 1.2em;
   cursor: pointer;
 }
@@ -559,14 +618,33 @@ h3 {
   width: 100%;
   padding: 8px;
   margin-top: 5px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--p-surface-300);
   border-radius: 4px;
+}
+
+.hidden-input {
+  display: none;
+}
+
+.small-number-input {
+  width: 80px; 
+  padding: 13px;
+  border: 1px solid var(--p-surface-300);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.input-group {
+  display: flex;
+  gap: 0.75rem;     
+  align-items: center;
+  width: 100%;
 }
 
 .option-input {
   flex: 1;
   padding: 5px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--p-surface-300);
   border-radius: 4px;
 }
 
