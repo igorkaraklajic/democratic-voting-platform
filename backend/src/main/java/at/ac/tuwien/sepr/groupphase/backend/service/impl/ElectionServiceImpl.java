@@ -1,5 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
+import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
+import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
@@ -23,13 +25,16 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionMapper electionMapper;
     private final ElectionValidator electionValidator;
 
+    private final ElectionGuardService electionGuardService;
+
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
-                               ElectionValidator electionValidator) {
+                               ElectionValidator electionValidator,
+                               ElectionGuardService electionGuardService) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
-
+        this.electionGuardService = electionGuardService;
     }
 
     @Override
@@ -74,6 +79,8 @@ public class ElectionServiceImpl implements ElectionService {
 
 
         Election created = electionRepository.save(election);
-        return electionMapper.toDto(created);
+        ElectionContainer electionContainer = electionGuardService.initializeElection(toCreate);
+
+        return electionMapper.toDto(created, electionContainer.component4());
     }
 }
