@@ -27,6 +27,7 @@
         <checkstyle.version>13.4.0</checkstyle.version>
         <git-commit-id-plugin.version>4.9.10</git-commit-id-plugin.version>
         <zstd-jni.version>1.5.7-7</zstd-jni.version>
+        <kotlin.version>2.3.0</kotlin.version>
     </properties>
 
     <dependencyManagement>
@@ -122,6 +123,18 @@
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib</artifactId>
+            <version>${kotlin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.votingworks</groupId>
+            <artifactId>egklib-all</artifactId>
+            <version>2.0.4-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/libs/egklib-all-2.0.4-SNAPSHOT.jar</systemPath>
         </dependency>
     </dependencies>
 
