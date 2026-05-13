@@ -1,0 +1,80 @@
+package at.ac.tuwien.sepr.groupphase.backend.service.impl;
+
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+@Component
+public class ElectionValidator {
+
+    private static final Pattern INVALID_CHARS_PATTERN = Pattern.compile("[<>]");
+
+    public void validate(ElectionCreateDto dto) throws ValidationListException {
+        List<String> validationErrors = new ArrayList<>();
+        if (dto == null) {
+            throw new ValidationListException("Election data cannot be empty", null);
+        }
+
+        validateDates(dto, validationErrors);
+        validateContent(dto.title(), "Title", validationErrors);
+        if (dto.description() != null) {
+            validateContent(dto.description(), "Description", validationErrors);
+        }
+
+        for (int i = 0; i < dto.questions().size(); i++) {
+            validateQuestion(dto.questions().get(i), i + 1, validationErrors);
+        }
+
+        if (!validationErrors.isEmpty()) {
+            throw new ValidationListException("Error during Validation of Election Data", validationErrors);
+        }
+    }
+
+    private void validateDates(ElectionCreateDto dto, List<String>  validationErrors) {
+        LocalDateTime now = LocalDateTime.now();
+
+        if (dto.startAt() != null && dto.startAt().isBefore(now)) {
+            validationErrors.add("Election start date cannot be in the past");
+        }
+
+        if (dto.endAt() != null && dto.endAt().isBefore(dto.startAt())) {
+            validationErrors.add("Election end date must be after the start date");
+        }
+    }
+
+    private void validateQuestion(QuestionCreateDto question, int index, List<String> validationErrors) {
+        String prefix = "Question " + (index) + ": ";
+        validateContent(question.text(), prefix + "Text", validationErrors);
+
+        int numOptions = question.options().size();
+        if (numOptions < question.minChoices()) {
+            validationErrors.add(prefix + "Logical Error - Choosing at least " + question.minChoices()
+                + " options out of " + numOptions + " is not possible");
+        }
+        if (numOptions < question.maxChoices()) {
+            validationErrors.add("Logical Error - Maximal votes cannot "
+                + "exceed the number of options available");
+        }
+
+        for (int i = 0; i < question.options().size(); i++) {
+            validateOption(question.options().get(i), prefix + "Option " + (i + 1) + ": ", validationErrors);
+        }
+    }
+
+    private void validateOption(OptionCreateDto option, String prefix, List<String> validationErrors) {
+        validateContent(option.text(), prefix + "Text", validationErrors);
+    }
+
+    private void validateContent(String content, String fieldName, List<String> validationErrors) {
+        if (INVALID_CHARS_PATTERN.matcher(content).find()) {
+            validationErrors.add(fieldName + " contains invalid characters (< or > are not allowed)");
+        }
+    }
+}

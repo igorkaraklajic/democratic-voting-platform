@@ -2,6 +2,8 @@ package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 
 import java.util.List;
 
@@ -13,7 +15,7 @@ public interface ElectionService {
      * @param id identifier of the election
      * @return the corresponding election as DTO
      */
-    ElectionResponseDto getElectionById(long id);
+    ElectionResponseDto getElectionById(long id) throws NotFoundException;
 
     /**
      * Creates an election.
@@ -21,7 +23,7 @@ public interface ElectionService {
      * @param toCreate the content of the election
      * @return the successfully created election
      */
-    ElectionResponseDto createElection(ElectionCreateDto toCreate);
+    ElectionResponseDto createElection(ElectionCreateDto toCreate) throws ValidationListException;
 
     /**
      * Returns a list of all elections.
