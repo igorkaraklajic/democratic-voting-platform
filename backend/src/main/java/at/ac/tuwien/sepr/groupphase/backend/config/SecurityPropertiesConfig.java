@@ -19,6 +19,18 @@ public class SecurityPropertiesConfig {
         return new Jwt();
     }
 
+    @Bean
+    @ConfigurationProperties(prefix = "security.password")
+    protected Password password() {
+        return new Password();
+    }
+
+    @Bean
+    @ConfigurationProperties(prefix = "security.login-attempts")
+    protected LoginAttempts loginAttempts() {
+        return new LoginAttempts();
+    }
+
     public static class Auth {
         private String header;
         private String prefix;
@@ -94,6 +106,39 @@ public class SecurityPropertiesConfig {
 
         public void setExpirationTime(Long expirationTime) {
             this.expirationTime = expirationTime;
+        }
+    }
+
+    public static class Password {
+        private Integer bcryptStrength = 12;
+
+        public Integer getBcryptStrength() {
+            return bcryptStrength;
+        }
+
+        public void setBcryptStrength(Integer bcryptStrength) {
+            this.bcryptStrength = bcryptStrength;
+        }
+    }
+
+    public static class LoginAttempts {
+        private Integer maxFailedAttempts = 3;
+        private Long lockDurationSeconds = 900L;
+
+        public Integer getMaxFailedAttempts() {
+            return maxFailedAttempts;
+        }
+
+        public void setMaxFailedAttempts(Integer maxFailedAttempts) {
+            this.maxFailedAttempts = maxFailedAttempts;
+        }
+
+        public Long getLockDurationSeconds() {
+            return lockDurationSeconds;
+        }
+
+        public void setLockDurationSeconds(Long lockDurationSeconds) {
+            this.lockDurationSeconds = lockDurationSeconds;
         }
     }
 }

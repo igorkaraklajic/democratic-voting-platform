@@ -11,10 +11,17 @@ public class SecurityProperties {
 
     private final SecurityPropertiesConfig.Auth auth;
     private final SecurityPropertiesConfig.Jwt jwt;
+    private final SecurityPropertiesConfig.Password password;
+    private final SecurityPropertiesConfig.LoginAttempts loginAttempts;
 
-    public SecurityProperties(SecurityPropertiesConfig.Auth auth, SecurityPropertiesConfig.Jwt jwt) {
+    public SecurityProperties(SecurityPropertiesConfig.Auth auth,
+                              SecurityPropertiesConfig.Jwt jwt,
+                              SecurityPropertiesConfig.Password password,
+                              SecurityPropertiesConfig.LoginAttempts loginAttempts) {
         this.auth = auth;
         this.jwt = jwt;
+        this.password = password;
+        this.loginAttempts = loginAttempts;
     }
 
     public String getAuthHeader() {
@@ -49,4 +56,15 @@ public class SecurityProperties {
         return jwt.getExpirationTime();
     }
 
+    public Integer getBcryptStrength() {
+        return Math.max(4, password.getBcryptStrength());
+    }
+
+    public Integer getMaxFailedLoginAttempts() {
+        return Math.max(1, loginAttempts.getMaxFailedAttempts());
+    }
+
+    public Long getLoginLockDurationSeconds() {
+        return Math.max(1L, loginAttempts.getLockDurationSeconds());
+    }
 }

@@ -27,6 +27,11 @@ security:
     header: Authorization
     prefix: "Bearer "
     login-uri: /api/v1/authentication
+  password:
+    bcrypt-strength: 12
+  login-attempts:
+    max-failed-attempts: 3
+    lock-duration-seconds: 900
   jwt:
     secret: ?E(H+MbQeThWmZq4t7w!z%C*F-J@NcRfUjXn2r5u8x/A?D(G+KbPdSgVkYp3s6v9
     type: JWT
@@ -34,6 +39,13 @@ security:
     audience: secure-app
     # 12 hours in milliseconds
     expiration-time: 43200000
+
+# Dev/QA only: read by UserDataGenerator when the generateData profile is active.
+# Do not enable generateData in production. Override the password with DEV_DATA_GENERATED_USER_PASSWORD outside local development.
+dev-data:
+  generated-user:
+    email: admin@email.com
+    password: ${DEV_DATA_GENERATED_USER_PASSWORD:VoteFlow9!Safe}
 
 management:
   server:
