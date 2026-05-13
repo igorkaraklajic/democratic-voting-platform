@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
-import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
+import  at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
+import electionguard.keyceremony.KeyCeremonyTrustee;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,5 +14,6 @@ public record ElectionResponseDto(
     ElectionStatus status,
     LocalDateTime startAt,
     LocalDateTime endAt,
-    List<QuestionResponseDto> questions
+    List<QuestionResponseDto> questions,
+    KeyCeremonyTrustee secretKey
 ) {}
