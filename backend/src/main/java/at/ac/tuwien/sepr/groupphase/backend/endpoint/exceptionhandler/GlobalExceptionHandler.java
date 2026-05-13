@@ -101,9 +101,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .stream()
             .map(err -> err.getField() + " " + err.getDefaultMessage())
             .collect(Collectors.toList());
-        body.put("errors", errors);
-
-        return new ResponseEntity<>(body, headers, status);
 
         ValidationErrorRestDto dto = new ValidationErrorRestDto("Validation failed", errors);
         return new ResponseEntity<>(dto, headers, status);
