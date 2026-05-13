@@ -6,11 +6,12 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
+import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
 import jakarta.transaction.Transactional;
-import jakarta.validation.ValidationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,18 +21,23 @@ public class ElectionServiceImpl implements ElectionService {
 
     private final ElectionRepository electionRepository;
     private final ElectionMapper electionMapper;
+    private final ElectionValidator electionValidator;
 
-    public ElectionServiceImpl(ElectionRepository electionRepository, ElectionMapper electionMapper) {
+    public ElectionServiceImpl(ElectionRepository electionRepository,
+                               ElectionMapper electionMapper,
+                               ElectionValidator electionValidator) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
+        this.electionValidator = electionValidator;
+
     }
 
     @Override
     @Transactional
-    public ElectionResponseDto getElectionById(long id) {
+    public ElectionResponseDto getElectionById(long id) throws NotFoundException {
         return electionRepository.findById(id)
                 .map(electionMapper::toDto)
-                .orElseThrow(() -> new ValidationException("Election not found"));
+                .orElseThrow(() -> new NotFoundException("Election not found"));
     }
 
     @Override
@@ -45,8 +51,10 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public ElectionResponseDto createElection(ElectionCreateDto toCreate) {
+    public ElectionResponseDto createElection(ElectionCreateDto toCreate) throws ValidationListException {
         //TODO Validate data (endent after startat, no invalid characters)
+        electionValidator.validate(toCreate);
+
         Election election = electionMapper.toEntity(toCreate);
         election.setStatus(ElectionStatus.ACTIVE);
 

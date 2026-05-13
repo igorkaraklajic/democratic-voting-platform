@@ -2,6 +2,8 @@ package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,12 +26,12 @@ public class ElectionEndpoint {
     }
 
     @GetMapping("/{id}")
-    public ElectionResponseDto getElectionById(@PathVariable("id") long id) {
+    public ElectionResponseDto getElectionById(@PathVariable("id") long id) throws NotFoundException {
         return electionService.getElectionById(id);
     }
 
     @PostMapping
-    public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate) {
+    public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate) throws ValidationListException {
         return electionService.createElection(toCreate);
     }
 

@@ -34,7 +34,6 @@ public class VoterServiceImpl implements VoterService {
         if (voter.getStatus().equals(VoterStatus.VOTED)) {
             throw new ValidationException("Voter has already voted for this election");
         }
-
         return voterMapper.toDto(voter);
     }
 
