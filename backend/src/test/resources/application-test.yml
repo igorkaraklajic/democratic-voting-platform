@@ -7,3 +7,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create
+
+security:
+  password:
+    bcrypt-strength: 4
+  login-attempts:
+    max-failed-attempts: 2
+    lock-duration-seconds: 60

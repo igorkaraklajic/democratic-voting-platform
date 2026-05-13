@@ -1,11 +1,17 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
+import at.ac.tuwien.sepr.groupphase.backend.config.properties.SecurityProperties;
 import at.ac.tuwien.sepr.groupphase.backend.endpoint.dto.UserLoginDto;
+import at.ac.tuwien.sepr.groupphase.backend.endpoint.dto.UserRegistrationDto;
+import at.ac.tuwien.sepr.groupphase.backend.endpoint.dto.UserRegistrationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
+import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
+import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.security.JwtTokenizer;
 import at.ac.tuwien.sepr.groupphase.backend.service.UserService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,9 +23,12 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.invoke.MethodHandles;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class CustomUserDetailService implements UserService {
@@ -28,24 +37,42 @@ public class CustomUserDetailService implements UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenizer jwtTokenizer;
+    private final PasswordValidationService passwordValidationService;
+    private final SecurityProperties securityProperties;
 
     @Autowired
-    public CustomUserDetailService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtTokenizer jwtTokenizer) {
+    public CustomUserDetailService(UserRepository userRepository,
+                                   PasswordEncoder passwordEncoder,
+                                   JwtTokenizer jwtTokenizer,
+                                   PasswordValidationService passwordValidationService,
+                                   SecurityProperties securityProperties) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenizer = jwtTokenizer;
+        this.passwordValidationService = passwordValidationService;
+        this.securityProperties = securityProperties;
     }
 
     @Override
+    @Transactional
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        LOGGER.debug("Load all user by email");
+        LOGGER.debug("Load user by email");
         try {
             ApplicationUser applicationUser = findApplicationUserByEmail(email);
 
             List<GrantedAuthority> grantedAuthorities;
             grantedAuthorities = AuthorityUtils.createAuthorityList("ROLE_USER");
 
-            return new User(applicationUser.getEmail(), applicationUser.getPassword(), grantedAuthorities);
+            boolean accountNonLocked = !isLocked(applicationUser);
+            return new User(
+                applicationUser.getEmail(),
+                applicationUser.getPassword(),
+                isEnabled(applicationUser),
+                true,
+                true,
+                accountNonLocked,
+                grantedAuthorities
+            );
         } catch (NotFoundException e) {
             throw new UsernameNotFoundException(e.getMessage(), e);
         }
@@ -54,28 +81,105 @@ public class CustomUserDetailService implements UserService {
     @Override
     public ApplicationUser findApplicationUserByEmail(String email) {
         LOGGER.debug("Find application user by email");
-        ApplicationUser applicationUser = userRepository.findUserByEmail(email);
-        if (applicationUser != null) {
-            return applicationUser;
-        }
-        throw new NotFoundException(String.format("Could not find the user with the email address %s", email));
+        return userRepository.findByEmailIgnoreCase(normalizeEmail(email))
+            .orElseThrow(() -> new NotFoundException(String.format("Could not find the user with the email address %s", email)));
     }
 
     @Override
     public String login(UserLoginDto userLoginDto) {
-        UserDetails userDetails = loadUserByUsername(userLoginDto.getEmail());
-        if (userDetails != null
-            && userDetails.isAccountNonExpired()
-            && userDetails.isAccountNonLocked()
-            && userDetails.isCredentialsNonExpired()
-            && passwordEncoder.matches(userLoginDto.getPassword(), userDetails.getPassword())
-        ) {
-            List<String> roles = userDetails.getAuthorities()
-                .stream()
-                .map(GrantedAuthority::getAuthority)
-                .toList();
-            return jwtTokenizer.getAuthToken(userDetails.getUsername(), roles);
+        ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userLoginDto.getEmail()))
+            .orElseThrow(() -> new BadCredentialsException("Username or password is incorrect"));
+
+        if (!isEnabled(applicationUser) || isLocked(applicationUser)) {
+            throw new BadCredentialsException("Username or password is incorrect");
         }
-        throw new BadCredentialsException("Username or password is incorrect or account is locked");
+
+        if (!passwordEncoder.matches(userLoginDto.getPassword(), applicationUser.getPassword())) {
+            recordFailedLogin(applicationUser);
+            throw new BadCredentialsException("Username or password is incorrect");
+        }
+
+        resetLoginAttempts(applicationUser);
+        List<String> roles = AuthorityUtils.createAuthorityList("ROLE_USER")
+            .stream()
+            .map(GrantedAuthority::getAuthority)
+            .toList();
+        return jwtTokenizer.getAuthToken(applicationUser.getEmail(), roles);
+    }
+
+    @Override
+    @Transactional
+    public UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto) {
+        String email = normalizeEmail(userRegistrationDto.getEmail());
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new DuplicateEmailException("An account with this e-mail address already exists");
+        }
+
+        passwordValidationService.validatePassword(email, userRegistrationDto.getPassword());
+
+        ApplicationUser applicationUser = new ApplicationUser(email, passwordEncoder.encode(userRegistrationDto.getPassword()));
+        applicationUser.setEnabled(true);
+        applicationUser.setFailedLoginAttempts(0);
+
+        try {
+            ApplicationUser savedUser = userRepository.saveAndFlush(applicationUser);
+            // TODO: Send account confirmation e-mail in the dedicated e-mail-delivery ticket.
+            LOGGER.info("Account confirmation e-mail would be sent to {}", savedUser.getEmail());
+            return new UserRegistrationResponseDto(savedUser.getId(), savedUser.getEmail());
+        } catch (DataIntegrityViolationException e) {
+            throw new DuplicateEmailException("An account with this e-mail address already exists");
+        }
+    }
+
+    private boolean isLocked(ApplicationUser applicationUser) {
+        LocalDateTime lockedUntil = applicationUser.getLockedUntil();
+        if (lockedUntil == null) {
+            return false;
+        }
+
+        if (lockedUntil.isAfter(LocalDateTime.now())) {
+            return true;
+        }
+
+        applicationUser.setLockedUntil(null);
+        applicationUser.setFailedLoginAttempts(0);
+        userRepository.save(applicationUser);
+        return false;
+    }
+
+    private boolean isEnabled(ApplicationUser applicationUser) {
+        return applicationUser.getEnabled() == null || Boolean.TRUE.equals(applicationUser.getEnabled());
+    }
+
+    private void recordFailedLogin(ApplicationUser applicationUser) {
+        int failedLoginAttempts = getFailedLoginAttempts(applicationUser) + 1;
+        applicationUser.setFailedLoginAttempts(failedLoginAttempts);
+        if (failedLoginAttempts >= securityProperties.getMaxFailedLoginAttempts()) {
+            applicationUser.setLockedUntil(LocalDateTime.now().plusSeconds(securityProperties.getLoginLockDurationSeconds()));
+        }
+        userRepository.save(applicationUser);
+    }
+
+    private void resetLoginAttempts(ApplicationUser applicationUser) {
+        if (getFailedLoginAttempts(applicationUser) == 0 && applicationUser.getLockedUntil() == null) {
+            return;
+        }
+        applicationUser.setFailedLoginAttempts(0);
+        applicationUser.setLockedUntil(null);
+        userRepository.save(applicationUser);
+    }
+
+    private int getFailedLoginAttempts(ApplicationUser applicationUser) {
+        if (applicationUser.getFailedLoginAttempts() == null) {
+            return 0;
+        }
+        return applicationUser.getFailedLoginAttempts();
+    }
+
+    private String normalizeEmail(String email) {
+        if (email == null) {
+            return null;
+        }
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

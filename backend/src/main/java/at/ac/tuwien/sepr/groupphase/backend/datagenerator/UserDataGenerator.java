@@ -1,0 +1,58 @@
+package at.ac.tuwien.sepr.groupphase.backend.datagenerator;
+
+import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
+import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
+import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+import java.lang.invoke.MethodHandles;
+
+/**
+ * Generates a development account only while the generateData profile is active.
+ * This profile is intended for local development and QA containers, never for production.
+ */
+@Profile("generateData")
+@Component
+public class UserDataGenerator {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final PasswordValidationService passwordValidationService;
+    private final String generatedUserEmail;
+    private final String generatedUserPassword;
+
+    public UserDataGenerator(UserRepository userRepository,
+                             PasswordEncoder passwordEncoder,
+                             PasswordValidationService passwordValidationService,
+                             @Value("${dev-data.generated-user.email:admin@email.com}") String generatedUserEmail,
+                             @Value("${dev-data.generated-user.password:VoteFlow9!Safe}") String generatedUserPassword) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.passwordValidationService = passwordValidationService;
+        this.generatedUserEmail = generatedUserEmail;
+        this.generatedUserPassword = generatedUserPassword;
+    }
+
+    @PostConstruct
+    private void generateUser() {
+        if (userRepository.existsByEmailIgnoreCase(generatedUserEmail)) {
+            LOGGER.debug("development user already generated");
+            return;
+        }
+
+        passwordValidationService.validatePassword(generatedUserEmail, generatedUserPassword);
+        ApplicationUser applicationUser = new ApplicationUser(generatedUserEmail, passwordEncoder.encode(generatedUserPassword));
+        applicationUser.setEnabled(true);
+        applicationUser.setFailedLoginAttempts(0);
+        userRepository.save(applicationUser);
+        LOGGER.info("generated development user {}", generatedUserEmail);
+    }
+}
