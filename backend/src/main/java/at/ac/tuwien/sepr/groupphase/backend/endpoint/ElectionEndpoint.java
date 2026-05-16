@@ -39,6 +39,7 @@ public class ElectionEndpoint {
     }
 
     @GetMapping
+    @Secured("ROLE_USER")
     public List<ElectionResponseDto> getAllElections() {
         return electionService.getAllElections();
     }

@@ -37,7 +37,7 @@ e2e-test:
   script:
     - cd frontend
     - npm ci --legacy-peer-deps
-    - npm run start &
+    - npm run dev &
     - cd ../backend
     - mvn -B clean install -DskipTests
     - java -jar target/*.jar &
@@ -50,11 +50,11 @@ e2e-test:
     expire_in: 1 hour
     reports:
       junit:
-        - '**/cypress/results/*.xml'
+        - "**/cypress/results/*.xml"
     paths:
-      - '**/cypress/videos/*.mp4'
-      - '**/cypress/screenshots/*.png'
-      - '**/cypress/reports/html/**'
+      - "**/cypress/videos/*.mp4"
+      - "**/cypress/screenshots/*.png"
+      - "**/cypress/reports/html/**"
 
 gitinspector:
   stage: test
@@ -65,7 +65,6 @@ gitinspector:
     paths:
       - gitinspector.html
     expire_in: 1 hour
-
 
 build-image:
   stage: build
