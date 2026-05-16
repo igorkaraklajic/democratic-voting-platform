@@ -1,7 +1,7 @@
 <template>
   <div class="create-election-page">
     <div class="page-header">
-      <h1>Create Election</h1>
+      <h1>Create / Edit Election</h1>
       <p>Enter the election details and configure the first question below.</p>
     </div>
 
@@ -215,20 +215,26 @@
     <div class="form-section">
       <div class="actions">
         <hr />
-        <button @click="createElection" class="btn-primary">Save and View</button>
+        <button @click="saveElection" class="btn-primary">
+          {{ isEditMode ? 'Update' : 'Save' }}
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import DatePicker from 'primevue/datepicker'
 
+const isEditMode = computed(() => !!route.params.id);
 const router = useRouter()
+const route = useRoute()
+
+
 const title = ref('')
 const description = ref('')
 const status = ref('ACTIVE')
@@ -238,6 +244,39 @@ const minDate = ref(new Date())
 
 const participants = ref([])
 const newEmail = ref('')
+
+onMounted(async () => {
+  const id = route.params.id;
+  
+  if (id && id !== 'undefined' && !isNaN(Number(id))) {
+    try {
+      const response = await fetch(`/api/elections/${id}`);
+      if (response.ok) {
+        const data = await response.json();
+        
+        title.value = data.title || '';
+        description.value = data.description || '';
+        status.value = data.status || 'ACTIVE';
+        
+        startAt.value = data.startAt ? new Date(data.startAt) : null;
+        endAt.value = data.endAt ? new Date(data.endAt) : null;
+
+        if (data.questions) {
+          questions.value = data.questions.map(q => ({
+            ...q,
+            minChoices: Number(q.minChoices),
+            maxChoices: Number(q.maxChoices),
+            options: q.options || []
+          }));
+        }
+      } else {
+        console.error("Election nicht gefunden");
+      }
+    } catch (error) {
+    console.error("Fehler beim Laden:", error);
+  }
+  }
+});
 
 const validateDates = () => {
   const now = new Date()
@@ -352,7 +391,12 @@ const handleCsvUpload = (event) => {
   event.target.value = null
 }
 
-const createElection = async () => {
+const saveElection = async () => {
+  const method = isEditMode.value ? 'PUT' : 'POST';
+  const url = isEditMode.value 
+    ? `/api/elections/${route.params.id}` 
+    : '/api/elections';
+
   const payload = {
     creatorId: 1, //TODO change later
     
@@ -374,30 +418,25 @@ const createElection = async () => {
   console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
   try {
-    const response = await fetch("/api/elections", {
-      method: "POST",
+    const response = await fetch(url, {
+      method: method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
 
   if (response.ok) {
-    const savedElection = await response.json()
-    router.push(`/review/${savedElection.id}`)
-  } else if (response.status === 400) {
-    // validation error, likely from missing fields or invalid data
-    const errorData = await response.json().catch(() => null);
-    
-    // show errors received from backend if possible, otherwise show generic message
-    if (errorData && errorData.message) {
-      alert(`Validation error: ${errorData.message}`);
+      const result = await response.json();
+      
+      if (!isEditMode.value) {
+        alert("Wahl erfolgreich erstellt!");
+        router.push(`/create/${result.id}`); 
+      } else {
+        alert("Erfolgreich aktualisiert!");
+      }
     } else {
-      alert("Bad request 400 error: Please fill out all required fields correctly.");
+      const errorData = await response.json().catch(() => null);
+      alert(`Fehler: ${errorData?.message || 'Server-Fehler'}`);
     }
-  } else {
-    // everything else (500, 404 etc.)
-    console.error('Server error:', response.status);
-    alert("An unexpected server error occurred.");
-  }
 } catch (error) {
   // backend not reachable
   console.error('Network error:', error)

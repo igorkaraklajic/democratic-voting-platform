@@ -1,29 +1,76 @@
 <template>
-  <div v-if="election">
-    <h2>Review your Election</h2>
 
-    <div class="review-box">
-      <p><strong>Title:</strong> {{ election.title }}</p>
-      <p><strong>Description:</strong> {{ election.description }}</p>
-      <p><strong>Starts at:</strong> {{ election.startAt }}</p>
+  <div class="review-page" v-if="election">
+    <div class="page-header">
+      <h1>Review your Election</h1>
+      <p>Here you can review your election details. Please check all details carefully.</p>
+      <p>This is a preview. The election is not live yet. No data will be saved</p>
+    </div>
+    
+    <div class="form-section">
+      
+      <div class="container field-full form-grid">
+        <div class="field">
+          <p>Start at: </p>
+          <p>{{ formatDateTime(election.startAt) }}</p>
+        </div>
+
+        <div class="field">
+          <p>End at: </p>
+          <p>{{ formatDateTime(election.endAt) }}</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class ="field field-full">
+          <h3>{{ election.title }}</h3>
+        </div>
+
+        <div class ="field field-full">
+          <p>{{ election.description }}</p>
+        </div>
+      </div>
     </div>
 
-    <h3>Questions:</h3>
-    <ul>
-      <!-- loop through questions of backend-->
-      <li v-for="(question, qIndex) in election.questions" :key="qIndex">
-        {{ question.text }} (Typ: {{ question.type }})
 
-        <ul>
-          <!-- loop through options of each question -->
-          <li v-for="(option, oIndex) in question.options" :key="oIndex">
-            {{ option.text }}
-          </li>
-        </ul>
-      </li>
-    </ul>
+    <div class="form-section">
+      <div class="form-grid">
+        <!-- WICHTIG: div statt dev nutzen! -->
+        <div class="field field-full container" v-for="(question, qIndex) in election.questions" :key="qIndex">
+          <p><strong>{{ question.text }}</strong> <small>({{ question.type }})</small></p>
+          
+          <div class="options-container">
+            <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
+              <input 
+                :type="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'" 
+                :id="'opt-' + qIndex + '-' + oIndex"
+                :name="'question-' + qIndex"
+                :value="option.text"
+                v-model="previewData[qIndex]"
+                @change="handleSelection(question, qIndex)"
+              />
+              <label :for="'opt-' + qIndex + '-' + oIndex">
+                {{ option.text }}
+              </label>
+            </div>
+          </div>
 
-    <router-link to="/home" class="details-button"> Home </router-link>
+          <!-- Optional: Anzeige für den Admin, was gerade gewählt ist -->
+          <div class="preview-info" v-if="question.type === 'MULTIPLE_CHOICE'">
+            <small>Gewählt: {{ previewData[qIndex]?.length || 0 }} / Max: {{ question.maxChoices || '∞' }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="form-grid">
+      <router-link :to="`/create/${election.id}`" class="btn-primary">
+        Edit
+      </router-link>
+      <router-link to="/Home" class="btn-primary align-end">
+              Home
+      </router-link>
+    </div>
   </div>
 
   <div v-else>
@@ -35,25 +82,42 @@
 import { ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
 
-const route = useRoute();
-const election = ref(null);
+const route = useRoute()
+const election = ref(null)
+const previewData = ref({})
+
+const formatDateTime = (value) => {
+    if (!value) return '';
+    const date = new Date(value);
+    return new Intl.DateTimeFormat('en-GB', { 
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false 
+    }).format(date);
+};
+
+// logic for handling selection and enforcing max choices for multiple choice questions
+const handleSelection = (question, qIndex) => {
+    if (question.type === 'MULTIPLE_CHOICE') {
+        const selected = previewData.value[qIndex] || [];
+        if (question.maxChoices && selected.length > question.maxChoices) {
+            alert(`Oops! Hier sind maximal ${question.maxChoices} Antworten erlaubt.`);
+            previewData.value[qIndex].pop(); 
+        }
+    }
+};
 
 onMounted(async () => {
-  const id = route.params.id; // Gets ID from URL
-
-  if (!id || id === "undefined" || isNaN(Number(id))) {
-    console.warn("Abbruch: Ungültige oder fehlende ID im Pfad.");
-    return;
-  }
+  const id = route.params.id
+  if (!id || id === 'undefined' || isNaN(Number(id))) return;
 
   try {
     const response = await fetch(`/api/elections/${id}`);
     if (response.ok) {
-      // gets values from backend
-      election.value = await response.json();
-    } else {
-      const errorText = await response.text();
-      console.error("Backend meldet Fehler:", errorText);
+      const data = await response.json()
+      election.value = data
+      data.questions.forEach((q, index) => {
+        previewData.value[index] = q.type === 'MULTIPLE_CHOICE' ? [] : null;
+      });
     }
   } catch (error) {
     console.error("Fehler beim Laden:", error);
@@ -62,21 +126,95 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.election-list {
-  list-style: none;
-  padding: 0;
+.review-page {
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem 3rem;
+  flex-direction: column;
 }
 
-.details-button {
-  background-color: #42b983;
-  color: white;
-  padding: 8px 16px;
-  text-decoration: none;
+.page-header {
+  width: min(100%, 960px);
+  margin: 0 auto 1rem;
+  padding: 0 0.25rem;
+}
+
+.page-header h1,
+h3,
+h4 {
+  margin: 0;
+}
+
+.page-header p {
+  margin-top: 0.5rem;
+  color: var(--p-text-secondary-color);
+}
+
+.form-section {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 0.25rem 0.25rem 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.align-end {
+  justify-self: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.container {
+  border: 1px solid var(--p-surface-300);
+  padding: 20px;
+  margin-bottom: 20px;
   border-radius: 4px;
-  font-weight: bold;
 }
 
-.details-button:hover {
-  background-color: #3aa876;
+.option-row input {
+  margin-right: 15px;  
+  cursor: pointer;
+  width: 12px;        
+  height: 12px;
+}
+
+
+
+/* Button styles */
+.btn-primary {
+  background: #1C8BB0;
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  width: 80px;
+}
+
+.btn-secondary {
+  background: #bcc8cc;
+  color: black;
+  padding: 10px;
+  border: none;
+  border-radius: 4px;
+  width: 100%;
+  cursor: pointer;
+  margin-bottom: 20px;
+}
+
+.btn-primary:hover {
+  background-color: #206d87;
 }
 </style>
