@@ -33,4 +33,13 @@ public interface ElectionService {
     List<ElectionResponseDto> getAllElections();
 
 
+    /**
+     * Updates Election with corresponding Id.
+     *
+     * @param id identifier of the election
+     * @param toUpdate conent of election to update
+     * @return the corresponding election as Dto
+     */
+    ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException;
+
 }

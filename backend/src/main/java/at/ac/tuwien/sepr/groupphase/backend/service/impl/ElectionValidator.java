@@ -4,6 +4,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import org.springframework.stereotype.Component;
 
 import java.time.OffsetDateTime;
@@ -36,6 +37,7 @@ public class ElectionValidator {
             throw new ValidationListException("Error during Validation of Election Data", validationErrors);
         }
     }
+
 
     private void validateDates(ElectionCreateDto dto, List<String>  validationErrors) {
         OffsetDateTime now = OffsetDateTime.now();
