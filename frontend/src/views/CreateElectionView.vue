@@ -200,12 +200,12 @@
       
     
         <!-- List of participants -->
-        <div class=" email-list" v-if="participants.length > 0" >
-          <div v-for="(email, index) in participants" :key="index" class="email-item">
+        <div class=" email-list" v-if="voters.length > 0" >
+          <div v-for="(email, index) in voters" :key="index" class="email-item">
             <span>{{ email }}</span>
             <button @click="removeEmail(index)" class="btn-remove">×</button>
           </div>
-          <p style="font-size: 0.8rem; color: #666;">Total: {{ participants.length }} participants</p>
+          <p style="font-size: 0.8rem; color: #666;">Total: {{ voters.length }} participants</p>
         </div>
         <p v-else style="color: #999; font-style: italic;">No participants added yet.</p>
       </div>
@@ -242,7 +242,7 @@ const startAt = ref(null)
 const endAt = ref(null)
 const minDate = ref(new Date())
 
-const participants = ref([])
+const voters = ref([])
 const newEmail = ref('')
 
 onMounted(async () => {
@@ -361,17 +361,17 @@ const addEmail = () => {
     alert('Please enter a valid email address.')
     return
   }
-  if (participants.value.includes(email)) {
+  if (voters.value.includes(email)) {
     alert('This email is already in the list.')
     return
   }
 
-  participants.value.push(email)
+  voters.value.push(email)
   newEmail.value = ''
 }
 
 const removeEmail = (index) => {
-  participants.value.splice(index, 1)
+  voters.value.splice(index, 1)
 }
 
 const handleCsvUpload = (event) => {
@@ -383,9 +383,9 @@ const handleCsvUpload = (event) => {
     const text = e.target.result
     const emails = text.split(/[,;\n\r]+/)
       .map(email => email.trim().toLowerCase())
-      .filter(email => email.includes('@') && !participants.value.includes(email))
+      .filter(email => email.includes('@') && !voters.value.includes(email))
 
-    participants.value.push(...emails)
+    voters.value.push(...emails)
   }
   reader.readAsText(file)
   event.target.value = null
@@ -413,6 +413,9 @@ const saveElection = async () => {
       options: q.options
         .filter(opt => opt.text.trim() !== '')
         .map(opt => ({ text: opt.text }))
+    })),
+    voters: voters.value.map(address => ({
+      email: address
     }))
   };
   console.log("Sende Payload:", JSON.stringify(payload, null, 2));

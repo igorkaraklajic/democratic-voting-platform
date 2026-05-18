@@ -11,6 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
@@ -36,21 +37,33 @@ public class Election {
     private String description;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "status")
     private ElectionStatus status;
 
     private LocalDateTime startAt;
     private LocalDateTime endAt;
 
+    @NotEmpty
     @OneToMany(mappedBy = "election", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<Question> questions;
 
+    @NotEmpty
+    @OneToMany(mappedBy = "election", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<Voter> voters;
+
+    @Column(columnDefinition = "TEXT")
+    private String customMail;
 
     //constructors
     public Election() {
     }
 
-    public Election(Long id, Long creatorId, String title, String description, ElectionStatus status, LocalDateTime startAt, LocalDateTime endAt, List<Question> questions) {
+    public Election(Long id, Long creatorId, String title,
+                    String description, ElectionStatus status, LocalDateTime startAt,
+                    LocalDateTime endAt, List<Question> questions, List<Voter> voters,
+                    String customMail) {
         this.id = id;
         this.creatorId = creatorId;
         this.title = title;
@@ -59,6 +72,8 @@ public class Election {
         this.startAt = startAt;
         this.endAt = endAt;
         this.questions = questions;
+        this.voters = voters;
+        this.customMail = customMail;
     }
 
     //getters and setters
@@ -125,5 +140,21 @@ public class Election {
 
     public void setQuestions(List<Question> questions) {
         this.questions = questions;
+    }
+
+    public List<Voter> getVoters() {
+        return voters;
+    }
+
+    public void setVoters(List<Voter> voters) {
+        this.voters = voters;
+    }
+
+    public String getCustomMail() {
+        return customMail;
+    }
+
+    public void setCustomMail(String customMail) {
+        this.customMail = customMail;
     }
 }

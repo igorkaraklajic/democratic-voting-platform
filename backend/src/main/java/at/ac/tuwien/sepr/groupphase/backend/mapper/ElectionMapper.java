@@ -10,7 +10,7 @@ import org.mapstruct.Mapping;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 
-@Mapper(componentModel = "spring", uses = {QuestionMapper.class, OptionMapper.class})
+@Mapper(componentModel = "spring", uses = {QuestionMapper.class, OptionMapper.class, VoterMapper.class})
 public interface ElectionMapper {
 
     // Explicit mappings are required because this method has two source parameters
