@@ -1,7 +1,5 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
@@ -30,15 +28,15 @@ public class VoterServiceImpl implements VoterService {
     @Transactional(readOnly = true)
     public VoterValidationResponseDto validateVoterFingerprint(String fingerprint) {
         Voter voter = voterRepository.findByVoterFingerprint(fingerprint)
-                                     .orElseThrow(() -> new ValidationException("Voter not found"));
+            .orElseThrow(() -> new ValidationException("Voter not found"));
 
         if (voter.getStatus().equals(VoterStatus.VOTED)) {
             throw new ValidationException("Voter has already voted for this election");
         }
 
-        return new VoterValidationResponseDto(voter.getElectionId(), voter.getStatus());
+        return new VoterValidationResponseDto(voter.getElection().getId(), voter.getStatus());
     }
-
+    /*
     @Override
     @Transactional
     public VoterResponseDto createVoter(VoterCreateDto toCreate) {
@@ -51,4 +49,5 @@ public class VoterServiceImpl implements VoterService {
         voter.setStatus(VoterStatus.INVITED);
         return voterMapper.toDto(voterRepository.save(voter));
     }
+    */
 }

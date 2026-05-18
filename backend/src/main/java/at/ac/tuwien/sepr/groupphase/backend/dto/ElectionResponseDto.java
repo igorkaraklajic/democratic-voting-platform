@@ -15,5 +15,7 @@ public record ElectionResponseDto(
     LocalDateTime startAt,
     LocalDateTime endAt,
     List<QuestionResponseDto> questions,
+    List<VoterResponseDto> voters,
+    String customMail,
     KeyCeremonyTrustee secretKey
 ) {}

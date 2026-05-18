@@ -7,7 +7,7 @@ import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import org.springframework.stereotype.Component;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -40,7 +40,7 @@ public class ElectionValidator {
 
 
     private void validateDates(ElectionCreateDto dto, List<String>  validationErrors) {
-        OffsetDateTime now = OffsetDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
 
         if (dto.startAt() != null && dto.startAt().isBefore(now)) {
             validationErrors.add("Election start date cannot be in the past");

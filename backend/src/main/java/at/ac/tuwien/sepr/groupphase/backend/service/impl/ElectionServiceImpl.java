@@ -8,6 +8,8 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
+import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
@@ -17,7 +19,6 @@ import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -104,11 +105,21 @@ public class ElectionServiceImpl implements ElectionService {
     @Override
     @Transactional
     public ElectionResponseDto createElection(ElectionCreateDto toCreate) throws ValidationListException {
-        //TODO Validate data (endent after startat, no invalid characters)
+        log.trace("createElection({})",  toCreate);
         electionValidator.validate(toCreate);
 
         Election election = electionMapper.toEntity(toCreate);
-        election.setStatus(ElectionStatus.ACTIVE);
+        if (election.getVoters() != null) {
+            for (Voter voter : election.getVoters()) {
+                voter.setElection(election);
+                voter.setStatus(VoterStatus.PENDING);
+                voter.setVoterFingerprint("TESTPURPOSE"); //TODO change
+            }
+        }
+        //For now, we hardcode the status to scheduled.
+        //One cannot create closed Elections. If election start date is set to "in a minute",
+        // the election will start in a minute
+        election.setStatus(ElectionStatus.SCHEDULED);
 
         //this tells every question what its corresponding election is
         //and every option what its corresponding question is
@@ -130,4 +141,5 @@ public class ElectionServiceImpl implements ElectionService {
 
         return electionMapper.toDto(created, electionContainer.component4());
     }
+
 }

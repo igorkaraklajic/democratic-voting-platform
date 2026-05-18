@@ -3,6 +3,7 @@ logging:
   level:
     root: INFO
     org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
+    org.springframework.scheduling: DEBUG
   pattern:
     level: r=%X{r} ip=%X{ip} u=%X{u} %5p
 
@@ -21,6 +22,15 @@ spring:
     # is disabled since it breaks the principle of least astonishment and leads to bad performance. To learn more,
     # follow this link: https://bit.ly/2LaX9ku
     open-in-view: false
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: office.voteflow@gmail.com
+    password:
+    properties.mail.smtp:
+      auth: true
+      starttls.enable: true
+
 
 security:
   auth:

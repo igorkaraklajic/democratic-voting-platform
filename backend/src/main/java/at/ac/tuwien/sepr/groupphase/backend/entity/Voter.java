@@ -1,12 +1,16 @@
 package at.ac.tuwien.sepr.groupphase.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
@@ -20,13 +24,13 @@ public class Voter {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull
-    @Column(nullable = false)
-    private Long electionId;
+    @ManyToOne(fetch = FetchType.LAZY) // Lädt die Election NICHT aus der DB
+    @JoinColumn(name = "election")
+    @JsonIgnore // Versteckt das Objekt im JSON
+    private Election election;
 
     @Email
     @NotNull
-    @Column(unique = true)
     private String email;
 
     @NotNull
@@ -42,9 +46,9 @@ public class Voter {
     public Voter() {
     }
 
-    public Voter(Long id, Long electionId, String email, VoterStatus status, String voterFingerprint) {
+    public Voter(Long id, String email, VoterStatus status, String voterFingerprint) {
         this.id = id;
-        this.electionId = electionId;
+        //this.electionId = electionId;
         this.email = email;
         this.status = status;
         this.voterFingerprint = voterFingerprint;
@@ -59,7 +63,7 @@ public class Voter {
     public void setId(Long id) {
         this.id = id;
     }
-
+    /*
     public Long getElectionId() {
         return electionId;
     }
@@ -67,6 +71,8 @@ public class Voter {
     public void setElectionId(Long electionId) {
         this.electionId = electionId;
     }
+
+     */
 
     public String getEmail() {
         return email;
@@ -90,5 +96,13 @@ public class Voter {
 
     public void setVoterFingerprint(String voterFingerprint) {
         this.voterFingerprint = voterFingerprint;
+    }
+
+    public void setElection(Election election) {
+        this.election = election;
+    }
+
+    public Election getElection() {
+        return election;
     }
 }

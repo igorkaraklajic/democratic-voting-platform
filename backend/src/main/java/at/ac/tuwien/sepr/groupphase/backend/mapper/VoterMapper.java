@@ -9,7 +9,7 @@ import org.mapstruct.Mapper;
 @Mapper(componentModel = "spring")
 public interface VoterMapper {
 
-    VoterResponseDto toDto(Voter election);
+    VoterResponseDto toDto(Voter voter);
 
     Voter toEntity(VoterCreateDto dto);
 }
