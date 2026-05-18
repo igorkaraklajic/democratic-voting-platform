@@ -5,6 +5,8 @@
       <p>Enter the election details and configure the first question below.</p>
     </div>
 
+    
+
     <div class="form-section">
       <div class="form-grid">
         <div class="field field-full">
@@ -211,6 +213,17 @@
       </div>
     </div>
 
+    <!-- Display global error message if exists -->
+    <div v-if="globalErrorMessage" class="form-section field-full" style="color: red; border: 1px solid red; padding: 10px; margin-bottom: 20px;">
+      <h5>{{ globalErrorMessage }}</h5>
+      <ul v-if="backendErrors.length > 0">
+        <li v-for="(err, index) in backendErrors" :key="index">
+          <!-- Hier wird die Nachricht durch die Funktion geschickt -->
+          {{ formatErrorMessage(err) }}
+        </li>
+      </ul>
+    </div>
+
 
     <div class="form-section">
       <div class="actions">
@@ -233,7 +246,8 @@ import DatePicker from 'primevue/datepicker'
 const isEditMode = computed(() => !!route.params.id);
 const router = useRouter()
 const route = useRoute()
-
+const backendErrors = ref([])
+const globalErrorMessage = ref('')
 
 const title = ref('')
 const description = ref('')
@@ -279,15 +293,35 @@ onMounted(async () => {
 });
 
 const validateDates = () => {
-  const now = new Date()
-  if (startAt.value && startAt.value < now) {
-    startAt.value = now
+  const now = new Date();
+
+  const bufferTime = new Date(now.getTime() + 2 * 60 * 1000); 
+
+  if (startAt.value && new Date(startAt.value) < now) {
+    startAt.value = bufferTime;
   }
-  if (endAt.value && startAt.value && endAt.value <= startAt.value) {
-    const suggestedEnd = new Date(startAt.value.getTime() + 60 * 60 * 1000)
-    endAt.value = suggestedEnd
+
+  if (endAt.value && startAt.value) {
+    const startDateObj = new Date(startAt.value);
+    const endDateObj = new Date(endAt.value);
+
+    if (endDateObj <= startDateObj) {
+      const suggestedEnd = new Date(startDateObj.getTime() + 60 * 60 * 1000);
+      endAt.value = suggestedEnd;
+    }
   }
 }
+
+const toLocalISOString = (dateObj) => {
+  //change format without timezone info, because backend expects local time without timezone  if (!dateObj) return null;
+  const date = new Date(dateObj);
+  if (isNaN(date.getTime())) return null;
+
+  const tzOffset = date.getTimezoneOffset() * 60000; 
+  const localISOTime = new Date(date.getTime() - tzOffset).toISOString();
+  
+  return localISOTime.split('.')[0]; 
+};
 
 const questionTypes = ref([
   { name: 'Single Choice', value: 'SINGLE_CHOICE' },
@@ -392,19 +426,20 @@ const handleCsvUpload = (event) => {
 }
 
 const saveElection = async () => {
+  globalErrorMessage.value = '';
+  backendErrors.value = [];
   const method = isEditMode.value ? 'PUT' : 'POST';
   const url = isEditMode.value 
     ? `/api/elections/${route.params.id}` 
     : '/api/elections';
-
   const payload = {
     creatorId: 1, //TODO change later
     
     title: title.value,
     description: description.value,
     status: status.value, 
-    startAt: startAt.value || null,
-    endAt: endAt.value || null,
+    startAt: toLocalISOString(startAt.value),
+    endAt: toLocalISOString(endAt.value),
     questions: questions.value.map(q => ({
       text: q.text,
       type: q.type,
@@ -427,7 +462,7 @@ const saveElection = async () => {
       body: JSON.stringify(payload),
     });
 
-  if (response.ok) {
+    if (response.ok) {
       const result = await response.json();
       
       if (!isEditMode.value) {
@@ -438,15 +473,43 @@ const saveElection = async () => {
       }
     } else {
       const errorData = await response.json().catch(() => null);
-      alert(`Fehler: ${errorData?.message || 'Server-Fehler'}`);
+      console.error("Validation errors:", errorData);
+      if(errorData){
+        globalErrorMessage.value = errorData.summary || "An unknown error occurred while saving.";
+        backendErrors.value = errorData.errors || [];
+      }else{
+        globalErrorMessage.value = "Server error: The election could not be saved. Please try again later.";
+      }
     }
-} catch (error) {
+
+  } catch (error) {
   // backend not reachable
   console.error('Network error:', error)
   alert("Network error: The backend could not be reached.");
-}
+  }
 
 }
+
+
+const formatErrorMessage = (errorStr) => {
+  if (!errorStr) return '';
+  //error messages for specific question errors, e.g. questions[0].text cannot be empty
+  if (errorStr.includes('questions[')) {
+    const match = errorStr.match(/questions\[(\d+)\]/);
+    const questionNumber = match ? parseInt(match[1]) + 1 : '';
+
+    if (errorStr.includes('.text')) {
+      return `Question ${questionNumber}: Question text cannot be empty.`;
+    }
+    if (errorStr.includes('.options')) {
+      return `Question ${questionNumber}: Answer options must be provided.`;
+    }
+    return `Error with question ${questionNumber}.`;
+  }
+
+  // General error messages
+  return errorStr;
+};
 
 
 </script>
