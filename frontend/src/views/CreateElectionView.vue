@@ -168,13 +168,13 @@
       <div class="form-section">
         <div class="form-grid">
           <div class="field field-full">
-            <label for="new-participant-email">Participants</label>
+            <label for="new-voter-email">Voters</label>
             
             <div class="input-group">
               <InputText 
-                id="new-participant-email" 
+                id="new-voter-email" 
                 v-model="newEmail"
-                placeholder="Enter participant email"
+                placeholder="Enter voter email"
                 @keyup.enter="addEmail"
                 class="flex-1"
               />
@@ -205,15 +205,15 @@
         </div>
       
     
-        <!-- List of participants -->
+        <!-- List of voters -->
         <div class=" email-list" v-if="voters.length > 0" >
           <div v-for="(email, index) in voters" :key="index" class="email-item">
             <span>{{ email }}</span>
             <button @click="removeEmail(index)" class="btn-remove">×</button>
           </div>
-          <p style="font-size: 0.8rem; color: #666;">Total: {{ voters.length }} participants</p>
+          <p style="font-size: 0.8rem; color: #666;">Total: {{ voters.length }} voters</p>
         </div>
-        <p v-else style="color: #999; font-style: italic;">No participants added yet.</p>
+        <p v-else style="color: #999; font-style: italic;">No voters added yet.</p>
       </div>
     </div>
 
