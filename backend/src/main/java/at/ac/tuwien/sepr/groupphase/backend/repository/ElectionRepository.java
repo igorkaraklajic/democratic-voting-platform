@@ -16,4 +16,9 @@ public interface ElectionRepository extends JpaRepository<Election, Long> {
     @Query("SELECT e FROM Election e WHERE e.status = 'ACTIVE' AND e.endAt <= CURRENT TIMESTAMP ")
     List<Election> getElectionsToStop();
 
+    @Query("SELECT e FROM Election e WHERE e.status = 'ACTIVE' "
+        + "AND EXISTS (SELECT v FROM Voter v WHERE v.election = e AND v.status = 'PENDING')")
+    List<Election> getActiveElectionsWithPendingVoters();
+
+
 }
