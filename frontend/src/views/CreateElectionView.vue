@@ -161,6 +161,10 @@
 
     
 
+      <div class="field field-full">
+        <label for="custom-mail">Custom mail text</label>
+        <Textarea id="custom-mail" v-model="customMail" autoResize rows="5" placeholder="Enter custom email text for voters" />
+      </div>
       <div class="form-section">
         <div class="form-grid">
           <div class="field field-full">
@@ -251,6 +255,7 @@ const globalErrorMessage = ref('')
 
 const title = ref('')
 const description = ref('')
+const customMail = ref('')
 const status = ref('ACTIVE')
 const startAt = ref(null) 
 const endAt = ref(null)
@@ -451,7 +456,8 @@ const saveElection = async () => {
     })),
     voters: voters.value.map(address => ({
       email: address
-    }))
+    })),
+    customMail: customMail.value
   };
   console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
