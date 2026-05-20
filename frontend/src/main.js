@@ -46,7 +46,7 @@ app.use(PrimeVue, {
     preset: MyPreset,
     options: {
       prefix: "p",
-      darkModeSelector: "system",
+      darkModeSelector: false,
       cssLayer: false,
     },
   },
