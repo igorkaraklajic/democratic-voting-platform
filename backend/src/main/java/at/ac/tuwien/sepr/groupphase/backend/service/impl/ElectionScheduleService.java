@@ -27,6 +27,7 @@ public class ElectionScheduleService {
 
         stopElections();
         startElections();
+        resendMails();
     }
 
     private void stopElections() {
@@ -46,11 +47,16 @@ public class ElectionScheduleService {
 
         List<Election> toStartList = electionRepository.getElectionsToStart();
         for (Election election : toStartList) {
-            try {
-                electionProcessor.startSingleElection(election.getId());
-            } catch (Exception ex) {
-                log.error("Could not start election: \n{}", ex.getMessage(), ex);
-            }
+            electionProcessor.startSingleElection(election.getId());
+        }
+    }
+
+    private void resendMails() {
+        log.debug("retrying sending mails resendMails()");
+
+        List<Election> electionsWithPendingVoters = electionRepository.getActiveElectionsWithPendingVoters();
+        for (Election election : electionsWithPendingVoters) {
+            electionProcessor.sendMailsToPendingVoters(election);
         }
     }
 

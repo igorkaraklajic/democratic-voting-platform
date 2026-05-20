@@ -28,11 +28,11 @@ public class ElectionProcessor {
         log.info("startSingleElection({})", electionId);
         Election election = electionRepository.getReferenceById(electionId);
         election.setStatus(ElectionStatus.ACTIVE);
-        sendAllMails(election);
+        sendMailsToPendingVoters(election);
         electionRepository.save(election);
     }
 
-    public void sendAllMails(Election election) {
+    public void sendMailsToPendingVoters(Election election) {
         List<Voter> voterList = election.getVoters();
         for (Voter voter : voterList) {
             if (voter.getStatus().equals(VoterStatus.PENDING)) {
