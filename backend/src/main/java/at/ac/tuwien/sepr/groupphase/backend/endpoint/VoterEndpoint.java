@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCastBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
@@ -26,9 +27,9 @@ public class VoterEndpoint {
         return voterService.validateVoterFingerprint(toValidate.fingerprint());
     }
 
-    //    @Secured("ROLE_USER")
-    //    @PostMapping("/create")
-    //    public VoterResponseDto createVoter(@Valid @RequestBody VoterCreateDto toCreate) {
-    //        return voterService.createVoter(toCreate);
-    //    }
+    @PermitAll
+    @PostMapping("/vote")
+    public String vote(@Valid @RequestBody VoterCastBallotDto toVote) {
+        return voterService.castBallot(toVote);
+    }
 }

@@ -1,27 +1,31 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCastBallotDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
-import at.ac.tuwien.sepr.groupphase.backend.mapper.VoterMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
-import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
 import jakarta.validation.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.util.List;
+
 @Service
 public class VoterServiceImpl implements VoterService {
-
     private final VoterRepository voterRepository;
-    private final VoterMapper voterMapper;
-    private final ElectionService electionService;
+    private final ElectionGuardService electionGuardService;
 
-    public VoterServiceImpl(VoterRepository voterRepository, VoterMapper voterMapper, ElectionService electionService) {
+    public VoterServiceImpl(VoterRepository voterRepository, ElectionGuardService electionGuardService) {
         this.voterRepository = voterRepository;
-        this.voterMapper = voterMapper;
-        this.electionService = electionService;
+        this.electionGuardService = electionGuardService;
     }
 
     @Override
@@ -34,20 +38,41 @@ public class VoterServiceImpl implements VoterService {
             throw new ValidationException("Voter has already voted for this election");
         }
 
-        return new VoterValidationResponseDto(voter.getElection().getId(), voter.getStatus());
+        String sessionToken = java.util.UUID.randomUUID().toString();
+        voter.setVotingToken(sessionToken);
+        voter.setTokenExpiry(OffsetDateTime.now().plusMinutes(15));
+
+        voterRepository.save(voter);
+        Election election = voter.getElection();
+
+        List<QuestionCreateDto> questionDto = election.getQuestions().stream()
+                                                       .map(q -> new QuestionCreateDto(q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream().map(option -> new OptionCreateDto(option.getText())).toList()))
+                                                       .toList();
+
+        ElectionContextDto electionDto = new ElectionContextDto(
+            election.getId(),
+            election.getCreatorId(),
+            election.getTitle(),
+            election.getDescription(),
+            questionDto
+        );
+
+        return new VoterValidationResponseDto(sessionToken, electionDto);
     }
-    /*
+
     @Override
     @Transactional
-    public VoterResponseDto createVoter(VoterCreateDto toCreate) {
-        electionService.getElectionById(toCreate.electionId());
-        voterRepository.findByVoterFingerprint(toCreate.voterFingerprint())
-            .ifPresent(a -> {
-                throw new ValidationException("Another voter with the same fingerprint has been found");
-            });
-        Voter voter = voterMapper.toEntity(toCreate);
-        voter.setStatus(VoterStatus.INVITED);
-        return voterMapper.toDto(voterRepository.save(voter));
+    public String castBallot(VoterCastBallotDto toVote) throws ValidationException {
+        Voter voter = voterRepository.findByVotingToken(toVote.votingToken()).orElseThrow(() -> new ValidationException("Invalid or expired voting token"));
+        if (voter.getStatus().equals(VoterStatus.VOTED)) {
+            throw new ValidationException("Vote has already been cast.");
+        }
+        Election election = voter.getElection();
+        String trackingBallot = electionGuardService.encrypt(election.getContainer(), election.getTally(), toVote.plaintextBallot());
+        voter.setStatus(VoterStatus.VOTED);
+        voter.setVotingToken(null);
+        String copyTrackingBallotForCheckstyle = trackingBallot;
+        voter.setTokenExpiry(null);
+        return copyTrackingBallotForCheckstyle;
     }
-    */
 }

@@ -1,10 +1,12 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
-
+import jakarta.validation.ValidationException;
 import java.util.List;
 
 public interface ElectionService {
@@ -32,14 +34,20 @@ public interface ElectionService {
      */
     List<ElectionResponseDto> getAllElections();
 
-
     /**
      * Updates Election with corresponding Id.
      *
      * @param id identifier of the election
-     * @param toUpdate conent of election to update
+     * @param toUpdate content of election to update
      * @return the corresponding election as Dto
      */
     ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException;
 
+    /**
+     * Returns the final results.
+     *
+     * @param electionDecryptDto content of the election to be decrypted
+     * @return the decrypted tally with results
+     */
+    ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException;
 }

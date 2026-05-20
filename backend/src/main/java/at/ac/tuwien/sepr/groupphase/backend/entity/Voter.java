@@ -15,6 +15,8 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 
+import java.time.OffsetDateTime;
+
 @Entity
 @Table(name = "Voter")
 public class Voter {
@@ -42,13 +44,18 @@ public class Voter {
     @Column(nullable = false)
     private String voterFingerprint;
 
+    @Column(unique = true)
+    private String votingToken;
+
+    private OffsetDateTime tokenExpiry;
+
     //constructors
     public Voter() {
     }
 
-    public Voter(Long id, String email, VoterStatus status, String voterFingerprint) {
+    public Voter(Long id, Election election, String email, VoterStatus status, String voterFingerprint) {
         this.id = id;
-        //this.electionId = electionId;
+        this.election = election;
         this.email = email;
         this.status = status;
         this.voterFingerprint = voterFingerprint;
@@ -63,16 +70,14 @@ public class Voter {
     public void setId(Long id) {
         this.id = id;
     }
-    /*
-    public Long getElectionId() {
-        return electionId;
+
+    public Election getElection() {
+        return election;
     }
 
-    public void setElectionId(Long electionId) {
-        this.electionId = electionId;
+    public void setElection(Election election) {
+        this.election = election;
     }
-
-     */
 
     public String getEmail() {
         return email;
@@ -98,11 +103,19 @@ public class Voter {
         this.voterFingerprint = voterFingerprint;
     }
 
-    public void setElection(Election election) {
-        this.election = election;
+    public String getVotingToken() {
+        return votingToken;
     }
 
-    public Election getElection() {
-        return election;
+    public void setVotingToken(String votingToken) {
+        this.votingToken = votingToken;
+    }
+
+    public OffsetDateTime getTokenExpiry() {
+        return tokenExpiry;
+    }
+
+    public void setTokenExpiry(OffsetDateTime tokenExpiry) {
+        this.tokenExpiry = tokenExpiry;
     }
 }

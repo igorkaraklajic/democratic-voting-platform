@@ -2,8 +2,10 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
@@ -14,10 +16,13 @@ import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import electionguard.tally.AccumulateTally;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.validation.ValidationException;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,17 +34,19 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionRepository electionRepository;
     private final ElectionMapper electionMapper;
     private final ElectionValidator electionValidator;
-
     private final ElectionGuardService electionGuardService;
+    private final VoterRepository voterRepository;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
                                ElectionValidator electionValidator,
-                               ElectionGuardService electionGuardService) {
+                               ElectionGuardService electionGuardService,
+                               VoterRepository voterRepository) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
         this.electionGuardService = electionGuardService;
+        this.voterRepository = voterRepository;
     }
 
     @Override
@@ -69,13 +76,11 @@ public class ElectionServiceImpl implements ElectionService {
         }
         Election old = electionRepository.getReferenceById(id);
 
-        ArrayList<String> message = new ArrayList<String>();
+        ArrayList<String> message = new ArrayList<>();
 
-        /* TODO Uncomment after merge. At time of coding there is no SCHEDULED yet.
         if (!old.getStatus().equals(ElectionStatus.SCHEDULED)) {
             message.add("Election cant be updated after start");
         }
-        */
         if (!old.getCreatorId().equals(toUpdate.creatorId())) {
             message.add("User cannot update election of other User.");
         }
@@ -86,6 +91,15 @@ public class ElectionServiceImpl implements ElectionService {
         electionValidator.validate(toUpdate);
         Election election = electionMapper.toEntity(toUpdate);
         election.setId(id);
+        setQuestionsAndOptions(election);
+
+        Election updated = electionRepository.save(election);
+        return electionMapper.toDto(updated);
+    }
+
+    //this tells every question what its corresponding election is
+    //and every option what its corresponding question is
+    private void setQuestionsAndOptions(Election election) {
         if (election.getQuestions() != null) {
             for (Question question : election.getQuestions()) {
                 question.setElection(election);
@@ -97,9 +111,6 @@ public class ElectionServiceImpl implements ElectionService {
                 }
             }
         }
-
-        Election updated = electionRepository.save(election);
-        return electionMapper.toDto(updated);
     }
 
     @Override
@@ -113,33 +124,35 @@ public class ElectionServiceImpl implements ElectionService {
             for (Voter voter : election.getVoters()) {
                 voter.setElection(election);
                 voter.setStatus(VoterStatus.PENDING);
-                voter.setVoterFingerprint("TESTPURPOSE"); //TODO change
+                voter.setVoterFingerprint(voter.getVoterFingerprint());
+                voterRepository.save(voter);
             }
         }
-        //For now, we hardcode the status to scheduled.
-        //One cannot create closed Elections. If election start date is set to "in a minute",
-        // the election will start in a minute
+
         election.setStatus(ElectionStatus.SCHEDULED);
+        setQuestionsAndOptions(election);
 
-        //this tells every question what its corresponding election is
-        //and every option what its corresponding question is
-        if (election.getQuestions() != null) {
-            for (Question question : election.getQuestions()) {
-                question.setElection(election);
-
-                if (question.getOptions() != null) {
-                    for (Option option : question.getOptions()) {
-                        option.setQuestion(question);
-                    }
-                }
-            }
-        }
-
+        ElectionContainer electionContainer = electionGuardService.initializeElection(toCreate);
+        AccumulateTally tally = electionGuardService.createTally(electionContainer);
+        election.setContainer(electionContainer);
+        election.setTally(tally);
 
         Election created = electionRepository.save(election);
-        ElectionContainer electionContainer = electionGuardService.initializeElection(toCreate);
 
         return electionMapper.toDto(created, electionContainer.component4());
     }
 
+    @Override
+    @Transactional
+    public ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
+        Election election =  electionRepository.getReferenceById(electionDecryptDto.electionId());
+        if (!election.getStatus().equals(ElectionStatus.ACTIVE)) {
+            throw new ValidationException("Election either doesn't exist or had already been decrypted");
+        }
+        if (!election.getCreatorId().equals(electionDecryptDto.adminId())) {
+            throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
+        }
+        ElectionResponseDto electionResponseDto = getElectionById(electionDecryptDto.electionId());
+        return new ElectionTallyResultsDto(electionGuardService.decrypt(electionResponseDto.tally(), electionDecryptDto.secretKey(), electionResponseDto.container().getInitialized()));
+    }
 }

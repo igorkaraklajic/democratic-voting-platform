@@ -24,20 +24,18 @@ public class ElectionProcessor {
         this.emailService = emailService;
     }
 
-    @Transactional
     public void startSingleElection(long electionId) {
         log.info("startSingleElection({})", electionId);
         Election election = electionRepository.getReferenceById(electionId);
-        sendAllMails(election);
         election.setStatus(ElectionStatus.ACTIVE);
+        sendAllMails(election);
         electionRepository.save(election);
     }
 
-    @Transactional
     public void sendAllMails(Election election) {
         List<Voter> voterList = election.getVoters();
         for (Voter voter : voterList) {
-            if (voter.getStatus() == VoterStatus.PENDING) {
+            if (voter.getStatus().equals(VoterStatus.PENDING)) {
                 emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail());
             }
         }

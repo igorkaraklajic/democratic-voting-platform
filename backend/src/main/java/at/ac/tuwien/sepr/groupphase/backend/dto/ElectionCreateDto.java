@@ -8,8 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public record ElectionCreateDto(
@@ -22,10 +21,10 @@ public record ElectionCreateDto(
     ElectionStatus status,
     @NotNull
     @FutureOrPresent
-    LocalDateTime startAt,
+    OffsetDateTime startAt,
     @NotNull
     @Future
-    LocalDateTime endAt,
+    OffsetDateTime endAt,
     @Valid
     @NotEmpty
     List<QuestionCreateDto> questions,
@@ -33,5 +32,6 @@ public record ElectionCreateDto(
     @NotEmpty
     List<VoterCreateDto> voters,
     String customMail
+
 ) {
 }

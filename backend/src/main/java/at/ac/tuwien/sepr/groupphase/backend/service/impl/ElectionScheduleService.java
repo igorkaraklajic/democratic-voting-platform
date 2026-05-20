@@ -53,5 +53,7 @@ public class ElectionScheduleService {
             }
         }
     }
+
+    //TODO: add a method that checks all the people that didn't get an email for any election (in case an error occurred)
 }
 

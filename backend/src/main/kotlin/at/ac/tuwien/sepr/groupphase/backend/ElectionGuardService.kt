@@ -26,6 +26,7 @@ import electionguard.util.ErrorMessages
 import kotlinx.serialization.json.Json
 import org.springframework.stereotype.Service
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 
 data class ElectionContainer(
     val manifest: Manifest,
@@ -36,6 +37,7 @@ data class ElectionContainer(
 @Service
 class ElectionGuardService {
 
+    private val tallyAccumulator = AtomicReference<AccumulateTally>()
     fun initializeElection(toCreate: ElectionCreateDto): ElectionContainer {
         val manifest = createManifest(toCreate)
         val (initialized, secretKey) = keyCeremony(manifest)
@@ -165,29 +167,28 @@ class ElectionGuardService {
         return encryptor
     }
 
-
-    fun encrypt(encryptor: Encryptor, plaintext: PlaintextBallot): AccumulateTally {
-        val tallyAccumulator = AccumulateTally(
-            group = encryptor.group,
-            manifest = encryptor.manifest,
+    fun createTally(container: ElectionContainer) : AccumulateTally {
+         return AccumulateTally(
+            group = container.encryptor.group,
+            manifest = container.encryptor.manifest,
             name = "Official-Election-Tally",
-            extendedBaseHash = encryptor.extendedBaseHash,
-            jointPublicKey = encryptor.jointPublicKey
+            extendedBaseHash = container.encryptor.extendedBaseHash,
+            jointPublicKey = container.encryptor.jointPublicKey
         )
+    }
+
+    fun encrypt(container: ElectionContainer, tally: AccumulateTally, plaintext: PlaintextBallot): String {
         val errors = ErrorMessages("EncryptionErrors")
 
         val ciphertextBallot =
-            encryptor.encrypt(plaintext, ByteArray(0), errors) ?: throw Exception("Encryption failed: $errors")
+            container.encryptor.encrypt(plaintext, ByteArray(0), errors) ?: throw Exception("Encryption failed: $errors")
         val encryptedBallot = ciphertextBallot.submit(EncryptedBallot.BallotState.CAST)
-
-        val success = tallyAccumulator.addCastBallot(encryptedBallot, errors)
+        val success = tally.addCastBallot(encryptedBallot, errors)
         if (!success) {
-            throw Exception("Tally accumulation failed: $errors")
+            throw Exception("Failed to add ballot to tally: $errors")
         }
-
-        return tallyAccumulator
+        return ciphertextBallot.confirmationCode.toString()
     }
-
 
     fun decrypt(
         tallyAccumulator: AccumulateTally,

@@ -2,12 +2,15 @@ package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.validation.ValidationException;
 import org.springframework.security.access.annotation.Secured;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,13 +35,13 @@ public class ElectionEndpoint {
 
     @Secured("ROLE_USER")
     @GetMapping("/{id}")
-    public ElectionResponseDto getElectionById(@PathVariable("id") long id) throws NotFoundException {
+    public ElectionResponseDto getElectionById(@PathVariable long id) throws NotFoundException {
         return electionService.getElectionById(id);
     }
 
     @Secured("ROLE_USER")
     @PutMapping("/{id}")
-    public ElectionResponseDto updateElection(@PathVariable("id") long id, @Valid @RequestBody ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException {
+    public ElectionResponseDto updateElection(@PathVariable long id, @Valid @RequestBody ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException {
         log.trace("updateElection({}, {})", id, toUpdate);
         return electionService.updateElection(id, toUpdate);
     }
@@ -53,5 +56,10 @@ public class ElectionEndpoint {
     @Secured("ROLE_USER")
     public List<ElectionResponseDto> getAllElections() {
         return electionService.getAllElections();
+    }
+
+    @GetMapping
+    public ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
+        return electionService.getElectionResults(electionDecryptDto);
     }
 }
