@@ -1,9 +1,11 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
+import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
 import  at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import electionguard.keyceremony.KeyCeremonyTrustee;
+import electionguard.tally.AccumulateTally;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public record ElectionResponseDto(
@@ -12,10 +14,12 @@ public record ElectionResponseDto(
     String title,
     String description,
     ElectionStatus status,
-    LocalDateTime startAt,
-    LocalDateTime endAt,
+    OffsetDateTime startAt,
+    OffsetDateTime endAt,
     List<QuestionResponseDto> questions,
     List<VoterResponseDto> voters,
     String customMail,
+    ElectionContainer container,
+    AccumulateTally tally,
     KeyCeremonyTrustee secretKey
 ) {}

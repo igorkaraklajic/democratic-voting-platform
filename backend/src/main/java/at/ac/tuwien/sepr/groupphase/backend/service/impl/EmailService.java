@@ -24,7 +24,7 @@ public class EmailService {
      * @param subject subject of the mail
      * @param customBody the custom message of the mail
      */
-    @Transactional
+    //This method should not be transactional, because sent emails can't be rolled back, so to prevent the sending of the same email multiple times
     public void sendCustomEmail(Voter voter, String subject, String customBody) {
 
         SimpleMailMessage message = new SimpleMailMessage();

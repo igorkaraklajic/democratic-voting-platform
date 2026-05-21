@@ -1,9 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
-import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
-
 public record VoterValidationResponseDto(
-    Long electionId,
-    VoterStatus status
-) {
-}
+    String voterToken,
+    ElectionContextDto election
+) {}

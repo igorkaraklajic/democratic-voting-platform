@@ -24,7 +24,6 @@ public class ElectionProcessor {
         this.emailService = emailService;
     }
 
-
     public void startSingleElection(long electionId) {
         log.info("startSingleElection({})", electionId);
         Election election = electionRepository.getReferenceById(electionId);
@@ -36,7 +35,7 @@ public class ElectionProcessor {
     public void sendMailsToPendingVoters(Election election) {
         List<Voter> voterList = election.getVoters();
         for (Voter voter : voterList) {
-            if (voter.getStatus() == VoterStatus.PENDING) {
+            if (voter.getStatus().equals(VoterStatus.PENDING)) {
                 emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail());
             }
         }

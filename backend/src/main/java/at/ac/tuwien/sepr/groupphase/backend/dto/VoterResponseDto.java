@@ -4,7 +4,7 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 
 public record VoterResponseDto(
     Long id,
-    //Long electionId,
+    ElectionContextDto election,
     String email,
     VoterStatus status,
     String voterFingerprint
