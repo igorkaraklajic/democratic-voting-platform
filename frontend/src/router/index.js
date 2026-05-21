@@ -4,9 +4,10 @@ import HomeView from "@/views/HomeView.vue";
 import CreateElectionView from "@/views/CreateElectionView.vue";
 import ReviewView from "@/views/ReviewView.vue";
 import LoginView from "@/views/LoginView.vue";
-import VoteView from "@/views/VoteView.vue";
 import InputsView from "@/views/InputsView.vue";
 import ElectionListView from "@/views/ElectionListView.vue";
+import VoterView from "@/views/VoterView.vue";
+import ThankYouView from "@/views/ThankYouView.vue";
 
 const routes = [
   {
@@ -34,12 +35,6 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/vote/:id",
-    name: "vote",
-    component: VoteView,
-    meta: { requiresAuth: true },
-  },
-  {
     path: "/inputs",
     name: "inputs",
     component: InputsView,
@@ -50,6 +45,27 @@ const routes = [
     name: "electionList",
     component: ElectionListView,
     meta: { requiresAuth: true },
+  },
+
+  {
+    path: "/create",
+    name: "create",
+    component: CreateElectionView,
+  },
+  {
+    path: "/review/:id",
+    name: "review",
+    component: ReviewView,
+  },
+  {
+    path: "/voter/:id",
+    name: "voter",
+    component: VoterView,
+  },
+  {
+    path: "/thank-you",
+    name: "thank-you",
+    component: ThankYouView,
   },
 ];
 
