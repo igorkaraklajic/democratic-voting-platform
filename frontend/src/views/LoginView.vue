@@ -7,21 +7,19 @@
       <form class="login-form" @submit.prevent="handleLogin">
         <div class="field">
           <label for="email">Benutzername</label>
-          <input id="email" v-model="credentials.email" type="email" placeholder="Benutzername" autocomplete="username" required />
+          <InputText id="email" v-model="credentials.email" type="email" placeholder="Benutzername" autocomplete="username" required />
         </div>
 
         <div class="field">
           <label for="password">Passwort</label>
-          <input id="password" v-model="credentials.password" type="password" placeholder="Geben Sie Ihr Passwort ein" autocomplete="current-password" required />
+          <InputText id="password" v-model="credentials.password" type="password" placeholder="Geben Sie Ihr Passwort ein" autocomplete="current-password" required />
         </div>
 
         <div class="form-meta">
-          <button type="button" class="text-button">Passwort vergessen?</button>
+          <Button type="button" class="text-button" label="Passwort vergessen?" />
         </div>
 
-        <button class="btn-primary" type="submit" :disabled="isLoading">
-          {{ isLoading ? "Anmelden..." : "Anmelden" }}
-        </button>
+        <Button class="btn-primary" type="submit" :label="isLoading ? 'Anmelden...' : 'Anmelden'" :loading="isLoading" />
       </form>
 
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
@@ -32,6 +30,8 @@
 <script setup>
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
+import Button from "primevue/button";
+import InputText from "primevue/inputtext";
 import { useAuthStore } from "@/stores/AuthStore";
 
 const router = useRouter();
@@ -155,7 +155,7 @@ h1 {
   color: #0d3241;
 }
 
-.field input {
+.field :deep(.p-inputtext) {
   padding: 12px 14px;
   border: 1px solid #d9e1e6;
   border-radius: 10px;
@@ -166,7 +166,7 @@ h1 {
     box-shadow 0.2s ease;
 }
 
-.field input:focus {
+.field :deep(.p-inputtext:enabled:focus) {
   border-color: #1c8bb0;
   box-shadow: 0 0 0 3px rgba(28, 139, 176, 0.12);
 }
@@ -183,6 +183,7 @@ h1 {
   color: #0d3241;
   font-size: 0.9rem;
   font-weight: 600;
+  box-shadow: none;
 }
 
 .text-button:hover {
