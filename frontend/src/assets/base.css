@@ -1,9 +1,9 @@
 :root {
   --color-primary: #1c8bb0;
   --color-primary-dark: #145d78;
-  --color-background: #ffffff;
-  --color-text: #333333;
-  --color-border: #eeeeee;
+  --color-background: #0b0b0d;
+  --color-text: #e6eef6;
+  --color-border: #2a2a30;
   --section-gap: 160px;
 }
 
