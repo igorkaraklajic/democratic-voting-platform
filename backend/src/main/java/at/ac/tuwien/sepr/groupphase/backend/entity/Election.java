@@ -2,21 +2,21 @@ package at.ac.tuwien.sepr.groupphase.backend.entity;
 
 import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
-import electionguard.tally.AccumulateTally;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
+import at.ac.tuwien.sepr.groupphase.backend.converter.ElectionContainerConverter;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.Column;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Convert;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -51,12 +51,9 @@ public class Election {
     private List<Voter> voters;
     @Column(columnDefinition = "TEXT")
     private String customMail;
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "json")
+    @Convert(converter = ElectionContainerConverter.class)
+    @Column(columnDefinition = "TEXT")
     private ElectionContainer container;
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "json")
-    private AccumulateTally tally;
 
     //constructors
     public Election() {
@@ -65,7 +62,7 @@ public class Election {
     public Election(Long id, Long creatorId, String title,
                     String description, ElectionStatus status, OffsetDateTime startAt,
                     OffsetDateTime endAt, List<Question> questions, List<Voter> voters, ElectionContainer container,
-                    AccumulateTally tally, String customMail) {
+                    String customMail) {
         this.id = id;
         this.creatorId = creatorId;
         this.title = title;
@@ -76,7 +73,6 @@ public class Election {
         this.questions = questions != null ? questions : new ArrayList<>();
         this.voters = voters != null ? voters : new ArrayList<>();
         this.container = container;
-        this.tally = tally;
         this.customMail = customMail;
     }
 
@@ -168,13 +164,5 @@ public class Election {
 
     public void setContainer(ElectionContainer container) {
         this.container = container;
-    }
-
-    public AccumulateTally getTally() {
-        return tally;
-    }
-
-    public void setTally(AccumulateTally tally) {
-        this.tally = tally;
     }
 }

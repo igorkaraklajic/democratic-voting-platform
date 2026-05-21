@@ -6,20 +6,25 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
-import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
+import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
-import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
+import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import electionguard.keyceremony.KeyCeremonyTrustee;
 import electionguard.tally.AccumulateTally;
+import electionguard.util.ErrorMessages;
 import jakarta.transaction.Transactional;
+import kotlin.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import jakarta.validation.ValidationException;
@@ -29,9 +34,6 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.UUID;
-
-import static java.util.UUID.randomUUID;
 
 @Service
 public class ElectionServiceImpl implements ElectionService {
@@ -43,17 +45,20 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionValidator electionValidator;
     private final ElectionGuardService electionGuardService;
     private final VoterRepository voterRepository;
+    private final EncryptedBallotEntityRepository encryptedBallotEntityRepository;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
                                ElectionValidator electionValidator,
                                ElectionGuardService electionGuardService,
-                               VoterRepository voterRepository) {
+                               VoterRepository voterRepository,
+                               EncryptedBallotEntityRepository encryptedBallotEntityRepository) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
         this.electionGuardService = electionGuardService;
         this.voterRepository = voterRepository;
+        this.encryptedBallotEntityRepository = encryptedBallotEntityRepository;
     }
 
     @Override
@@ -144,14 +149,15 @@ public class ElectionServiceImpl implements ElectionService {
         election.setStatus(ElectionStatus.SCHEDULED);
         setQuestionsAndOptions(election);
 
-        ElectionContainer electionContainer = electionGuardService.initializeElection(toCreate);
-        AccumulateTally tally = electionGuardService.createTally(electionContainer);
+        Pair<ElectionContainer, KeyCeremonyTrustee> result = electionGuardService.initializeElection(toCreate);
+        AccumulateTally tally = electionGuardService.createTally(election.getContainer());
+        ElectionContainer electionContainer = result.getFirst();
+        KeyCeremonyTrustee secretKey = result.getSecond();
         election.setContainer(electionContainer);
-        election.setTally(tally);
 
         Election created = electionRepository.save(election);
 
-        return electionMapper.toDto(created, electionContainer.component4());
+        return electionMapper.toDto(created, secretKey);
     }
 
     @Override
@@ -164,7 +170,18 @@ public class ElectionServiceImpl implements ElectionService {
         if (!election.getCreatorId().equals(electionDecryptDto.adminId())) {
             throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
         }
-        ElectionResponseDto electionResponseDto = getElectionById(electionDecryptDto.electionId());
-        return new ElectionTallyResultsDto(electionGuardService.decrypt(electionResponseDto.tally(), electionDecryptDto.secretKey(), electionResponseDto.container().getInitialized()));
+
+        List<EncryptedBallotEntity> entities = encryptedBallotEntityRepository.findByElectionId(electionDecryptDto.electionId());
+        AccumulateTally accumulateTally = electionGuardService.createTally(election.getContainer());
+
+        for (EncryptedBallotEntity entity : entities) {
+            ErrorMessages tallyErrors = new ErrorMessages("TallyError", 1);
+            boolean success = accumulateTally.addCastBallot(entity.getEncryptedBallot(), tallyErrors);
+
+            if (!success) {
+                throw new RuntimeException("Failed to add ballot: " + tallyErrors);
+            }
+        }
+        return new ElectionTallyResultsDto(electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized()));
     }
 }

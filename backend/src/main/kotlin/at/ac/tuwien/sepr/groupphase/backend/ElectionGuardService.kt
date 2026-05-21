@@ -5,6 +5,7 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.QuestionType
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import electionguard.ballot.DecryptedTallyOrBallot
+import electionguard.ballot.ElectionConfig
 import electionguard.ballot.ElectionInitialized
 import electionguard.ballot.EncryptedBallot
 import electionguard.ballot.Manifest
@@ -17,32 +18,62 @@ import electionguard.decrypt.DecryptorDoerre
 import electionguard.decrypt.Guardians
 import electionguard.encrypt.Encryptor
 import electionguard.encrypt.submit
+import electionguard.json2.ElectionConfigJson
+import electionguard.json2.ElectionInitializedJson
 import electionguard.json2.ManifestJson
+import electionguard.json2.import
 import electionguard.json2.publishJson
 import electionguard.keyceremony.KeyCeremonyTrustee
 import electionguard.keyceremony.keyCeremonyExchange
 import electionguard.tally.AccumulateTally
 import electionguard.util.ErrorMessages
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.springframework.stereotype.Service
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicReference
 
 data class ElectionContainer(
     val manifest: Manifest,
     val initialized: ElectionInitialized,
-    val encryptor: Encryptor,
-    val secretKey: KeyCeremonyTrustee
-)
+    val configuration: ElectionConfig,
+) {
+    fun toJson(): String {
+        return buildJsonObject {
+            put("manifest", Json.encodeToJsonElement(manifest.publishJson()))
+            put("initialized", Json.encodeToJsonElement(initialized.publishJson()))
+            put("configuration", Json.encodeToJsonElement(configuration.publishJson()))
+        }.toString()
+    }
+
+    //method needs to be static because we need to call it before the ElectionContainer even exists
+    companion object {
+        @JvmStatic
+        fun fromJson(json: String): ElectionContainer {
+            val container = Json.parseToJsonElement(json).jsonObject
+
+            val manifest = Json.decodeFromJsonElement(ManifestJson.serializer(), container["manifest"]!!).import()
+            val configuration = requireNotNull(
+                    Json.decodeFromJsonElement(ElectionConfigJson.serializer(), container["configuration"]!!).import(productionGroup().constants,
+                        Json.encodeToString(ManifestJson.serializer(), manifest.publishJson()).encodeToByteArray(),
+                        ErrorMessages("Error occurred while deserializing the configuration json"))
+                    )
+            val initialized = requireNotNull(
+                    Json.decodeFromJsonElement(ElectionInitializedJson.serializer(), container["initialized"]!!).import(productionGroup(),
+                        configuration, ErrorMessages("Error occurred while deserializing the configuration json")),
+                    { "Error occurred while deserializing the initialized json" }
+                )
+            return ElectionContainer(manifest, initialized, configuration)
+        }
+    }
+}
 @Service
 class ElectionGuardService {
-
-    private val tallyAccumulator = AtomicReference<AccumulateTally>()
-    fun initializeElection(toCreate: ElectionCreateDto): ElectionContainer {
+    fun initializeElection(toCreate: ElectionCreateDto): Pair<ElectionContainer, KeyCeremonyTrustee> {
         val manifest = createManifest(toCreate)
-        val (initialized, secretKey) = keyCeremony(manifest)
-        val encryptor = createEncryptor(initialized, manifest)
-        return ElectionContainer(manifest, initialized, encryptor, secretKey)
+        val (initialized, secretKey, configuration) = keyCeremony(manifest)
+        return Pair(ElectionContainer(manifest, initialized, configuration), secretKey)
     }
     fun createManifest(request: ElectionCreateDto): Manifest {
         val candidates: List<Manifest.Candidate> = request.questions().flatMap { question ->
@@ -116,7 +147,7 @@ class ElectionGuardService {
         return manifest
     }
 
-    fun keyCeremony(manifest: Manifest): Pair<ElectionInitialized, KeyCeremonyTrustee> {
+    fun keyCeremony(manifest: Manifest): Triple<ElectionInitialized, KeyCeremonyTrustee, ElectionConfig> {
         val groupConstants = productionGroup().constants
         val jsonManifestBytes =
             Json.encodeToString(ManifestJson.serializer(), manifest.publishJson()).encodeToByteArray()
@@ -150,10 +181,10 @@ class ElectionGuardService {
             config = electionConfig
         )
 
-        return Pair(electionInitialized, adminTrustee)
+        return Triple(electionInitialized, adminTrustee, electionConfig)
     }
 
-    fun createEncryptor(electionInitialized: ElectionInitialized, manifest: Manifest): Encryptor {
+    private fun createEncryptor(electionInitialized: ElectionInitialized, manifest: Manifest): Encryptor {
         val jointPublicKey = electionInitialized.jointPublicKey
         val group = productionGroup()
 
@@ -168,26 +199,24 @@ class ElectionGuardService {
     }
 
     fun createTally(container: ElectionContainer) : AccumulateTally {
+         val encryptor: Encryptor = createEncryptor(container.initialized, container.manifest)
          return AccumulateTally(
-            group = container.encryptor.group,
-            manifest = container.encryptor.manifest,
+            group = encryptor.group,
+            manifest = encryptor.manifest,
             name = "Official-Election-Tally",
-            extendedBaseHash = container.encryptor.extendedBaseHash,
-            jointPublicKey = container.encryptor.jointPublicKey
+            extendedBaseHash = encryptor.extendedBaseHash,
+            jointPublicKey = encryptor.jointPublicKey
         )
     }
 
-    fun encrypt(container: ElectionContainer, tally: AccumulateTally, plaintext: PlaintextBallot): String {
+    fun encrypt(container: ElectionContainer, plaintext: PlaintextBallot): Pair<EncryptedBallot, String> {
+        val encryptor: Encryptor = createEncryptor(container.initialized, container.manifest)
         val errors = ErrorMessages("EncryptionErrors")
 
         val ciphertextBallot =
-            container.encryptor.encrypt(plaintext, ByteArray(0), errors) ?: throw Exception("Encryption failed: $errors")
+            encryptor.encrypt(plaintext, ByteArray(0), errors) ?: throw Exception("Encryption failed: $errors")
         val encryptedBallot = ciphertextBallot.submit(EncryptedBallot.BallotState.CAST)
-        val success = tally.addCastBallot(encryptedBallot, errors)
-        if (!success) {
-            throw Exception("Failed to add ballot to tally: $errors")
-        }
-        return ciphertextBallot.confirmationCode.toString()
+        return Pair(encryptedBallot, ciphertextBallot.confirmationCode.toString())
     }
 
     fun decrypt(

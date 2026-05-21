@@ -7,11 +7,15 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
+import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
+import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
+import electionguard.ballot.EncryptedBallot;
 import jakarta.validation.ValidationException;
+import kotlin.Pair;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,9 +27,12 @@ public class VoterServiceImpl implements VoterService {
     private final VoterRepository voterRepository;
     private final ElectionGuardService electionGuardService;
 
-    public VoterServiceImpl(VoterRepository voterRepository, ElectionGuardService electionGuardService) {
+    private final EncryptedBallotEntityRepository encryptedBallotEntityRepository;
+
+    public VoterServiceImpl(VoterRepository voterRepository, ElectionGuardService electionGuardService,  EncryptedBallotEntityRepository encryptedBallotEntityRepository) {
         this.voterRepository = voterRepository;
         this.electionGuardService = electionGuardService;
+        this.encryptedBallotEntityRepository = encryptedBallotEntityRepository;
     }
 
     @Override
@@ -68,11 +75,13 @@ public class VoterServiceImpl implements VoterService {
             throw new ValidationException("Vote has already been cast.");
         }
         Election election = voter.getElection();
-        String trackingBallot = electionGuardService.encrypt(election.getContainer(), election.getTally(), toVote.plaintextBallot());
+        Pair<EncryptedBallot, String> pair = electionGuardService.encrypt(election.getContainer(), toVote.plaintextBallot());
         voter.setStatus(VoterStatus.VOTED);
         voter.setVotingToken(null);
-        String copyTrackingBallotForCheckstyle = trackingBallot;
         voter.setTokenExpiry(null);
+        String copyTrackingBallotForCheckstyle = pair.getSecond();
+        EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election.getId());
+        encryptedBallotEntityRepository.save(encryptedBallotEntity);
         return copyTrackingBallotForCheckstyle;
     }
 }

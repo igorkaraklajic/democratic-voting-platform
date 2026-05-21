@@ -20,6 +20,5 @@ public record ElectionResponseDto(
     List<VoterResponseDto> voters,
     String customMail,
     ElectionContainer container,
-    AccumulateTally tally,
     KeyCeremonyTrustee secretKey
 ) {}
