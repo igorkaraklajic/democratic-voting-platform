@@ -18,7 +18,6 @@ public record ElectionCreateDto(
     String title,
     @Size(max = 1023)
     String description,
-    ElectionStatus status,
     @NotNull
     @FutureOrPresent
     OffsetDateTime startAt,

@@ -58,8 +58,10 @@ public class ElectionEndpoint {
         return electionService.getAllElections();
     }
 
+    /*
     @GetMapping
     public ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
         return electionService.getElectionResults(electionDecryptDto);
     }
+     */
 }

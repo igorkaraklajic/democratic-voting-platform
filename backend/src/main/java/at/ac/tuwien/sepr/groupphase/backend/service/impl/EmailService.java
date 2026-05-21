@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 public class EmailService {
 
     private final JavaMailSender mailSender;
-    private final String baseText = "Click on this button to vote:\n\nDo not forward this email to others \n\n Best regards,\nVoteFlow";
 
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
@@ -26,26 +25,28 @@ public class EmailService {
      */
     //This method should not be transactional, because sent emails can't be rolled back, so to prevent the sending of the same email multiple times
     public void sendCustomEmail(Voter voter, String subject, String customBody) {
-
         SimpleMailMessage message = new SimpleMailMessage();
 
         message.setFrom("VoteFlow");
         message.setTo(voter.getEmail());
         message.setSubject(subject);
         if (customBody != null &&  !customBody.isBlank()) {
-            message.setText(blueprintForCustom(customBody));
+            message.setText(customBody + "\n\n" + baseText(voter));
         } else {
-            message.setText(baseText);
+            message.setText(baseText(voter));
         }
         mailSender.send(message);
         voter.setStatus(VoterStatus.INVITED);
     }
 
+    private final String baseText(Voter voter) {
+        final String baseTextPre = "Click on this Link to Vote:\n";
+        final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\nVoteFlow";
 
-    private String blueprintForCustom(String customBody) {
-        String body = customBody;
-        body += "\n\n" + baseText;
-        return body;
+        return baseTextPre
+            + "http://192.168.88.226:5173/verify?fingerprint="
+            + voter.getVoterFingerprint()
+            + baseTextPost;
     }
 
 }
