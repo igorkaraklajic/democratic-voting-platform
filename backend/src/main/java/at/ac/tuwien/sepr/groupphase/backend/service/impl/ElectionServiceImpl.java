@@ -24,13 +24,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import jakarta.validation.ValidationException;
 import org.springframework.stereotype.Service;
+
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
+
+import static java.util.UUID.randomUUID;
 
 @Service
 public class ElectionServiceImpl implements ElectionService {
 
     private static final Logger log = LoggerFactory.getLogger(ElectionServiceImpl.class);
+    private static final SecureRandom secureRandom = new SecureRandom();
     private final ElectionRepository electionRepository;
     private final ElectionMapper electionMapper;
     private final ElectionValidator electionValidator;
@@ -124,7 +131,12 @@ public class ElectionServiceImpl implements ElectionService {
             for (Voter voter : election.getVoters()) {
                 voter.setElection(election);
                 voter.setStatus(VoterStatus.PENDING);
-                voter.setVoterFingerprint(voter.getVoterFingerprint());
+
+                //creating fingerprint
+                byte[] bytes = new byte[32];
+                secureRandom.nextBytes(bytes);
+                String fingerprint = HexFormat.of().formatHex(bytes);
+                voter.setVoterFingerprint(fingerprint);
                 voterRepository.save(voter);
             }
         }

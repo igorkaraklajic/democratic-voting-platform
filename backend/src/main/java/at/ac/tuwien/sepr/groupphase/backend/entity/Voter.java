@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -28,6 +29,7 @@ public class Voter {
 
     @ManyToOne(fetch = FetchType.LAZY) // Lädt die Election NICHT aus der DB
     @JoinColumn(name = "election")
+    @JsonBackReference
     @JsonIgnore // Versteckt das Objekt im JSON
     private Election election;
 
