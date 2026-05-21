@@ -11,6 +11,6 @@ public record ElectionDecryptDto(
     @JsonProperty("election_id")
     Long electionId,
     @NotNull
-    KeyCeremonyTrustee secretKey
+    SecretKeyDto secretKey
 ) {
 }

@@ -2,10 +2,11 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.SecretKeyDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
@@ -29,7 +30,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import jakarta.validation.ValidationException;
 import org.springframework.stereotype.Service;
-
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -150,14 +150,18 @@ public class ElectionServiceImpl implements ElectionService {
         setQuestionsAndOptions(election);
 
         Pair<ElectionContainer, KeyCeremonyTrustee> result = electionGuardService.initializeElection(toCreate);
-        AccumulateTally tally = electionGuardService.createTally(election.getContainer());
         ElectionContainer electionContainer = result.getFirst();
         KeyCeremonyTrustee secretKey = result.getSecond();
         election.setContainer(electionContainer);
 
         Election created = electionRepository.save(election);
-
-        return electionMapper.toDto(created, secretKey);
+        SecretKeyDto secretKeyDto = new SecretKeyDto(
+            secretKey.getId(),
+            secretKey.getXCoordinate(),
+            secretKey.getNguardians(),
+            secretKey.getQuorum()
+        );
+        return electionMapper.toDto(created, secretKeyDto);
     }
 
     @Override
@@ -182,6 +186,7 @@ public class ElectionServiceImpl implements ElectionService {
                 throw new RuntimeException("Failed to add ballot: " + tallyErrors);
             }
         }
+
         return new ElectionTallyResultsDto(electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized()));
     }
 }

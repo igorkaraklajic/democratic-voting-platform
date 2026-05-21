@@ -4,13 +4,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto
 import at.ac.tuwien.sepr.groupphase.backend.entity.QuestionType
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
-import electionguard.ballot.DecryptedTallyOrBallot
-import electionguard.ballot.ElectionConfig
-import electionguard.ballot.ElectionInitialized
-import electionguard.ballot.EncryptedBallot
-import electionguard.ballot.Manifest
-import electionguard.ballot.PlaintextBallot
-import electionguard.ballot.makeElectionConfig
+import electionguard.ballot.*
 import electionguard.core.ElGamalPublicKey
 import electionguard.core.productionGroup
 import electionguard.decrypt.DecryptingTrusteeDoerre
@@ -18,11 +12,7 @@ import electionguard.decrypt.DecryptorDoerre
 import electionguard.decrypt.Guardians
 import electionguard.encrypt.Encryptor
 import electionguard.encrypt.submit
-import electionguard.json2.ElectionConfigJson
-import electionguard.json2.ElectionInitializedJson
-import electionguard.json2.ManifestJson
-import electionguard.json2.import
-import electionguard.json2.publishJson
+import electionguard.json2.*
 import electionguard.keyceremony.KeyCeremonyTrustee
 import electionguard.keyceremony.keyCeremonyExchange
 import electionguard.tally.AccumulateTally
@@ -32,8 +22,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.springframework.stereotype.Service
-import java.util.UUID
-
+import java.util.*
+import at.ac.tuwien.sepr.groupphase.backend.dto.SecretKeyDto;
 data class ElectionContainer(
     val manifest: Manifest,
     val initialized: ElectionInitialized,
@@ -221,11 +211,12 @@ class ElectionGuardService {
 
     fun decrypt(
         tallyAccumulator: AccumulateTally,
-        adminTrustee: KeyCeremonyTrustee,
+        secretKeyDto: SecretKeyDto,
         electionInitialized: ElectionInitialized
     ): DecryptedTallyOrBallot? {
-        val encryptedTally = tallyAccumulator.build()
 
+        val encryptedTally = tallyAccumulator.build()
+        val adminTrustee = createKeyCeremonyTrustee(secretKeyDto)
         val adminDecryptionTrustee = DecryptingTrusteeDoerre(
             id = adminTrustee.id,
             xCoordinate = adminTrustee.xCoordinate,
@@ -247,5 +238,16 @@ class ElectionGuardService {
         }
 
         return decryptedTally
+    }
+
+    private fun createKeyCeremonyTrustee(secretKeyDto: SecretKeyDto) :  KeyCeremonyTrustee{
+        val keyCeremonyTrustee = KeyCeremonyTrustee(
+            group = productionGroup(),
+            id = secretKeyDto.id,
+            xCoordinate = secretKeyDto.xcoordinate,
+            nguardians = secretKeyDto.nguardians,
+            quorum = secretKeyDto.quorum
+        )
+        return keyCeremonyTrustee
     }
 }
