@@ -4,6 +4,7 @@ import HomeView from "@/views/HomeView.vue";
 import CreateElectionView from "@/views/CreateElectionView.vue";
 import ReviewView from "@/views/ReviewView.vue";
 import LoginView from "@/views/LoginView.vue";
+import RegisterView from "@/views/RegisterView.vue";
 import InputsView from "@/views/InputsView.vue";
 import ElectionListView from "@/views/ElectionListView.vue";
 import SettingsView from "@/views/SettingsView.vue";
@@ -15,6 +16,12 @@ const routes = [
     path: "/",
     name: "login",
     component: LoginView,
+    meta: { requiresAuth: false },
+  },
+  {
+    path: "/register",
+    name: "register",
+    component: RegisterView,
     meta: { requiresAuth: false },
   },
   {
@@ -52,16 +59,18 @@ const routes = [
     name: "settings",
     component: SettingsView,
     meta: { requiresAuth: true },
-  }
+  },
   {
     path: "/create",
     name: "create",
     component: CreateElectionView,
+    meta: { requiresAuth: true },
   },
   {
     path: "/review/:id",
     name: "review",
     component: ReviewView,
+    meta: { requiresAuth: true },
   },
   {
     path: "/voter/:id",
@@ -89,6 +98,10 @@ router.beforeEach((to) => {
   }
 
   if (to.name === "login" && authStore.isLoggedIn) {
+    return { name: "home" };
+  }
+
+  if (to.name === "register" && authStore.isLoggedIn) {
     return { name: "home" };
   }
 

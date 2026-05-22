@@ -16,13 +16,18 @@
         </div>
 
         <div class="form-meta">
-          <Button type="button" class="text-button" label="Passwort vergessen?" />
+          <button type="button" class="text-button">Passwort vergessen?</button>
         </div>
 
         <Button class="btn-primary" type="submit" :label="isLoading ? 'Anmelden...' : 'Anmelden'" :loading="isLoading" />
       </form>
 
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+      <div class="footer-links">
+        <span>Noch kein Konto?</span>
+        <RouterLink to="/register">Registrieren</RouterLink>
+      </div>
     </div>
   </div>
 </template>
@@ -46,6 +51,14 @@ const demoAccounts = [
   },
 ];
 
+const loadRegisteredAccounts = () => {
+  try {
+    return JSON.parse(localStorage.getItem("voteflow_registered_users") ?? "[]");
+  } catch {
+    return [];
+  }
+};
+
 const credentials = reactive({
   email: "",
   password: "",
@@ -63,7 +76,8 @@ const handleLogin = async () => {
   try {
     await new Promise((resolve) => window.setTimeout(resolve, 300));
 
-    const matchedAccount = demoAccounts.find((account) => account.email === credentials.email && account.password === credentials.password);
+    const registeredAccounts = loadRegisteredAccounts();
+    const matchedAccount = [...demoAccounts, ...registeredAccounts].find((account) => account.email === credentials.email && account.password === credentials.password);
 
     if (!matchedAccount) {
       throw new Error("Invalid email or password. Try one of the demo accounts.");
@@ -71,7 +85,7 @@ const handleLogin = async () => {
 
     authStore.login({
       email: matchedAccount.email,
-      name: matchedAccount.name,
+      name: matchedAccount.name ?? matchedAccount.email,
       loginMode: "mock-json",
     });
 
@@ -92,25 +106,6 @@ const handleLogin = async () => {
   justify-content: center;
   padding: 24px;
   position: relative;
-  overflow: hidden;
-  background-color: #d8edf4;
-}
-
-.auth-page::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.4;
-  background:
-    radial-gradient(circle, transparent 20%, #d8edf4 20%, #d8edf4 80%, transparent 80%, transparent),
-    radial-gradient(circle, transparent 20%, #d8edf4 20%, #d8edf4 80%, transparent 80%, transparent) 27.5px 27.5px,
-    linear-gradient(#0f5e79 2.2px, transparent 2.2px) 0 -1.1px,
-    linear-gradient(90deg, #0f5e79 2.2px, #d8edf4 2.2px) -1.1px 0;
-  background-size:
-    55px 55px,
-    55px 55px,
-    27.5px 27.5px,
-    27.5px 27.5px;
 }
 
 .auth-card {
@@ -177,6 +172,7 @@ h1 {
 }
 
 .text-button {
+  appearance: none;
   border: 0;
   background: transparent;
   padding: 0;
@@ -184,10 +180,21 @@ h1 {
   font-size: 0.9rem;
   font-weight: 600;
   box-shadow: none;
+  cursor: pointer;
+  line-height: 1;
 }
 
 .text-button:hover {
   color: #1c8bb0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-button:focus-visible {
+  outline: none;
+  color: #1c8bb0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .btn-primary {
@@ -271,7 +278,8 @@ h1 {
   justify-content: space-between;
   gap: 16px;
   font-size: 0.9rem;
-  padding-top: 4px;
+  padding-top: 18px;
+  margin-top: 22px;
   border-top: 1px solid #eeeeee;
 }
 
@@ -279,6 +287,10 @@ h1 {
   color: #1c8bb0;
   text-decoration: none;
   font-weight: 500;
+}
+
+.footer-links span {
+  color: #5f7680;
 }
 
 .footer-links a:hover {

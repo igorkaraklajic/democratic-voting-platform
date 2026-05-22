@@ -1,9 +1,9 @@
 :root {
   --color-primary: #1c8bb0;
   --color-primary-dark: #145d78;
-  --color-background: #0b0b0d;
-  --color-text: #e6eef6;
-  --color-border: #2a2a30;
+  --color-background: #f3f6f9;
+  --color-text: #0d2d3a;
+  --color-border: #dfe7ec;
   --section-gap: 160px;
 }
 
@@ -17,8 +17,23 @@
 
 body {
   min-height: 100vh;
+  position: relative;
+  isolation: isolate;
   color: var(--color-text);
-  background: var(--color-background);
+  background:
+    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%), radial-gradient(circle at 72% 42%, rgba(205, 235, 244, 0.35), rgba(205, 235, 244, 0) 62%),
+    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%), radial-gradient(circle at 22% 82%, rgba(229, 243, 234, 0.45), rgba(229, 243, 234, 0) 60%),
+    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%), linear-gradient(0deg, rgba(13, 45, 58, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px), var(--color-background);
+  background-size:
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    28px 28px,
+    28px 28px,
+    auto;
   line-height: 1.6;
   font-family:
     Inter,
@@ -37,6 +52,38 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::before {
+  width: 360px;
+  height: 360px;
+  right: -120px;
+  top: -140px;
+  background: radial-gradient(circle at 30% 30%, #cdebf4, rgba(205, 235, 244, 0));
+}
+
+body::after {
+  width: 420px;
+  height: 420px;
+  left: -160px;
+  bottom: -200px;
+  background: radial-gradient(circle at 60% 40%, #e5f3ea, rgba(229, 243, 234, 0));
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
 }
 
 a {
