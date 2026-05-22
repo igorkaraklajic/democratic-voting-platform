@@ -4,7 +4,7 @@
       <header class="home-header">
         <div class="header-copy">
           <p class="eyebrow">VoteFlow</p>
-          <h1>Election Overview</h1>
+          <h1>Homepage</h1>
           <p class="subtitle">Search existing elections, review their current status, or create a new one.</p>
         </div>
 
@@ -66,7 +66,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/AuthStore";
-
 
 const router = useRouter();
 const authStore = useAuthStore();
