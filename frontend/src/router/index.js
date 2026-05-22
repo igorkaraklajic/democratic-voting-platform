@@ -6,6 +6,7 @@ import ReviewView from "@/views/ReviewView.vue";
 import LoginView from "@/views/LoginView.vue";
 import InputsView from "@/views/InputsView.vue";
 import ElectionListView from "@/views/ElectionListView.vue";
+import SettingsView from "@/views/SettingsView.vue";
 import VoterView from "@/views/VoterView.vue";
 import ThankYouView from "@/views/ThankYouView.vue";
 
@@ -46,7 +47,12 @@ const routes = [
     component: ElectionListView,
     meta: { requiresAuth: true },
   },
-
+  {
+    path: "/settings",
+    name: "settings",
+    component: SettingsView,
+    meta: { requiresAuth: true },
+  }
   {
     path: "/create",
     name: "create",
