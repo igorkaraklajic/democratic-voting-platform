@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
@@ -35,13 +36,13 @@ public class ElectionEndpoint {
 
     @Secured("ROLE_USER")
     @GetMapping("/{id}")
-    public ElectionResponseDto getElectionById(@PathVariable long id) throws NotFoundException {
+    public ElectionContextDto getElectionById(@PathVariable("id") long id) throws NotFoundException {
         return electionService.getElectionById(id);
     }
 
     @Secured("ROLE_USER")
     @PutMapping("/{id}")
-    public ElectionResponseDto updateElection(@PathVariable long id, @Valid @RequestBody ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException {
+    public ElectionResponseDto updateElection(@PathVariable("id") long id, @Valid @RequestBody ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException {
         log.trace("updateElection({}, {})", id, toUpdate);
         return electionService.updateElection(id, toUpdate);
     }
@@ -54,7 +55,7 @@ public class ElectionEndpoint {
 
     @GetMapping
     @Secured("ROLE_USER")
-    public List<ElectionResponseDto> getAllElections() {
+    public List<ElectionContextDto> getAllElections() {
         return electionService.getAllElections();
     }
 

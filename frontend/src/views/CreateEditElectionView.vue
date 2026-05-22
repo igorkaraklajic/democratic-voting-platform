@@ -1,7 +1,7 @@
 <template>
   <div class="create-election-page app-page-layout">
     <div class="page-header">
-      <h1>Create / Edit Election</h1>
+      <h1>{{ isEditMode ? 'Edit Election' : 'Create Election' }}</h1>
       <p>Enter the election details and configure the first question below.</p>
     </div>
 
@@ -227,12 +227,14 @@
       </ul>
     </div>
 
-
     <div class="form-section">
-      <div class="actions">
-        <hr />
+      <div class="button-container">
+        <button @click="home" class="btn-primary">
+          back
+        </button>
+        
         <button @click="saveElection" class="btn-primary">
-          {{ isEditMode ? 'Update' : 'Save' }}
+          {{ isEditMode ? 'Update Election' : 'Create Election' }}
         </button>
       </div>
     </div>
@@ -258,7 +260,6 @@ const globalErrorMessage = ref('')
 const title = ref('')
 const description = ref('')
 const customMail = ref('')
-const status = ref('ACTIVE')
 const startAt = ref(null) 
 const endAt = ref(null)
 const minDate = ref(new Date())
@@ -271,30 +272,26 @@ onMounted(async () => {
   
   if (id && id !== 'undefined' && !isNaN(Number(id))) {
     try {
-      const response = await apiFetch(`/api/elections/${id}`);
-      if (response.ok) {
-        const data = await response.json();
-        
+      const data = await apiFetch(`/api/elections/${id}`);
+      if (data) {
         title.value = data.title || '';
         description.value = data.description || '';
-        status.value = data.status || 'ACTIVE';
-        
         startAt.value = data.startAt ? new Date(data.startAt) : null;
         endAt.value = data.endAt ? new Date(data.endAt) : null;
 
-        if (data.questions) {
+        if (data.questions && Array.isArray(data.questions)) {
           questions.value = data.questions.map(q => ({
             ...q,
             minChoices: Number(q.minChoices),
             maxChoices: Number(q.maxChoices),
             options: q.options || []
           }));
+        } else {
+          questions.value = []; 
         }
-      } else {
-        console.error("Election nicht gefunden");
       }
     } catch (error) {
-    console.error("Fehler beim Laden:", error);
+    console.error("Error while loading election:", error);
   }
   }
 });
@@ -318,7 +315,7 @@ const validateDates = () => {
     }
   }
 }
-
+/*
 const toLocalISOString = (dateObj) => {
   //change format without timezone info, because backend expects local time without timezone  if (!dateObj) return null;
   const date = new Date(dateObj);
@@ -328,7 +325,7 @@ const toLocalISOString = (dateObj) => {
   const localISOTime = new Date(date.getTime() - tzOffset).toISOString();
   
   return localISOTime.split('.')[0]; 
-};
+};*/
 
 const questionTypes = ref([
   { name: 'Single Choice', value: 'SINGLE_CHOICE' },
@@ -432,6 +429,10 @@ const handleCsvUpload = (event) => {
   event.target.value = null
 }
 
+const home = () => {
+  router.push('/home');
+}
+
 const saveElection = async () => {
   globalErrorMessage.value = '';
   backendErrors.value = [];
@@ -444,9 +445,8 @@ const saveElection = async () => {
     
     title: title.value,
     description: description.value,
-    status: status.value, 
-    startAt: toLocalISOString(startAt.value),
-    endAt: toLocalISOString(endAt.value),
+    startAt: startAt.value,
+    endAt: endAt.value,
     questions: questions.value.map(q => ({
       text: q.text,
       type: q.type,
@@ -461,7 +461,7 @@ const saveElection = async () => {
     })),
     customMail: customMail.value
   };
-  console.log("Sende Payload:", JSON.stringify(payload, null, 2));
+  //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
   try {
     const result = await apiFetch(url, {
@@ -471,9 +471,10 @@ const saveElection = async () => {
 
     if (!isEditMode.value) {
       alert("Election created successfully!");
-      router.push(`/create/${result.id}`); 
+      router.push(`/review/${result.id}`); 
     } else {
       alert("Election updated successfully!");
+      router.push(`/review/${result.id}`); 
     }
 
   } catch (error) {
@@ -624,12 +625,28 @@ h3 {
   border-radius: 4px;
 }
 
+.button-container {
+  display: flex;
+  justify-content: space-between; 
+  align-items: center;
+  width: 100%;
+  margin-top: 2rem;
+}
+
 .options-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin: 1.5rem 0 1rem;
+}
+
+.form-divider {
+  grid-column: 1 / -1; 
+  border: 0;
+  border-top: 1px solid #ccc;
+  margin-top: 2rem;
+  width: 100%;
 }
 
 
@@ -652,6 +669,9 @@ h3 {
   display: flex;
   justify-content: flex-end;
   margin-top: 2rem;
+  justify-content: stretch;
+  width: 5%;
+  
 }
 
 .actions :deep(button) {
@@ -666,6 +686,7 @@ h3 {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+  width: auto;
 }
 
 .btn-secondary {
@@ -794,12 +815,5 @@ h3 {
     align-items: stretch;
   }
 
-  .actions {
-    justify-content: stretch;
-  }
-
-  .actions :deep(button) {
-    width: 100%;
-  }
 }
 </style>

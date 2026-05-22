@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCastBallotDto;
@@ -36,7 +37,7 @@ public class VoterServiceImpl implements VoterService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public VoterValidationResponseDto validateVoterFingerprint(String fingerprint) {
         Voter voter = voterRepository.findByVoterFingerprint(fingerprint)
             .orElseThrow(() -> new ValidationException("Voter not found"));
@@ -56,12 +57,20 @@ public class VoterServiceImpl implements VoterService {
                                                        .map(q -> new QuestionCreateDto(q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream().map(option -> new OptionCreateDto(option.getText())).toList()))
                                                        .toList();
 
+        List<VoterCreateDto> voterDto = election.getVoters().stream()
+            .map(v -> new VoterCreateDto(v.getEmail()))
+            .toList();
+
         ElectionContextDto electionDto = new ElectionContextDto(
             election.getId(),
             election.getCreatorId(),
             election.getTitle(),
             election.getDescription(),
-            questionDto
+            election.getStartAt(),
+            election.getEndAt(),
+            questionDto,
+            voterDto,
+            election.getCustomMail()
         );
 
         return new VoterValidationResponseDto(sessionToken, electionDto);

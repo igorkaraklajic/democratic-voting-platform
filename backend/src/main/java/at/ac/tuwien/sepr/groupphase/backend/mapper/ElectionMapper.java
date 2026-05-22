@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.mapper;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.SecretKeyDto;
@@ -15,10 +16,14 @@ public interface ElectionMapper {
     // (Election and SecretKeyDto) and MapStruct can otherwise be ambiguous
     // about which source property should be used for a given target property.
     @Mapping(source = "election.id", target = "id")
-    ElectionResponseDto toDto(Election election, SecretKeyDto secretKeyDto);
+    ElectionResponseDto toResponseDto(Election election, SecretKeyDto secretKeyDto);
+
+
+    @Mapping(source = "election.id", target = "id")
+    ElectionContextDto toContextDto(Election election, SecretKeyDto secretKeyDto);
 
     // single-source convenience method
-    ElectionResponseDto toDto(Election election);
+    ElectionContextDto toContextDto(Election election);
 
     Election toEntity(ElectionCreateDto dto);
 

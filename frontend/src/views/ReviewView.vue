@@ -35,7 +35,6 @@
 
     <div class="form-section">
       <div class="form-grid">
-        <!-- WICHTIG: div statt dev nutzen! -->
         <div class="field field-full container" v-for="(question, qIndex) in election.questions" :key="qIndex">
           <p><strong>{{ question.text }}</strong> <small>({{ question.type }})</small></p>
           
@@ -55,12 +54,43 @@
             </div>
           </div>
 
-          <!-- Optional: Anzeige für den Admin, was gerade gewählt ist -->
           <div class="preview-info" v-if="question.type === 'MULTIPLE_CHOICE'">
             <small>Gewählt: {{ previewData[qIndex]?.length || 0 }} / Max: {{ question.maxChoices || '∞' }}</small>
           </div>
         </div>
       </div>
+
+      <div class="form-section" v-if="election.customMail">
+        <div class="form-grid">
+          <div class="field field-full">
+            <h3>Einladungstext (E-Mail)</h3>
+            <!-- white-space: pre-wrap sorgt dafür, dass Zeilenumbrüche aus der Textarea erhalten bleiben -->
+            <div class="container" style="white-space: pre-wrap; margin-top: 10px; background-color: var(--surface-variant, #f5f5f5); padding: 15px; border-radius: 4px;">
+              {{ election.customMail }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-section">
+      <div class="form-grid">
+        <div class="field field-full">
+          <h3>Voters ({{ election.voters?.length || 0 }})</h3>
+          
+          <div class="container" style="margin-top: 10px;">
+            <ul v-if="election.voters && election.voters.length > 0" style="list-style-type: none; padding: 0; margin: 0;">
+              <li v-for="(voter, vIndex) in election.voters" :key="vIndex" 
+                  style="padding: 8px 12px; border-bottom: 1px solid var(--border-color, #eee); display: flex; align-items: center;">
+                <span class="voter-icon" style="margin-right: 10px;">✉️</span>
+                <span>{{ voter.email }}</span>
+              </li>
+            </ul>
+            <p v-else>Keine Wähler für diese Wahl hinterlegt.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
     </div>
     
     <div class="form-grid">
@@ -114,9 +144,9 @@ onMounted(async () => {
   if (!id || id === 'undefined' || isNaN(Number(id))) return;
 
   try {
-    const response = await apiFetch(`/api/elections/${id}`);
-    if (response.ok) {
-      const data = await response.json()
+    const data = await apiFetch(`/api/elections/${id}`);
+
+    if (data) {
       election.value = data
       data.questions.forEach((q, index) => {
         previewData.value[index] = q.type === 'MULTIPLE_CHOICE' ? [] : null;
@@ -203,6 +233,7 @@ h4 {
 }
 
 .container {
+  background-color: var(--p-surface-0);
   border: 1px solid var(--p-surface-300);
   padding: 20px;
   margin-bottom: 20px;
