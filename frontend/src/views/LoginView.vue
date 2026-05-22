@@ -47,14 +47,6 @@ const { apiFetch } = useApi();
 const isLoading = ref(false);
 const errorMessage = ref("");
 
-const loadRegisteredAccounts = () => {
-  try {
-    return JSON.parse(localStorage.getItem("voteflow_registered_users") ?? "[]");
-  } catch {
-    return [];
-  }
-};
-
 const credentials = reactive({
   email: "",
   password: "",
@@ -70,10 +62,12 @@ const handleLogin = async () => {
   errorMessage.value = "";
 
   try {
+    const email = credentials.email.trim();
+
     const jwtToken = await apiFetch("/api/v1/authentication", {
       method: "POST",
       body: JSON.stringify({
-        email: credentials.email,
+        email,
         password: credentials.password,
       }),
     });
@@ -83,7 +77,7 @@ const handleLogin = async () => {
     }
 
     authStore.login({
-      email: credentials.email,
+      email,
       token: jwtToken,
     });
 
