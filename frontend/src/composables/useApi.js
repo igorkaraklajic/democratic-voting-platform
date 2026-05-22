@@ -52,11 +52,19 @@ export function useApi() {
     }
 
     const contentType = response.headers.get("content-type");
+    const httpMethod = (options.method || 'GET').toUpperCase();
+
     if (contentType && contentType.includes("application/json")) {
-      return await response.json();
+      const jsonData = await response.json();
+      
+      console.log(`[API Success] ${httpMethod} ${fullUrl}:`, jsonData);
+      
+      return jsonData;
     }
     
-    return await response.text();
+    const textData = await response.text();
+    console.log(`[API Success Text] ${httpMethod} ${fullUrl}:`, textData);
+    return textData;
   };
 
   return {

@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "@/stores/AuthStore";
 import HomeView from "@/views/HomeView.vue";
-import CreateElectionView from "@/views/CreateElectionView.vue";
+import CreateEditElectionView from "@/views/CreateEditElectionView.vue";
 import ReviewView from "@/views/ReviewView.vue";
 import LoginView from "@/views/LoginView.vue";
 import RegisterView from "@/views/RegisterView.vue";
@@ -31,9 +31,9 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/create",
+    path: "/create/:id?",
     name: "create",
-    component: CreateElectionView,
+    component: CreateEditElectionView,
     meta: { requiresAuth: true },
   },
   {
@@ -58,12 +58,6 @@ const routes = [
     path: "/settings",
     name: "settings",
     component: SettingsView,
-    meta: { requiresAuth: true },
-  },
-  {
-    path: "/create",
-    name: "create",
-    component: CreateElectionView,
     meta: { requiresAuth: true },
   },
   {

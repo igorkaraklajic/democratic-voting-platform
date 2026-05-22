@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
@@ -17,7 +18,7 @@ public interface ElectionService {
      * @param id identifier of the election
      * @return the corresponding election as DTO
      */
-    ElectionResponseDto getElectionById(long id) throws NotFoundException;
+    ElectionContextDto getElectionById(long id) throws NotFoundException;
 
     /**
      * Creates an election.
@@ -32,7 +33,7 @@ public interface ElectionService {
      *
      * @return a list of all elections
      */
-    List<ElectionResponseDto> getAllElections();
+    List<ElectionContextDto> getAllElections();
 
     /**
      * Updates Election with corresponding Id.

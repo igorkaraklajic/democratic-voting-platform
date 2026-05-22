@@ -2,6 +2,7 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.SecretKeyDto;
@@ -63,18 +64,18 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public ElectionResponseDto getElectionById(long id) throws NotFoundException {
+    public ElectionContextDto getElectionById(long id) throws NotFoundException {
         return electionRepository.findById(id)
-                .map(electionMapper::toDto)
+                .map(electionMapper::toContextDto)
                 .orElseThrow(() -> new NotFoundException("Election not found"));
     }
 
     @Override
     @Transactional
-    public List<ElectionResponseDto> getAllElections() {
+    public List<ElectionContextDto> getAllElections() {
         return electionRepository.findAll()
             .stream()
-            .map(electionMapper::toDto)
+            .map(electionMapper::toContextDto)
             .toList();
     }
 
@@ -101,12 +102,44 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
         electionValidator.validate(toUpdate);
+
         Election election = electionMapper.toEntity(toUpdate);
         election.setId(id);
+        election.setStatus(ElectionStatus.SCHEDULED);
+
+        if (election.getVoters() != null) {
+            for (Voter voter : election.getVoters()) {
+                voter.setElection(election);
+                voter.setStatus(VoterStatus.PENDING);
+                byte[] bytes = new byte[32];
+                secureRandom.nextBytes(bytes);
+                String fingerprint = HexFormat.of().formatHex(bytes);
+                voter.setVoterFingerprint(fingerprint);
+
+                voterRepository.save(voter);
+            }
+        }
+
+
+
         setQuestionsAndOptions(election);
 
+
+        ///TODO:  check if this code clock is correct
+        Pair<ElectionContainer, KeyCeremonyTrustee> result = electionGuardService.initializeElection(toUpdate);
+        ElectionContainer electionContainer = result.getFirst();
+        KeyCeremonyTrustee secretKey = result.getSecond();
+        election.setContainer(electionContainer);
+
         Election updated = electionRepository.save(election);
-        return electionMapper.toDto(updated);
+        SecretKeyDto secretKeyDto = new SecretKeyDto(
+            secretKey.getId(),
+            secretKey.getXCoordinate(),
+            secretKey.getNguardians(),
+            secretKey.getQuorum()
+        );
+
+        return electionMapper.toResponseDto(updated, secretKeyDto);
     }
 
     //this tells every question what its corresponding election is
@@ -161,7 +194,7 @@ public class ElectionServiceImpl implements ElectionService {
             secretKey.getNguardians(),
             secretKey.getQuorum()
         );
-        return electionMapper.toDto(created, secretKeyDto);
+        return electionMapper.toResponseDto(created, secretKeyDto);
     }
 
     @Override
