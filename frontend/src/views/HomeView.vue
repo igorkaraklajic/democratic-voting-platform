@@ -10,6 +10,19 @@
 
         <div class="header-actions">
           <router-link to="/create" class="btn-primary link-button">Create Election</router-link>
+
+          <div class="user-menu" ref="userMenuRef">
+            <button class="user-avatar-button" type="button" aria-label="Open user menu" @click="toggleUserMenu">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="user-avatar-icon">
+                <path d="M12 12.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.2c-4.18 0-7.8 2.08-9.28 5.08A1 1 0 0 0 3.62 21h16.76a1 1 0 0 0 .9-1.5C19.8 16.48 16.18 14.4 12 14.4Z" />
+              </svg>
+            </button>
+
+            <div v-if="isUserMenuOpen" class="user-menu-panel">
+              <button class="user-menu-action" type="button" @click="goToSettings">Settings</button>
+              <button class="user-menu-action user-menu-action-danger" type="button" @click="handleLogout">Logout</button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -50,12 +63,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/AuthStore";
 
 const router = useRouter();
 const authStore = useAuthStore();
+const isUserMenuOpen = ref(false);
+const userMenuRef = ref(null);
 const elections = ref([
   {
     id: 1,
@@ -119,6 +134,51 @@ const statusClass = (status) => {
 
   return "status-unknown";
 };
+
+const closeUserMenu = () => {
+  isUserMenuOpen.value = false;
+};
+
+const toggleUserMenu = () => {
+  isUserMenuOpen.value = !isUserMenuOpen.value;
+};
+
+const goToSettings = async () => {
+  closeUserMenu();
+  await router.push({ name: "settings" });
+};
+
+const handleLogout = async () => {
+  closeUserMenu();
+  authStore.logout();
+  await router.replace({ name: "login" });
+};
+
+const handleDocumentClick = (event) => {
+  if (!isUserMenuOpen.value) {
+    return;
+  }
+
+  if (userMenuRef.value && !userMenuRef.value.contains(event.target)) {
+    closeUserMenu();
+  }
+};
+
+const handleEscapeKey = (event) => {
+  if (event.key === "Escape") {
+    closeUserMenu();
+  }
+};
+
+onMounted(() => {
+  document.addEventListener("click", handleDocumentClick);
+  document.addEventListener("keydown", handleEscapeKey);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("click", handleDocumentClick);
+  document.removeEventListener("keydown", handleEscapeKey);
+});
 </script>
 
 <style scoped>
@@ -131,48 +191,8 @@ const statusClass = (status) => {
   justify-content: center;
   padding: 32px 20px 48px;
   position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%), radial-gradient(circle at 72% 42%, rgba(205, 235, 244, 0.35), rgba(205, 235, 244, 0) 62%),
-    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%), radial-gradient(circle at 22% 82%, rgba(229, 243, 234, 0.45), rgba(229, 243, 234, 0) 60%),
-    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%), linear-gradient(0deg, rgba(13, 45, 58, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px), #f3f6f9;
-  background-size:
-    auto,
-    auto,
-    auto,
-    auto,
-    auto,
-    28px 28px,
-    28px 28px,
-    auto;
   color: #0d2d3a;
   font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
-}
-
-.home-page::before,
-.home-page::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-.home-page::before {
-  width: 360px;
-  height: 360px;
-  right: -120px;
-  top: -140px;
-  background: radial-gradient(circle at 30% 30%, #cdebf4, rgba(205, 235, 244, 0));
-}
-
-.home-page::after {
-  width: 420px;
-  height: 420px;
-  left: -160px;
-  bottom: -200px;
-  background: radial-gradient(circle at 60% 40%, #e5f3ea, rgba(229, 243, 234, 0));
 }
 
 .home-shell {
@@ -223,6 +243,94 @@ h1 {
   gap: 12px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  position: relative;
+}
+
+.user-menu {
+  position: relative;
+}
+
+.user-avatar-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #c5d6de;
+  background: linear-gradient(180deg, #ffffff, #edf6fa);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #0f5e79;
+  box-shadow: 0 10px 22px rgba(15, 32, 44, 0.08);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.user-avatar-button:hover {
+  transform: translateY(-1px);
+  border-color: #0f5e79;
+  box-shadow: 0 14px 28px rgba(15, 32, 44, 0.12);
+}
+
+.user-avatar-button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(15, 94, 121, 0.18),
+    0 14px 28px rgba(15, 32, 44, 0.12);
+}
+
+.user-avatar-icon {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.user-menu-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 170px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid #dfe7ec;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 18px 36px rgba(15, 32, 44, 0.14);
+  display: grid;
+  gap: 8px;
+  z-index: 10;
+}
+
+.user-menu-action {
+  width: 100%;
+  border: 1px solid #d4dde3;
+  background: #f7fafc;
+  color: #0d2d3a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.user-menu-action:hover {
+  border-color: #0f5e79;
+  background: #edf7fb;
+}
+
+.user-menu-action-danger {
+  color: #a61f1f;
+}
+
+.user-menu-action-danger:hover {
+  border-color: #c84b4b;
+  background: #fff1f1;
 }
 
 .search-card {
