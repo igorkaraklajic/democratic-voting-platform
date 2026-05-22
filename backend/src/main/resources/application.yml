@@ -3,6 +3,8 @@ logging:
   level:
     root: INFO
     org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
+    org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor: TRACE
+    org.springframework.web.converter.json.AbstractJackson2HttpMessageConverter: TRACE
     org.springframework.scheduling: DEBUG
   pattern:
     level: r=%X{r} ip=%X{ip} u=%X{u} %5p

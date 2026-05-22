@@ -38,18 +38,14 @@ import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import { useAuthStore } from "@/stores/AuthStore";
+import { useApi } from "@/composables/useApi";
 
 const router = useRouter();
 const authStore = useAuthStore();
+const { apiFetch } = useApi();
+
 const isLoading = ref(false);
 const errorMessage = ref("");
-const demoAccounts = [
-  {
-    email: "admin@voteflow.com",
-    password: "Admin123!",
-    name: "System Admin",
-  },
-];
 
 const loadRegisteredAccounts = () => {
   try {
@@ -74,19 +70,21 @@ const handleLogin = async () => {
   errorMessage.value = "";
 
   try {
-    await new Promise((resolve) => window.setTimeout(resolve, 300));
+    const jwtToken = await apiFetch("/api/v1/authentication", {
+      method: "POST",
+      body: JSON.stringify({
+        email: credentials.email,
+        password: credentials.password,
+      }),
+    });
 
-    const registeredAccounts = loadRegisteredAccounts();
-    const matchedAccount = [...demoAccounts, ...registeredAccounts].find((account) => account.email === credentials.email && account.password === credentials.password);
-
-    if (!matchedAccount) {
-      throw new Error("Invalid email or password. Try one of the demo accounts.");
+    if (!jwtToken) {
+      throw new Error("No token received from backend.");
     }
 
     authStore.login({
-      email: matchedAccount.email,
-      name: matchedAccount.name ?? matchedAccount.email,
-      loginMode: "mock-json",
+      email: credentials.email,
+      token: jwtToken,
     });
 
     router.push({ name: "home" });
