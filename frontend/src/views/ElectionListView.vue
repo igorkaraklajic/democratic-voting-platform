@@ -33,14 +33,18 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useApi } from "@/composables/useApi";
+
+const { apiFetch } = useApi();
 
 const elections = ref([])
 const loading = ref(true)
 
+
 onMounted(async () => {
   try {
 
-    const response = await fetch('/api/elections')
+    const response = await apiFetch('/api/elections')
     
     if (response.ok) {
       elections.value = await response.json()

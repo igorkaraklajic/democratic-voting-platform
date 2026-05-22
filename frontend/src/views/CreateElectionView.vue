@@ -1,5 +1,5 @@
 <template>
-  <div class="create-election-page">
+  <div class="create-election-page app-page-layout">
     <div class="page-header">
       <h1>Create / Edit Election</h1>
       <p>Enter the election details and configure the first question below.</p>
@@ -222,7 +222,6 @@
       <h5>{{ globalErrorMessage }}</h5>
       <ul v-if="backendErrors.length > 0">
         <li v-for="(err, index) in backendErrors" :key="index">
-          <!-- Hier wird die Nachricht durch die Funktion geschickt -->
           {{ formatErrorMessage(err) }}
         </li>
       </ul>
@@ -246,6 +245,9 @@ import { useRouter, useRoute } from 'vue-router'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import DatePicker from 'primevue/datepicker'
+import { useApi } from "@/composables/useApi";
+
+const { apiFetch } = useApi();
 
 const isEditMode = computed(() => !!route.params.id);
 const router = useRouter()
@@ -269,7 +271,7 @@ onMounted(async () => {
   
   if (id && id !== 'undefined' && !isNaN(Number(id))) {
     try {
-      const response = await fetch(`/api/elections/${id}`);
+      const response = await apiFetch(`/api/elections/${id}`);
       if (response.ok) {
         const data = await response.json();
         
@@ -462,58 +464,50 @@ const saveElection = async () => {
   console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
   try {
-    const response = await fetch(url, {
+    const result = await apiFetch(url, {
       method: method,
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
 
-    if (response.ok) {
-      const result = await response.json();
-      
-      if (!isEditMode.value) {
-        alert("Wahl erfolgreich erstellt!");
-        router.push(`/create/${result.id}`); 
-      } else {
-        alert("Erfolgreich aktualisiert!");
-      }
+    if (!isEditMode.value) {
+      alert("Election created successfully!");
+      router.push(`/create/${result.id}`); 
     } else {
-      const errorData = await response.json().catch(() => null);
-      console.error("Validation errors:", errorData);
-      if(errorData){
-        globalErrorMessage.value = errorData.summary || "An unknown error occurred while saving.";
-        backendErrors.value = errorData.errors || [];
-      }else{
-        globalErrorMessage.value = "Server error: The election could not be saved. Please try again later.";
-      }
+      alert("Election updated successfully!");
     }
 
   } catch (error) {
-  // backend not reachable
-  console.error('Network error:', error)
-  alert("Network error: The backend could not be reached.");
+    console.error("Abgefangener Fehler im Button:", error);
+    if (error.backendErrors && error.backendErrors.length > 0) {
+      globalErrorMessage.value = error.message; 
+      backendErrors.value = error.backendErrors; 
+    } else if (error.status) {
+      globalErrorMessage.value = `Server-Fehler (${error.status}): Election could not be saved.`;
+    } else {
+      alert("Network error: Could not reach the backend. Please try again later.");
+      globalErrorMessage.value = "Backend is offline or unreachable. Please try again later.";
+    }
   }
 
 }
-
-
 const formatErrorMessage = (errorStr) => {
   if (!errorStr) return '';
-  //error messages for specific question errors, e.g. questions[0].text cannot be empty
-  if (errorStr.includes('questions[')) {
-    const match = errorStr.match(/questions\[(\d+)\]/);
+  
+  const lowerError = errorStr.toLowerCase();
+  
+  if (lowerError.includes('questions[')) {
+    const match = lowerError.match(/questions\[(\d+)\]/);
     const questionNumber = match ? parseInt(match[1]) + 1 : '';
 
-    if (errorStr.includes('.text')) {
+    if (lowerError.includes('.text')) {
       return `Question ${questionNumber}: Question text cannot be empty.`;
     }
-    if (errorStr.includes('.options')) {
+    if (lowerError.includes('.options')) {
       return `Question ${questionNumber}: Answer options must be provided.`;
     }
     return `Error with question ${questionNumber}.`;
   }
 
-  // General error messages
   return errorStr;
 };
 
@@ -521,6 +515,29 @@ const formatErrorMessage = (errorStr) => {
 </script>
 
 <style scoped>
+
+.app-page-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px 48px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%), 
+    radial-gradient(circle at 72% 42%, rgba(205, 235, 244, 0.35), rgba(205, 235, 244, 0) 62%),
+    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%), 
+    radial-gradient(circle at 22% 82%, rgba(229, 243, 234, 0.45), rgba(229, 243, 234, 0) 60%),
+    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%), 
+    linear-gradient(0deg, rgba(13, 45, 58, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px), 
+    #f3f6f9;
+  background-size: auto, auto, auto, auto, auto, 28px 28px, 28px 28px, auto;
+  color: #0d2d3a;
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+
 .create-election-page {
   display: flex;
   justify-content: center;
@@ -600,6 +617,7 @@ h3 {
 }
 
 .question-container {
+  background-color: var(--p-surface-0);
   border: 1px solid var(--p-surface-300);
   padding: 20px;
   margin-bottom: 20px;

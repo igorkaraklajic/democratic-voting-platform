@@ -76,6 +76,7 @@ const routes = [
     path: "/voter/:id",
     name: "voter",
     component: VoterView,
+    
   },
   {
     path: "/thank-you",

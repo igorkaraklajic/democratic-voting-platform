@@ -1,6 +1,6 @@
 <template>
 
-  <div class="review-page" v-if="election">
+  <div class="review-page app-page-layout" v-if="election">
     <div class="page-header">
       <h1>Review your Election</h1>
       <p>Here you can review your election details. Please check all details carefully.</p>
@@ -73,7 +73,7 @@
     </div>
   </div>
 
-  <div v-else>
+  <div v-else class="app-page-layout">
     <p>Loading Data...</p>
   </div>
 </template>
@@ -81,6 +81,9 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
+import { useApi } from "@/composables/useApi";
+
+const { apiFetch } = useApi();
 
 const route = useRoute()
 const election = ref(null)
@@ -111,7 +114,7 @@ onMounted(async () => {
   if (!id || id === 'undefined' || isNaN(Number(id))) return;
 
   try {
-    const response = await fetch(`/api/elections/${id}`);
+    const response = await apiFetch(`/api/elections/${id}`);
     if (response.ok) {
       const data = await response.json()
       election.value = data
@@ -126,6 +129,29 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+
+.app-page-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px 48px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%), 
+    radial-gradient(circle at 72% 42%, rgba(205, 235, 244, 0.35), rgba(205, 235, 244, 0) 62%),
+    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%), 
+    radial-gradient(circle at 22% 82%, rgba(229, 243, 234, 0.45), rgba(229, 243, 234, 0) 60%),
+    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%), 
+    linear-gradient(0deg, rgba(13, 45, 58, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px), 
+    #f3f6f9;
+  background-size: auto, auto, auto, auto, auto, 28px 28px, 28px 28px, auto;
+  color: #0d2d3a;
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+
 .review-page {
   display: flex;
   justify-content: center;
