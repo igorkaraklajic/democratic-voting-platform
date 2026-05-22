@@ -24,6 +24,7 @@ public class ElectionProcessor {
         this.emailService = emailService;
     }
 
+    @Transactional
     public void startSingleElection(long electionId) {
         log.info("startSingleElection({})", electionId);
         Election election = electionRepository.getReferenceById(electionId);
@@ -32,6 +33,7 @@ public class ElectionProcessor {
         electionRepository.save(election);
     }
 
+    @Transactional
     public void sendMailsToPendingVoters(Election election) {
         List<Voter> voterList = election.getVoters();
         for (Voter voter : voterList) {
