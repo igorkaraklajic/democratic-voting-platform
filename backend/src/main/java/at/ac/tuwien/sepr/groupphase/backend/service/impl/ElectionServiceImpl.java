@@ -201,7 +201,7 @@ public class ElectionServiceImpl implements ElectionService {
     @Transactional
     public ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
         Election election =  electionRepository.getReferenceById(electionDecryptDto.electionId());
-        if (!election.getStatus().equals(ElectionStatus.CLOSED) ) {
+        if (!election.getStatus().equals(ElectionStatus.CLOSED)) {
             throw new ValidationException("Election has not been closed yet");
         }
         if (!election.getCreatorId().equals(electionDecryptDto.adminId())) {
