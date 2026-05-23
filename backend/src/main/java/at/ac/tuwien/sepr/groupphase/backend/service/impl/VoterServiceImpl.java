@@ -89,7 +89,7 @@ public class VoterServiceImpl implements VoterService {
         voter.setVotingToken(null);
         voter.setTokenExpiry(null);
         String copyTrackingBallotForCheckstyle = pair.getSecond();
-        EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election.getId());
+        EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election);
         encryptedBallotEntityRepository.save(encryptedBallotEntity);
         return copyTrackingBallotForCheckstyle;
     }

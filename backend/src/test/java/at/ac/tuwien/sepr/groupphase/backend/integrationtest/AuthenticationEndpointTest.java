@@ -190,9 +190,7 @@ public class AuthenticationEndpointTest {
     }
 
     private MockHttpServletResponse register(String email, String password) throws Exception {
-        UserRegistrationDto userRegistrationDto = new UserRegistrationDto();
-        userRegistrationDto.setEmail(email);
-        userRegistrationDto.setPassword(password);
+        UserRegistrationDto userRegistrationDto = new UserRegistrationDto(email, password);
         String body = jsonMapper.writeValueAsString(userRegistrationDto);
 
         MvcResult mvcResult = mockMvc.perform(post(REGISTER_URI)

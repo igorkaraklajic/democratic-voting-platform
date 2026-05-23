@@ -9,6 +9,9 @@ import jakarta.persistence.Convert;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 @Entity
 public class EncryptedBallotEntity {
@@ -22,15 +25,17 @@ public class EncryptedBallotEntity {
     @Column(columnDefinition = "TEXT")
     private EncryptedBallot encryptedBallot;
     @NotNull
-    private Long electionId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "election_id", nullable = false)
+    private Election election;
 
     //constructors
     public EncryptedBallotEntity() {
     }
 
-    public EncryptedBallotEntity(EncryptedBallot encryptedBallot, Long electionId) {
+    public EncryptedBallotEntity(EncryptedBallot encryptedBallot, Election election) {
         this.encryptedBallot = encryptedBallot;
-        this.electionId = electionId;
+        this.election = election;
     }
 
     //getters and setters
@@ -51,11 +56,11 @@ public class EncryptedBallotEntity {
         this.encryptedBallot = encryptedBallot;
     }
 
-    public Long getElectionId() {
-        return electionId;
+    public Election getElection() {
+        return election;
     }
 
-    public void setElectionId(Long electionId) {
-        this.electionId = electionId;
+    public void setElection(Election election) {
+        this.election = election;
     }
 }

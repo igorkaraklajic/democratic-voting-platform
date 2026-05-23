@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
 
@@ -65,5 +68,13 @@ public class ElectionEndpoint {
     public ElectionTallyResultsDto getElectionResults(@RequestBody @Valid ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
         log.trace("getElectionResults({})", electionDecryptDto);
         return electionService.getElectionResults(electionDecryptDto);
+    }
+
+    @Secured("ROLE_USER")
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteElection(@PathVariable("id") long id) throws NotFoundException {
+        log.trace("deleteElection({})", id);
+        electionService.deleteElection(id);
     }
 }
