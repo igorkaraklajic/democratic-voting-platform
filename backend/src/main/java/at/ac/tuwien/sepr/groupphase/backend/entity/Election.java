@@ -54,6 +54,8 @@ public class Election {
     @Convert(converter = ElectionContainerConverter.class)
     @Column(columnDefinition = "TEXT")
     private ElectionContainer container;
+    @OneToMany(mappedBy = "election", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EncryptedBallotEntity> encryptedBallots = new ArrayList<>();
 
     //constructors
     public Election() {
@@ -164,5 +166,13 @@ public class Election {
 
     public void setContainer(ElectionContainer container) {
         this.container = container;
+    }
+
+    public List<EncryptedBallotEntity> getEncryptedBallots() {
+        return encryptedBallots;
+    }
+
+    public void setEncryptedBallots(List<EncryptedBallotEntity> encryptedBallots) {
+        this.encryptedBallots = encryptedBallots;
     }
 }

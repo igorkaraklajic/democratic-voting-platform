@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface EncryptedBallotEntityRepository extends JpaRepository<EncryptedBallotEntity, Long> {
-    List<EncryptedBallotEntity> findByElectionId(Long electionId);
+    List<EncryptedBallotEntity> findByElection_Id(Long electionId);
 }

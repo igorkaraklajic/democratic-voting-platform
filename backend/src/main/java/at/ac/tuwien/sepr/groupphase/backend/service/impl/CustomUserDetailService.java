@@ -110,14 +110,14 @@ public class CustomUserDetailService implements UserService {
     @Override
     @Transactional
     public UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto) {
-        String email = normalizeEmail(userRegistrationDto.getEmail());
+        String email = normalizeEmail(userRegistrationDto.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new DuplicateEmailException("An account with this e-mail address already exists");
         }
 
-        passwordValidationService.validatePassword(email, userRegistrationDto.getPassword());
+        passwordValidationService.validatePassword(email, userRegistrationDto.password());
 
-        ApplicationUser applicationUser = new ApplicationUser(email, passwordEncoder.encode(userRegistrationDto.getPassword()));
+        ApplicationUser applicationUser = new ApplicationUser(email, passwordEncoder.encode(userRegistrationDto.password()));
         applicationUser.setEnabled(true);
         applicationUser.setFailedLoginAttempts(0);
 

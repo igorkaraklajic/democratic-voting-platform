@@ -51,4 +51,11 @@ public interface ElectionService {
      * @return the decrypted tally with results
      */
     ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException;
+
+    /**
+     * Deletes an election and all associated data.
+     *
+     * @param id identifier of the election
+     */
+    void deleteElection(long id) throws NotFoundException;
 }

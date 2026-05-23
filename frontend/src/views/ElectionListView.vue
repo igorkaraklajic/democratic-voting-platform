@@ -20,6 +20,15 @@
           <router-link :to="`/review/${e.id}`" class="details-button">
             {{ t("electionList.details") }}
           </router-link>
+
+          <button
+              type="button"
+              class="delete-button"
+              :disabled="deletingId === e.id"
+              @click="deleteElection(e)"
+          >
+            {{ deletingId === e.id ? 'Deleting...' : 'Delete' }}
+          </button>
         </li>
       </ul>
     </div>
@@ -41,22 +50,39 @@ const { apiFetch } = useApi();
 
 const elections = ref([]);
 const loading = ref(true);
+const deletingId = ref(null);
+
 
 onMounted(async () => {
   try {
-    const response = await apiFetch("/api/elections");
-
-    if (response.ok) {
-      elections.value = await response.json();
-    } else {
-      console.error("Backend error while fetching list:", await response.text());
-    }
+    elections.value = await apiFetch("/api/elections");
   } catch (error) {
     console.error("Network error:", error);
   } finally {
     loading.value = false;
   }
 });
+
+const deleteElection = async (election) => {
+  if (!window.confirm(`Delete election "${election.title}"?`)) {
+    return
+  }
+
+  deletingId.value = election.id
+
+  try {
+    await apiFetch(`/api/elections/${election.id}`, {
+      method: 'DELETE',
+    });
+
+    elections.value = elections.value.filter(e => e.id !== election.id);
+  } catch (error) {
+    console.error("Error while deleting election:", error);
+    alert("Election could not be deleted.");
+  } finally {
+    deletingId.value = null;
+  }
+};
 </script>
 
 <style scoped>
@@ -92,5 +118,24 @@ onMounted(async () => {
 
 .details-button:hover {
   background-color: #3aa876;
+}
+
+.delete-button {
+  background-color: #e32733;
+  color: white;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.delete-button:hover:not(:disabled) {
+  background-color: #b91f29;
+}
+
+.delete-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 </style>

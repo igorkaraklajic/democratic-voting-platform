@@ -208,7 +208,7 @@ public class ElectionServiceImpl implements ElectionService {
             throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
         }
 
-        List<EncryptedBallotEntity> entities = encryptedBallotEntityRepository.findByElectionId(electionDecryptDto.electionId());
+        List<EncryptedBallotEntity> entities = encryptedBallotEntityRepository.findByElection_Id(electionDecryptDto.electionId());
         AccumulateTally accumulateTally = electionGuardService.createTally(election.getContainer());
 
         for (EncryptedBallotEntity entity : entities) {
@@ -221,5 +221,16 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
         return new ElectionTallyResultsDto(electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized()));
+    }
+
+    @Override
+    @Transactional
+    public void deleteElection(long id) throws NotFoundException {
+        log.trace("deleteElection({})", id);
+
+        Election election = electionRepository.findById(id)
+            .orElseThrow(() -> new NotFoundException("Election not found"));
+
+        electionRepository.delete(election);
     }
 }
