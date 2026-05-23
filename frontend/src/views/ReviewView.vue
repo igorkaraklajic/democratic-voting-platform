@@ -30,6 +30,9 @@
           <p>{{ election.description }}</p>
         </div>
       </div>
+      <div class="field">
+        <p>{{ election.status }}</p>
+      </div>
     </div>
 
 
