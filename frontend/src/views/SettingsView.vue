@@ -2,26 +2,26 @@
   <div class="settings-page">
     <!-- Header -->
     <div class="page-header">
-      <h1>Settings</h1>
-      <p>Manage your account preferences, appearance, and language settings.</p>
+      <h1>{{ t("settings.title") }}</h1>
+      <p>{{ t("settings.subtitle") }}</p>
     </div>
 
     <!-- Section 1: Profile Details -->
     <div class="form-section">
       <div class="form-grid">
         <div class="field field-full">
-          <h2>Profile</h2>
-          <h3> {{ profileName }}</h3>
+          <h2>{{ t("settings.profile") }}</h2>
+          <h3>{{ profileName }}</h3>
         </div>
 
         <div class="field">
           <button class="btn-primary" @click="handleChangeUsername">
-            Change Username
+            {{ t("settings.changeUsername") }}
           </button>
         </div>
         <div class="field">
           <button class="btn-primary" @click="handleChangePassword">
-            Change Password
+            {{ t("settings.changePassword") }}
           </button>
         </div>
       </div>
@@ -30,34 +30,24 @@
     <!-- Section 2: App Preferences (Theme & Language) -->
     <div class="form-section">
       <div class="form-grid">
-        
         <div class="field">
-          <h2><strong>Appearance</strong></h2>
-          <SelectButton 
-            v-model="isDarkMode" 
-            :options="themeOptions" 
-            optionLabel="label" 
-            optionValue="value" 
-            @change="toggleTheme"
-          >
+          <h2>
+            <strong>{{ t("settings.appearance") }}</strong>
+          </h2>
+          <SelectButton v-model="isDarkMode" :options="themeOptions" optionLabel="label" optionValue="value" @change="toggleTheme">
             <template #option="slotProps">
-              <i :class="slotProps.option.icon" style="margin-right: 0.5rem;"></i>
+              <i :class="slotProps.option.icon" style="margin-right: 0.5rem"></i>
               <span>{{ slotProps.option.label }}</span>
             </template>
           </SelectButton>
         </div>
 
         <div class="field">
-          <h2><strong>Language</strong></h2>
-          <SelectButton 
-            v-model="currentLanguage" 
-            :options="languageOptions" 
-            optionLabel="label" 
-            optionValue="value" 
-            @change="changeLanguage"
-          />
+          <h2>
+            <strong>{{ t("settings.language") }}</strong>
+          </h2>
+          <Select v-model="currentLanguage" :options="languageOptions" optionLabel="label" optionValue="value" @change="changeLanguage" />
         </div>
-
       </div>
     </div>
 
@@ -65,13 +55,13 @@
     <div class="form-section">
       <div class="form-grid">
         <div class="field">
-          <router-link to="/Home" class="btn-primary" style="text-align: center; text-decoration: none;">
-            Back to Home
+          <router-link to="/Home" class="btn-primary" style="text-align: center; text-decoration: none">
+            {{ t("common.actions.backHome") }}
           </router-link>
         </div>
         <div class="field">
           <button class="btn-primary" @click="saveSettings">
-            Save Changes
+            {{ t("common.actions.saveChanges") }}
           </button>
         </div>
       </div>
@@ -80,49 +70,49 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import SelectButton from 'primevue/selectbutton';
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import SelectButton from "primevue/selectbutton";
+import { useSettingsStore } from "@/stores/SettingsStore";
 
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const profileName = computed(() => t("settings.profileName"));
+const isDarkMode = ref("light");
+const currentLanguage = ref(settingsStore.locale);
 
-const profileName = ref('Max Mustermann');
-const isDarkMode = ref('light');
-const currentLanguage = ref('en');
-
-const themeOptions = ref([
-  { label: 'Light', value: 'light', icon: 'pi pi-sun' },
-  { label: 'Dark', value: 'dark', icon: 'pi pi-moon' }
+const themeOptions = computed(() => [
+  { label: t("settings.theme.light"), value: "light", icon: "pi pi-sun" },
+  { label: t("settings.theme.dark"), value: "dark", icon: "pi pi-moon" },
 ]);
 
-const languageOptions = ref([
-  { label: 'English', value: 'en' },
-  { label: 'Deutsch', value: 'de' }
+const languageOptions = computed(() => [
+  { label: "English", value: "en" },
+  { label: "Deutsch", value: "de" },
+  { label: "中文", value: "ch" },
 ]);
-
 
 const toggleTheme = () => {
-  console.log('Theme changed to:', isDarkMode.value);
+  console.log("Theme changed to:", isDarkMode.value);
 };
 
 const changeLanguage = () => {
-  console.log('Language changed to:', currentLanguage.value);
+  settingsStore.setLocale(currentLanguage.value);
 };
 
 const handleChangePassword = () => {
-  console.log('Password change triggered');
+  console.log("Password change triggered");
 };
 const handleChangeUsername = () => {
-  console.log('Username change triggered');
+  console.log("Username change triggered");
 };
 
 const saveSettings = () => {
-  console.log('Settings saved');
+  console.log("Settings saved");
 };
 </script>
 
-
-
 <style scoped>
-
 .settings-page {
   display: flex;
   justify-content: center;
@@ -140,7 +130,6 @@ const saveSettings = () => {
   margin-top: 0.5rem;
   color: var(--p-text-secondary-color);
 }
-
 
 h3 {
   margin-bottom: 1rem;
@@ -170,7 +159,7 @@ h3 {
 
 /* Button styles */
 .btn-primary {
-  background: #1C8BB0;
+  background: #1c8bb0;
   color: white;
   padding: 10px 20px;
   border: none;
@@ -205,5 +194,4 @@ h3 {
   font-size: 1.2em;
   cursor: pointer;
 }
-
 </style>

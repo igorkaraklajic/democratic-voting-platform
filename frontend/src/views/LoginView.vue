@@ -1,32 +1,32 @@
 <template>
   <div class="auth-page">
     <div class="auth-card">
-      <p class="eyebrow">VoteFlow</p>
-      <h1>Anmelden</h1>
+      <p class="eyebrow">{{ t("login.brand") }}</p>
+      <h1>{{ t("login.title") }}</h1>
 
       <form class="login-form" @submit.prevent="handleLogin">
         <div class="field">
-          <label for="email">Benutzername</label>
-          <InputText id="email" v-model="credentials.email" type="email" placeholder="Benutzername" autocomplete="username" required />
+          <label for="email">{{ t("login.emailLabel") }}</label>
+          <InputText id="email" v-model="credentials.email" type="email" :placeholder="t('login.emailPlaceholder')" autocomplete="username" required />
         </div>
 
         <div class="field">
-          <label for="password">Passwort</label>
-          <InputText id="password" v-model="credentials.password" type="password" placeholder="Geben Sie Ihr Passwort ein" autocomplete="current-password" required />
+          <label for="password">{{ t("login.passwordLabel") }}</label>
+          <InputText id="password" v-model="credentials.password" type="password" :placeholder="t('login.passwordPlaceholder')" autocomplete="current-password" required />
         </div>
 
         <div class="form-meta">
-          <button type="button" class="text-button">Passwort vergessen?</button>
+          <button type="button" class="text-button">{{ t("login.forgotPassword") }}</button>
         </div>
 
-        <Button class="btn-primary" type="submit" :label="isLoading ? 'Anmelden...' : 'Anmelden'" :loading="isLoading" />
+        <Button class="btn-primary" type="submit" :label="isLoading ? t('login.submitLoading') : t('login.submit')" :loading="isLoading" />
       </form>
 
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
       <div class="footer-links">
-        <span>Noch kein Konto?</span>
-        <RouterLink to="/register">Registrieren</RouterLink>
+        <span>{{ t("login.noAccount") }}</span>
+        <RouterLink to="/register">{{ t("login.register") }}</RouterLink>
       </div>
     </div>
   </div>
@@ -34,12 +34,14 @@
 
 <script setup>
 import { reactive, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useApi } from "@/composables/useApi";
 
+const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
 const { apiFetch } = useApi();

@@ -40,8 +40,8 @@ e2e-test:
     - npm run dev &
     - cd ../backend
     - mvn -B clean install -DskipTests
-    - java -jar target/*.jar &
-    - sleep 30
+    - mvn spring-boot:run -Dspring-boot.run.profiles=generateData &
+    - sleep 60
     - cd ../e2e
     - npm ci --legacy-peer-deps
     - npx cypress run

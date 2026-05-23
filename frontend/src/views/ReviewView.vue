@@ -2,21 +2,21 @@
 
   <div class="review-page app-page-layout" v-if="election">
     <div class="page-header">
-      <h1>Review your Election</h1>
-      <p>Here you can review your election details. Please check all details carefully.</p>
-      <p>This is a preview. The election is not live yet. No data will be saved</p>
+      <h1>{{ t("review.title") }}</h1>
+      <p>{{ t("review.subtitle") }}</p>
+      <p>{{ t("review.previewNotice") }}</p>
     </div>
-    
+
     <div class="form-section">
-      
+
       <div class="container field-full form-grid">
         <div class="field">
-          <p>Start at: </p>
+          <p>{{ t("review.startAt") }}: </p>
           <p>{{ formatDateTime(election.startAt) }}</p>
         </div>
 
         <div class="field">
-          <p>End at: </p>
+          <p>{{ t("review.endAt") }}: </p>
           <p>{{ formatDateTime(election.endAt) }}</p>
         </div>
       </div>
@@ -37,11 +37,11 @@
       <div class="form-grid">
         <div class="field field-full container" v-for="(question, qIndex) in election.questions" :key="qIndex">
           <p><strong>{{ question.text }}</strong> <small>({{ question.type }})</small></p>
-          
+
           <div class="options-container">
             <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
-              <input 
-                :type="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'" 
+              <input
+                :type="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'"
                 :id="'opt-' + qIndex + '-' + oIndex"
                 :name="'question-' + qIndex"
                 :value="option.text"
@@ -55,7 +55,7 @@
           </div>
 
           <div class="preview-info" v-if="question.type === 'MULTIPLE_CHOICE'">
-            <small>Gewählt: {{ previewData[qIndex]?.length || 0 }} / Max: {{ question.maxChoices || '∞' }}</small>
+            <small>{{ t("review.selected") }}: {{ previewData[qIndex]?.length || 0 }} / {{ t("review.max") }}: {{ question.maxChoices || '∞' }}</small>
           </div>
         </div>
       </div>
@@ -92,27 +92,29 @@
 
 
     </div>
-    
+
     <div class="form-grid">
       <router-link :to="`/create/${election.id}`" class="btn-primary">
-        Edit
+        {{ t("review.edit") }}
       </router-link>
       <router-link to="/Home" class="btn-primary align-end">
-              Home
+        {{ t("review.home") }}
       </router-link>
     </div>
   </div>
 
   <div v-else class="app-page-layout">
-    <p>Loading Data...</p>
+    <p>{{ t("review.loading") }}</p>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useApi } from "@/composables/useApi";
 
+const { t } = useI18n();
 const { apiFetch } = useApi();
 
 const route = useRoute()
@@ -122,19 +124,18 @@ const previewData = ref({})
 const formatDateTime = (value) => {
     if (!value) return '';
     const date = new Date(value);
-    return new Intl.DateTimeFormat('en-GB', { 
+    return new Intl.DateTimeFormat('en-GB', {
         day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit', hour12: false 
+        hour: '2-digit', minute: '2-digit', hour12: false
     }).format(date);
 };
 
-// logic for handling selection and enforcing max choices for multiple choice questions
 const handleSelection = (question, qIndex) => {
     if (question.type === 'MULTIPLE_CHOICE') {
         const selected = previewData.value[qIndex] || [];
         if (question.maxChoices && selected.length > question.maxChoices) {
-            alert(`Oops! Hier sind maximal ${question.maxChoices} Antworten erlaubt.`);
-            previewData.value[qIndex].pop(); 
+            alert(t("review.maxChoicesExceeded", { maxChoices: question.maxChoices }));
+            previewData.value[qIndex].pop();
         }
     }
 };
@@ -169,13 +170,13 @@ onMounted(async () => {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%), 
+    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%),
     radial-gradient(circle at 72% 42%, rgba(205, 235, 244, 0.35), rgba(205, 235, 244, 0) 62%),
-    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%), 
+    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%),
     radial-gradient(circle at 22% 82%, rgba(229, 243, 234, 0.45), rgba(229, 243, 234, 0) 60%),
-    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%), 
+    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%),
     linear-gradient(0deg, rgba(13, 45, 58, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px), 
+    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px),
     #f3f6f9;
   background-size: auto, auto, auto, auto, auto, 28px 28px, 28px 28px, auto;
   color: #0d2d3a;
@@ -241,9 +242,9 @@ h4 {
 }
 
 .option-row input {
-  margin-right: 15px;  
+  margin-right: 15px;
   cursor: pointer;
-  width: 12px;        
+  width: 12px;
   height: 12px;
 }
 

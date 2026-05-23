@@ -1,7 +1,7 @@
 <template>
   <div class="auth-page">
     <div v-if="election" class="auth-card">
-      <p class="eyebrow">VoteFlow</p>
+      <p class="eyebrow">{{ t("common.brand") }}</p>
       <h1>{{ election.title }}</h1>
       <p class="subtitle">{{ election.description }}</p>
 
@@ -20,125 +20,100 @@
             </div>
 
             <div v-else class="field">
-              <InputText :id="`question-${qIndex}`" v-model="answers[qIndex]" type="text" placeholder="Your answer" />
+              <InputText :id="`question-${qIndex}`" v-model="answers[qIndex]" type="text" :placeholder="t('voter.yourAnswer')" />
             </div>
 
-            <p v-if="question.type === 'MULTIPLE_CHOICE' && question.maxChoices" class="question-note">Choose up to {{ question.maxChoices }} options.</p>
+            <p v-if="question.type === 'MULTIPLE_CHOICE' && question.maxChoices" class="question-note">{{ t("voter.chooseUpTo", { maxChoices: question.maxChoices }) }}</p>
           </div>
         </div>
 
-        <p v-else class="empty-text">No questions available for this election.</p>
+        <p v-else class="empty-text">{{ t("voter.noQuestions") }}</p>
 
         <div class="form-actions">
-          <Button label="Submit" type="submit" class="btn-primary" />
-          <Button label="Cast empty vote" type="button" class="btn-secondary" @click="castEmptyVote" />
+          <Button :label="t('voter.submit')" type="submit" class="btn-primary" />
+          <Button :label="t('voter.emptyVote')" type="button" class="btn-secondary" @click="castEmptyVote" />
         </div>
       </form>
     </div>
 
     <div v-else class="auth-card">
-      <p>Loading Data...</p>
+      <p>{{ t("voter.loading") }}</p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
 import RadioButton from "primevue/radiobutton";
 
+const { t } = useI18n();
 const router = useRouter();
 const election = ref(null);
 const answers = ref({});
 
-const mockElection = {
+const mockElection = computed(() => ({
   id: 1,
-  title: "Sample Election",
-  description: "Please answer the questions below.",
+  title: t("voter.mock.title"),
+  description: t("voter.subtitle"),
   questions: [
     {
-      text: "Which candidate do you prefer?",
+      text: t("voter.mock.questions.candidate"),
       type: "SINGLE_CHOICE",
       minChoices: 1,
       maxChoices: 1,
       options: [
-        {
-          text: "Amir",
-        },
-        {
-          text: "Schmamir",
-        },
+        { text: t("voter.mock.questions.amir") },
+        { text: t("voter.mock.questions.schmamir") },
       ],
     },
     {
-      text: "Which topics should be prioritized next semester?",
+      text: t("voter.mock.questions.topics"),
       type: "MULTIPLE_CHOICE",
       minChoices: 1,
       maxChoices: 2,
       options: [
-        {
-          text: "Library hours",
-        },
-        {
-          text: "Cafeteria options",
-        },
-        {
-          text: "Campus safety",
-        },
-        {
-          text: "Sports facilities",
-        },
+        { text: t("voter.mock.questions.libraryHours") },
+        { text: t("voter.mock.questions.cafeteriaOptions") },
+        { text: t("voter.mock.questions.campusSafety") },
+        { text: t("voter.mock.questions.sportsFacilities") },
       ],
     },
     {
-      text: "Preferred meeting cadence for the committee?",
+      text: t("voter.mock.questions.cadence"),
       type: "SINGLE_CHOICE",
       minChoices: 1,
       maxChoices: 1,
       options: [
-        {
-          text: "Weekly",
-        },
-        {
-          text: "Bi-weekly",
-        },
-        {
-          text: "Monthly",
-        },
+        { text: t("voter.mock.questions.weekly") },
+        { text: t("voter.mock.questions.biWeekly") },
+        { text: t("voter.mock.questions.monthly") },
       ],
     },
     {
-      text: "Select the communication channels you want updates on.",
+      text: t("voter.mock.questions.channels"),
       type: "MULTIPLE_CHOICE",
       minChoices: 2,
       maxChoices: 3,
       options: [
-        {
-          text: "Email",
-        },
-        {
-          text: "SMS",
-        },
-        {
-          text: "Discord",
-        },
-        {
-          text: "In-app notifications",
-        },
+        { text: t("voter.mock.questions.email") },
+        { text: t("voter.mock.questions.sms") },
+        { text: t("voter.mock.questions.discord") },
+        { text: t("voter.mock.questions.notifications") },
       ],
     },
   ],
-};
+}));
 
 const formatQuestionType = (type) => {
-  if (!type) return "Unknown";
-  return type
-    .split("_")
-    .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
-    .join(" ");
+  if (!type) return t("common.questionTypes.unknown");
+  if (type === "SINGLE_CHOICE") return t("common.questionTypes.singleChoice");
+  if (type === "MULTIPLE_CHOICE") return t("common.questionTypes.multipleChoice");
+  return t("common.questionTypes.unknown");
 };
 
 const hasOptions = (question) => Array.isArray(question.options) && question.options.length > 0;
@@ -182,8 +157,8 @@ const castEmptyVote = () => {
 };
 
 onMounted(() => {
-  election.value = mockElection;
-  initializeAnswers(mockElection);
+  election.value = mockElection.value;
+  initializeAnswers(mockElection.value);
 });
 </script>
 

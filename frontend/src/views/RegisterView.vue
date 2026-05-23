@@ -1,34 +1,34 @@
 <template>
   <div class="auth-page">
     <div class="auth-card">
-      <p class="eyebrow">VoteFlow</p>
-      <h1>Registrieren</h1>
+      <p class="eyebrow">{{ t("register.brand") }}</p>
+      <h1>{{ t("register.title") }}</h1>
 
       <form class="register-form" @submit.prevent="handleRegister">
         <div class="field">
-          <label for="email">E-Mail</label>
-          <InputText id="email" v-model="form.email" type="email" placeholder="name@beispiel.at" autocomplete="email" required />
+          <label for="email">{{ t("register.emailLabel") }}</label>
+          <InputText id="email" v-model="form.email" type="email" :placeholder="t('register.emailPlaceholder')" autocomplete="email" required />
         </div>
 
         <div class="field">
-          <label for="password">Passwort</label>
-          <InputText id="password" v-model="form.password" type="password" placeholder="Mindestens 8 Zeichen" autocomplete="new-password" minlength="8" required />
+          <label for="password">{{ t("register.passwordLabel") }}</label>
+          <InputText id="password" v-model="form.password" type="password" :placeholder="t('register.passwordPlaceholder')" autocomplete="new-password" minlength="8" required />
         </div>
 
         <div class="field">
-          <label for="confirmPassword">Passwort wiederholen</label>
-          <InputText id="confirmPassword" v-model="form.confirmPassword" type="password" placeholder="Passwort bestätigen" autocomplete="new-password" minlength="8" required />
+          <label for="confirmPassword">{{ t("register.confirmPasswordLabel") }}</label>
+          <InputText id="confirmPassword" v-model="form.confirmPassword" type="password" :placeholder="t('register.confirmPasswordPlaceholder')" autocomplete="new-password" minlength="8" required />
         </div>
 
-        <Button class="btn-primary" type="submit" :label="isLoading ? 'Konto wird erstellt...' : 'Konto erstellen'" :loading="isLoading" />
+        <Button class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" />
       </form>
 
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
       <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
 
       <div class="footer-links">
-        <span>Bereits registriert?</span>
-        <RouterLink to="/">Zum Login</RouterLink>
+        <span>{{ t("register.alreadyRegistered") }}</span>
+        <RouterLink to="/">{{ t("register.loginLink") }}</RouterLink>
       </div>
     </div>
   </div>
@@ -36,10 +36,12 @@
 
 <script setup>
 import { reactive, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 
+const { t } = useI18n();
 const router = useRouter();
 const isLoading = ref(false);
 const errorMessage = ref("");
@@ -85,22 +87,22 @@ const handleRegister = async () => {
     const email = form.email.trim();
 
     if (form.password !== form.confirmPassword) {
-      throw new Error("Die Passwörter stimmen nicht überein.");
+      throw new Error(t("register.errors.passwordsMismatch"));
     }
 
     if (form.password.length < 8) {
-      throw new Error("Das Passwort muss mindestens 8 Zeichen lang sein.");
+      throw new Error(t("register.errors.passwordTooShort"));
     }
 
     if (isDemoAccountEmail(email)) {
-      throw new Error("Diese E-Mail-Adresse ist bereits vergeben.");
+      throw new Error(t("register.errors.emailTaken"));
     }
 
     const existingAccounts = loadRegisteredAccounts();
     const alreadyRegistered = existingAccounts.some((storedAccount) => storedAccount.email.toLowerCase() === email.toLowerCase());
 
     if (alreadyRegistered) {
-      throw new Error("Diese E-Mail-Adresse ist bereits vergeben.");
+      throw new Error(t("register.errors.emailTaken"));
     }
 
     saveRegisteredAccount({
@@ -108,7 +110,7 @@ const handleRegister = async () => {
       password: form.password,
     });
 
-    successMessage.value = "Konto erstellt. Sie können sich jetzt anmelden.";
+    successMessage.value = t("register.messages.success");
 
     form.email = "";
     form.password = "";
@@ -118,7 +120,7 @@ const handleRegister = async () => {
       router.push({ name: "login" });
     }, 900);
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : "Registrierung fehlgeschlagen";
+    errorMessage.value = error instanceof Error ? error.message : t("register.errors.failed");
   } finally {
     isLoading.value = false;
   }

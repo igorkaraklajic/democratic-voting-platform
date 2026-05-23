@@ -1,10 +1,10 @@
 <template>
   <div class="election-list-container">
-    <h2>Available Elections</h2>
+    <h2>{{ t("electionList.title") }}</h2>
 
     <!-- Loading State -->
     <div v-if="loading">
-      <p>Loading elections...</p>
+      <p>{{ t("electionList.loading") }}</p>
     </div>
 
     <!-- List View -->
@@ -15,10 +15,10 @@
             <h3>{{ e.title }}</h3>
             <p v-if="e.description">{{ e.description }}</p>
           </div>
-          
+
           <!-- Link to the Review/Detail page you showed me -->
           <router-link :to="`/review/${e.id}`" class="details-button">
-            View Details
+            {{ t("electionList.details") }}
           </router-link>
         </li>
       </ul>
@@ -26,37 +26,37 @@
 
     <!-- Empty State -->
     <div v-else>
-      <p>No elections found.</p>
+      <p>{{ t("electionList.empty") }}</p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useApi } from "@/composables/useApi";
 
+const { t } = useI18n();
 const { apiFetch } = useApi();
 
-const elections = ref([])
-const loading = ref(true)
-
+const elections = ref([]);
+const loading = ref(true);
 
 onMounted(async () => {
   try {
+    const response = await apiFetch("/api/elections");
 
-    const response = await apiFetch('/api/elections')
-    
     if (response.ok) {
-      elections.value = await response.json()
+      elections.value = await response.json();
     } else {
-      console.error("Backend error while fetching list:", await response.text())
+      console.error("Backend error while fetching list:", await response.text());
     }
   } catch (error) {
-    console.error("Network error:", error)
+    console.error("Network error:", error);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-})
+});
 </script>
 
 <style scoped>
