@@ -1,0 +1,221 @@
+{
+  "common": {
+    "brand": "VoteFlow",
+    "actions": {
+      "add": "添加",
+      "backHome": "返回首页",
+      "cancel": "取消",
+      "create": "创建",
+      "details": "查看详情",
+      "edit": "编辑",
+      "home": "首页",
+      "loading": "加载中...",
+      "logout": "退出登录",
+      "remove": "移除",
+      "save": "保存",
+      "saveChanges": "保存更改",
+      "submit": "提交",
+      "update": "更新",
+      "upload": "上传"
+    },
+    "states": {
+      "active": "活跃",
+      "closed": "已关闭",
+      "draft": "草稿",
+      "unknown": "未知"
+    },
+    "questionTypes": {
+      "singleChoice": "单选",
+      "multipleChoice": "多选",
+      "unknown": "未知"
+    }
+  },
+  "login": {
+    "brand": "VoteFlow",
+    "title": "登录",
+    "emailLabel": "用户名",
+    "emailPlaceholder": "用户名",
+    "passwordLabel": "密码",
+    "passwordPlaceholder": "请输入您的密码",
+    "forgotPassword": "忘记密码？",
+    "submit": "登录",
+    "submitLoading": "登录中...",
+    "noAccount": "还没有账号？",
+    "register": "注册"
+  },
+  "thankYou": {
+    "brand": "VoteFlow",
+    "title": "感谢您的投票！",
+    "message": "您的回答已保存。"
+  },
+  "electionList": {
+    "title": "可用选举",
+    "loading": "正在加载选举...",
+    "empty": "未找到选举。",
+    "details": "查看详情"
+  },
+  "home": {
+    "title": "Homepage",
+    "subtitle": "浏览现有选举，查看当前状态，或创建新的选举。",
+    "createElection": "创建选举",
+    "searchLabel": "搜索选举",
+    "searchPlaceholder": "按名称、描述或状态搜索",
+    "userMenu": {
+      "ariaLabel": "打开用户菜单",
+      "settings": "设置"
+    },
+    "empty": {
+      "noSearchResults": "没有符合您搜索条件的选举。",
+      "noElections": "尚未创建任何选举。"
+    },
+    "unknownStatus": "未知",
+    "noDescription": "暂无描述。",
+    "viewDetails": "查看详情",
+    "samples": {
+      "studentCouncil": {
+        "title": "学生会选举",
+        "description": "请选择下学期的代表。"
+      },
+      "departmentBoard": {
+        "title": "学院理事会投票",
+        "description": "针对学院理事会新成员的内部投票。"
+      },
+      "campusCommittee": {
+        "title": "校园活动委员会",
+        "description": "为夏季活动策划团队进行的选举。"
+      },
+      "budgetApproval": {
+        "title": "预算批准轮次",
+        "description": "下一年学生预算分配的批准投票。"
+      }
+    }
+  },
+  "settings": {
+    "title": "设置",
+    "subtitle": "管理账户设置、外观和语言。",
+    "profile": "个人资料",
+    "profileName": "张伟",
+    "changeUsername": "更改用户名",
+    "changePassword": "更改密码",
+    "appearance": "外观",
+    "language": "语言",
+    "theme": {
+      "light": "浅色",
+      "dark": "深色"
+    }
+  },
+  "register": {
+    "brand": "VoteFlow",
+    "title": "注册",
+    "emailLabel": "电子邮箱",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "密码",
+    "passwordPlaceholder": "至少 8 个字符",
+    "confirmPasswordLabel": "重复密码",
+    "confirmPasswordPlaceholder": "确认密码",
+    "submit": "创建账户",
+    "submitLoading": "正在创建账户...",
+    "alreadyRegistered": "已经注册过了？",
+    "loginLink": "前往登录",
+    "messages": {
+      "success": "账户已创建。您现在可以登录。"
+    },
+    "errors": {
+      "passwordsMismatch": "两次密码不一致。",
+      "passwordTooShort": "密码长度必须至少为 8 个字符。",
+      "emailTaken": "该电子邮箱已被使用。",
+      "failed": "注册失败"
+    }
+  },
+  "review": {
+    "title": "检查选举",
+    "subtitle": "您可以在此检查选举详情。请仔细核对所有信息。",
+    "previewNotice": "这是预览。选举尚未上线，不会保存任何数据。",
+    "startAt": "开始时间",
+    "endAt": "结束时间",
+    "selected": "已选择",
+    "max": "最大值",
+    "edit": "编辑",
+    "home": "首页",
+    "loading": "正在加载数据...",
+    "maxChoicesExceeded": "糟糕！此处最多允许 {maxChoices} 个回答。"
+  },
+  "voter": {
+    "brand": "VoteFlow",
+    "subtitle": "请回答以下问题。",
+    "questionType": "{type}",
+    "yourAnswer": "您的回答",
+    "noQuestions": "此选举没有可用问题。",
+    "submit": "提交",
+    "emptyVote": "投空票",
+    "loading": "正在加载数据...",
+    "chooseUpTo": "请选择最多 {maxChoices} 个选项。",
+    "mock": {
+      "title": "示例选举",
+      "questions": {
+        "candidate": "您更支持哪位候选人？",
+        "topics": "下学期应优先考虑哪些议题？",
+        "cadence": "委员会会议的首选频率？",
+        "channels": "请选择您希望接收更新的沟通渠道。",
+        "amir": "Amir",
+        "schmamir": "Schmamir",
+        "libraryHours": "图书馆开放时间",
+        "cafeteriaOptions": "食堂选项",
+        "campusSafety": "校园安全",
+        "sportsFacilities": "体育设施",
+        "weekly": "每周",
+        "biWeekly": "每两周",
+        "monthly": "每月",
+        "email": "电子邮件",
+        "sms": "短信",
+        "discord": "Discord",
+        "notifications": "应用内通知"
+      }
+    }
+  },
+  "createElection": {
+    "title1": "创建",
+    "title2": "编辑选举",
+
+    "subtitle": "请输入选举详情，并在下方配置第一个问题。",
+    "titleLabel": "标题",
+    "titlePlaceholder": "选举标题",
+    "descriptionLabel": "描述",
+    "descriptionPlaceholder": "选举描述",
+    "startAtLabel": "开始时间",
+    "endAtLabel": "结束时间",
+    "questionLabel": "问题 {index}",
+    "questionTitleLabel": "问题标题",
+    "questionPlaceholder": "您的问题是什么？",
+    "questionTypeLabel": "问题类型",
+    "questionTypePlaceholder": "选择类型",
+    "minChoicesLabel": "最少选择",
+    "maxChoicesLabel": "最多选择",
+    "optionsLabel": "选项",
+    "optionPlaceholder": "选项 {index}",
+    "addOption": "添加选项",
+    "removeQuestion": "移除",
+    "addQuestion": "添加另一个问题",
+    "customMailLabel": "自定义邮件文本",
+    "customMailPlaceholder": "为选民输入自定义电子邮件文本",
+    "votersLabel": "选民",
+    "voterEmailPlaceholder": "输入选民电子邮件",
+    "orUploadCsv": "或者上传 CSV",
+    "totalVoters": "总计：{count} 名选民",
+    "noVoters": "尚未添加任何选民。",
+    "save": "保存",
+    "update": "更新",
+    "messages": {
+      "created": "选举已成功创建！",
+      "updated": "选举已成功更新！"
+    },
+    "errors": {
+      "invalidEmail": "请输入有效的电子邮箱地址。",
+      "duplicateEmail": "该电子邮箱已在列表中。",
+      "server": "服务器错误（{status}）：无法保存选举。",
+      "network": "网络错误：后端无法访问。请稍后重试。",
+      "offline": "后端离线或无法访问。请稍后重试。",
+      "failed": "无法保存选举。"
+    }
+  }
+}

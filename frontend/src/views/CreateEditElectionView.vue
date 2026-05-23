@@ -1,86 +1,62 @@
 <template>
   <div class="create-election-page app-page-layout">
     <div class="page-header">
-      <h1>{{ isEditMode ? 'Edit Election' : 'Create Election' }}</h1>
-      <p>Enter the election details and configure the first question below.</p>
+      <h1>{{ isEditMode ? t("createElection.title1") : t("createElection.title2") }}</h1>
+      <p>{{ t("createElection.subtitle") }}</p>
     </div>
-
-    
 
     <div class="form-section">
       <div class="form-grid">
         <div class="field field-full">
-          <label for="title">Title</label>
-          <InputText id="title" v-model="title" placeholder="Election title" />
+          <label for="title">{{ t("createElection.titleLabel") }}</label>
+          <InputText id="title" v-model="title" :placeholder="t('createElection.titlePlaceholder')" />
         </div>
 
         <div class="field field-full">
-          <label for="description">Description</label>
-          <Textarea id="description" v-model="description" autoResize rows="5" placeholder="Election description" />
+          <label for="description">{{ t("createElection.descriptionLabel") }}</label>
+          <Textarea id="description" v-model="description" autoResize rows="5" :placeholder="t('createElection.descriptionPlaceholder')" />
         </div>
 
         <div class="form-section">
           <div class="form-grid">
             <div class="field">
-              <label for="startAt">Start At</label>
-              <DatePicker 
-                id="startAt" 
-                v-model="startAt" 
-                showTime 
-                hourFormat="24" 
-                :minDate="minDate"
-                @date-select="validateDates" 
-              />
+              <label for="startAt">{{ t("createElection.startAtLabel") }}</label>
+              <DatePicker id="startAt" v-model="startAt" showTime hourFormat="24" :minDate="minDate" @date-select="validateDates" />
             </div>
 
             <div class="field">
-              <label for="endAt">End At</label>
-              <DatePicker 
-                id="endAt" 
-                v-model="endAt" 
-                showTime 
-                hourFormat="24" 
-                :minDate="startAt || minDate"
-                @date-select="validateDates" 
-              />
+              <label for="endAt">{{ t("createElection.endAtLabel") }}</label>
+              <DatePicker id="endAt" v-model="endAt" showTime hourFormat="24" :minDate="startAt || minDate" @date-select="validateDates" />
             </div>
           </div>
         </div>
       </div>
 
       <!-- Loop through all Questions -->
-      <div v-for="(question, qIndex) in questions" 
-        :key="qIndex" class = "field"> 
-
-        <label for="question">Question {{ qIndex + 1 }} </label>
-        <div class="question-container" >
+      <div v-for="(question, qIndex) in questions" :key="qIndex" class="field">
+        <label for="question">{{ t("createElection.questionLabel", { index: qIndex + 1 }) }}</label>
+        <div class="question-container">
           <div class="form-grid">
             <!-- Question Text -->
             <div class="field field-full">
-              <label :for="'q-text-' + qIndex">Title</label>
-              <InputText 
-                :id="'q-text-' + qIndex"
-                v-model="question.text" 
-                placeholder="What is your question?" 
-              />
+              <label :for="'q-text-' + qIndex">{{ t("createElection.questionTitleLabel") }}</label>
+              <InputText :id="'q-text-' + qIndex" v-model="question.text" :placeholder="t('createElection.questionPlaceholder')" />
             </div>
 
             <!-- Question Type Selection -->
-            
 
             <!-- Multiple Choice Limits (Only if MC) -->
             <div class="form-section">
               <div class="form-grid" :class="{ 'grid-3-cols': question.type === 'MULTIPLE_CHOICE' }">
-                
                 <!-- 1. Type Selection -->
                 <div class="field">
-                  <label for="question-type">Question Type</label>
-                  <Select 
-                    v-model="question.type" 
-                    :options="questionTypes" 
-                    optionLabel="name" 
-                    optionValue="value" 
-                    placeholder="Select Type" 
+                  <label for="question-type">{{ t("createElection.questionTypeLabel") }}</label>
+                  <Select
+                    v-model="question.type"
+                    :options="questionTypes"
+                    optionLabel="name"
+                    optionValue="value"
+                    :placeholder="t('createElection.questionTypePlaceholder')"
                     @change="handleTypeChange(qIndex)"
                     class="w-full"
                   />
@@ -88,26 +64,14 @@
 
                 <!-- 2. Min Choices -->
                 <div class="field" v-if="question.type === 'MULTIPLE_CHOICE'">
-                  <label for = "min-choices">Min Choices</label>
-                  <input
-                    v-model.number="question.minChoices"
-                    type="number"
-                    min="1"
-                    :max="question.maxChoices"
-                    class="small-number-input"
-                  />
+                  <label for="min-choices">{{ t("createElection.minChoicesLabel") }}</label>
+                  <input v-model.number="question.minChoices" type="number" min="1" :max="question.maxChoices" class="small-number-input" />
                 </div>
 
                 <!-- 3. Max Choices -->
                 <div class="field" v-if="question.type === 'MULTIPLE_CHOICE'">
-                  <label for="max-choices">Max Choices</label>
-                  <input
-                    v-model.number="question.maxChoices"
-                    type="number"
-                    :min="question.minChoices"
-                    :max="question.options.length"
-                    class="small-number-input"
-                  />
+                  <label for="max-choices">{{ t("createElection.maxChoicesLabel") }}</label>
+                  <input v-model.number="question.maxChoices" type="number" :min="question.minChoices" :max="question.options.length" class="small-number-input" />
                 </div>
               </div>
             </div>
@@ -115,110 +79,75 @@
             <!-- Options Section -->
             <div class="field field-full">
               <div class="options-section-header">
-                <label for="options">Options</label>
+                <label for="options">{{ t("createElection.optionsLabel") }}</label>
               </div>
-              
+
               <div class="options-list">
                 <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
-                  <InputText 
-                    v-model="option.text" 
-                    :placeholder="'Option ' + (oIndex + 1)" 
-                  />
-                  <button 
-                    v-if="question.options.length > 1" 
-                    @click="removeOption(qIndex, oIndex)" 
-                    class="btn-remove btn-small"
-                  >
-                    <i class="pi pi-times"></i> 
+                  <InputText v-model="option.text" :placeholder="t('createElection.optionPlaceholder', { index: oIndex + 1 })" />
+                  <button v-if="question.options.length > 1" @click="removeOption(qIndex, oIndex)" class="btn-remove btn-small">
+                    <i class="pi pi-times"></i>
                   </button>
                 </div>
               </div>
 
-              <button 
-                @click="addOption(qIndex)" 
-                type="button" 
-                class="btn-secondary btn-small add-option-btn"
-              >
-                + Add Option
+              <button @click="addOption(qIndex)" type="button" class="btn-secondary btn-small add-option-btn">
+                {{ t("createElection.addOption") }}
               </button>
             </div>
             <div class="question-header">
-              <button 
-                v-if="questions.length > 1" 
-                @click="removeQuestion(qIndex)" 
-                class=" btn-danger btn-small"
-              >
-                <i class="pi pi-trash"></i> remove
-              </button>
+              <button v-if="questions.length > 1" @click="removeQuestion(qIndex)" class="btn-danger btn-small"><i class="pi pi-trash"></i> {{ t("createElection.removeQuestion") }}</button>
             </div>
           </div>
         </div>
       </div>
-    
+
       <button @click="addQuestion" type="button" class="btn-secondary">
-        + Add Another Question
+        {{ t("createElection.addQuestion") }}
       </button>
 
-    
-
       <div class="field field-full">
-        <label for="custom-mail">Custom mail text</label>
-        <Textarea id="custom-mail" v-model="customMail" autoResize rows="5" placeholder="Enter custom email text for voters" />
+        <label for="custom-mail">{{ t("createElection.customMailLabel") }}</label>
+        <Textarea id="custom-mail" v-model="customMail" autoResize rows="5" :placeholder="t('createElection.customMailPlaceholder')" />
       </div>
       <div class="form-section">
         <div class="form-grid">
           <div class="field field-full">
-            <label for="new-voter-email">Voters</label>
-            
+            <label for="new-voter-email">{{ t("createElection.votersLabel") }}</label>
+
             <div class="input-group">
-              <InputText 
-                id="new-voter-email" 
-                v-model="newEmail"
-                placeholder="Enter voter email"
-                @keyup.enter="addEmail"
-                class="flex-1"
-              />
+              <InputText id="new-voter-email" v-model="newEmail" :placeholder="t('createElection.voterEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
               <button type="button" @click="addEmail" class="btn-primary btn-inline">
-                Add
+                {{ t("common.actions.add") }}
               </button>
             </div>
           </div>
         </div>
       </div>
 
-
       <!-- CSV Upload -->
       <div class="form-section">
-        <label for="csv-upload">Or upload CSV</label>
+        <label for="csv-upload">{{ t("createElection.orUploadCsv") }}</label>
         <div class="field">
-          <label for="csv-upload" class="btn-secondary btn-small add-option-btn">
-            <i class="pi pi-upload"></i> Upload
-          </label>
-          
-          <input 
-            id="csv-upload" 
-            type="file" 
-            accept=".csv" 
-            @change="handleCsvUpload" 
-            class="hidden-input"
-          />
+          <label for="csv-upload" class="btn-secondary btn-small add-option-btn"> <i class="pi pi-upload"></i> {{ t("common.actions.upload") }} </label>
+
+          <input id="csv-upload" type="file" accept=".csv" @change="handleCsvUpload" class="hidden-input" />
         </div>
-      
-    
+
         <!-- List of voters -->
-        <div class=" email-list" v-if="voters.length > 0" >
+        <div class="email-list" v-if="voters.length > 0">
           <div v-for="(email, index) in voters" :key="index" class="email-item">
             <span>{{ email }}</span>
             <button @click="removeEmail(index)" class="btn-remove">×</button>
           </div>
-          <p style="font-size: 0.8rem; color: #666;">Total: {{ voters.length }} voters</p>
+          <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalVoters", { count: voters.length }) }}</p>
         </div>
-        <p v-else style="color: #999; font-style: italic;">No voters added yet.</p>
+        <p v-else style="color: #999; font-style: italic">{{ t("createElection.noVoters") }}</p>
       </div>
     </div>
 
     <!-- Display global error message if exists -->
-    <div v-if="globalErrorMessage" class="form-section field-full" style="color: red; border: 1px solid red; padding: 10px; margin-bottom: 20px;">
+    <div v-if="globalErrorMessage" class="form-section field-full" style="color: red; border: 1px solid red; padding: 10px; margin-bottom: 20px">
       <h5>{{ globalErrorMessage }}</h5>
       <ul v-if="backendErrors.length > 0">
         <li v-for="(err, index) in backendErrors" :key="index">
@@ -229,12 +158,10 @@
 
     <div class="form-section">
       <div class="button-container">
-        <button @click="home" class="btn-primary">
-          back
-        </button>
-        
+        <button @click="home" class="btn-primary">back</button>
+
         <button @click="saveElection" class="btn-primary">
-          {{ isEditMode ? 'Update Election' : 'Create Election' }}
+          {{ isEditMode ? t("createElection.update") : t("createElection.save") }}
         </button>
       </div>
     </div>
@@ -242,64 +169,66 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
-import DatePicker from 'primevue/datepicker'
+import { ref, computed, onMounted } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
+import InputText from "primevue/inputtext";
+import Textarea from "primevue/textarea";
+import DatePicker from "primevue/datepicker";
 import { useApi } from "@/composables/useApi";
 
+const { t } = useI18n();
 const { apiFetch } = useApi();
 
 const isEditMode = computed(() => !!route.params.id);
-const router = useRouter()
-const route = useRoute()
-const backendErrors = ref([])
-const globalErrorMessage = ref('')
+const router = useRouter();
+const route = useRoute();
+const backendErrors = ref([]);
+const globalErrorMessage = ref("");
 
-const title = ref('')
-const description = ref('')
-const customMail = ref('')
-const startAt = ref(null) 
-const endAt = ref(null)
-const minDate = ref(new Date())
+const title = ref("");
+const description = ref("");
+const customMail = ref("");
+const startAt = ref(null);
+const endAt = ref(null);
+const minDate = ref(new Date());
 
-const voters = ref([])
-const newEmail = ref('')
+const voters = ref([]);
+const newEmail = ref("");
 
 onMounted(async () => {
   const id = route.params.id;
-  
-  if (id && id !== 'undefined' && !isNaN(Number(id))) {
+
+  if (id && id !== "undefined" && !isNaN(Number(id))) {
     try {
       const data = await apiFetch(`/api/elections/${id}`);
       if (data) {
-        title.value = data.title || '';
-        description.value = data.description || '';
+        title.value = data.title || "";
+        description.value = data.description || "";
         startAt.value = data.startAt ? new Date(data.startAt) : null;
         endAt.value = data.endAt ? new Date(data.endAt) : null;
 
         if (data.questions && Array.isArray(data.questions)) {
-          questions.value = data.questions.map(q => ({
+          questions.value = data.questions.map((q) => ({
             ...q,
             minChoices: Number(q.minChoices),
             maxChoices: Number(q.maxChoices),
-            options: q.options || []
+            options: q.options || [],
           }));
         } else {
-          questions.value = []; 
+          questions.value = [];
         }
       }
     } catch (error) {
-    console.error("Error while loading election:", error);
-  }
+      console.error("Error while loading election:", error);
+    }
   }
 });
 
 const validateDates = () => {
   const now = new Date();
 
-  const bufferTime = new Date(now.getTime() + 2 * 60 * 1000); 
+  const bufferTime = new Date(now.getTime() + 2 * 60 * 1000);
 
   if (startAt.value && new Date(startAt.value) < now) {
     startAt.value = bufferTime;
@@ -314,7 +243,7 @@ const validateDates = () => {
       endAt.value = suggestedEnd;
     }
   }
-}
+};
 /*
 const toLocalISOString = (dateObj) => {
   //change format without timezone info, because backend expects local time without timezone  if (!dateObj) return null;
@@ -327,139 +256,133 @@ const toLocalISOString = (dateObj) => {
   return localISOTime.split('.')[0]; 
 };*/
 
-const questionTypes = ref([
-  { name: 'Single Choice', value: 'SINGLE_CHOICE' },
-  { name: 'Multiple Choice', value: 'MULTIPLE_CHOICE' }
-])
+const questionTypes = computed(() => [
+  { name: t("common.questionTypes.singleChoice"), value: "SINGLE_CHOICE" },
+  { name: t("common.questionTypes.multipleChoice"), value: "MULTIPLE_CHOICE" },
+]);
 
 const questions = ref([
   {
-    text: '',
-    type: 'SINGLE_CHOICE',
+    text: "",
+    type: "SINGLE_CHOICE",
     minChoices: 1,
     maxChoices: 1,
-    options: [{ text: '' }, { text: '' }]
-  }
-])
+    options: [{ text: "" }, { text: "" }],
+  },
+]);
 
 const addQuestion = () => {
   questions.value.push({
-    text: '',
-    type: 'SINGLE_CHOICE',
+    text: "",
+    type: "SINGLE_CHOICE",
     minChoices: 1,
     maxChoices: 1,
-    options: [{ text: '' }, { text: '' }]
-  })
-}
+    options: [{ text: "" }, { text: "" }],
+  });
+};
 
 const removeQuestion = (qIndex) => {
   if (questions.value.length > 1) {
-    questions.value.splice(qIndex, 1)
+    questions.value.splice(qIndex, 1);
   }
-}
-
+};
 
 const addOption = (qIndex) => {
-  questions.value[qIndex].options.push({ text: '' })
-}
-
+  questions.value[qIndex].options.push({ text: "" });
+};
 
 const removeOption = (qIndex, oIndex) => {
   const question = questions.value[qIndex];
   if (question.options.length > 1) {
     question.options.splice(oIndex, 1);
 
-
     if (question.maxChoices > question.options.length) {
       question.maxChoices = question.options.length;
     }
     if (question.minChoices > question.options.length) {
-       question.minChoices = question.options.length;
+      question.minChoices = question.options.length;
     }
   }
-}
+};
 
 const handleTypeChange = (qIndex) => {
   const question = questions.value[qIndex];
 
-  if (question.type === 'SINGLE_CHOICE') {
+  if (question.type === "SINGLE_CHOICE") {
     question.minChoices = 1;
     question.maxChoices = 1;
   } else {
     question.minChoices = 1;
     question.maxChoices = question.options.length;
   }
-}
+};
 
 const addEmail = () => {
-  const email = newEmail.value.trim().toLowerCase()
+  const email = newEmail.value.trim().toLowerCase();
 
-  if (!email) return
-  if (!email.includes('@')) {
-    alert('Please enter a valid email address.')
-    return
+  if (!email) return;
+  if (!email.includes("@")) {
+    alert(t("createElection.errors.invalidEmail"));
+    return;
   }
   if (voters.value.includes(email)) {
-    alert('This email is already in the list.')
-    return
+    alert(t("createElection.errors.duplicateEmail"));
+    return;
   }
 
-  voters.value.push(email)
-  newEmail.value = ''
-}
+  voters.value.push(email);
+  newEmail.value = "";
+};
 
 const removeEmail = (index) => {
-  voters.value.splice(index, 1)
-}
+  voters.value.splice(index, 1);
+};
 
 const handleCsvUpload = (event) => {
-  const file = event.target.files[0]
-  if (!file) return
+  const file = event.target.files[0];
+  if (!file) return;
 
-  const reader = new FileReader()
+  const reader = new FileReader();
   reader.onload = (e) => {
-    const text = e.target.result
-    const emails = text.split(/[,;\n\r]+/)
-      .map(email => email.trim().toLowerCase())
-      .filter(email => email.includes('@') && !voters.value.includes(email))
+    const text = e.target.result;
+    const emails = text
+      .split(/[,;\n\r]+/)
+      .map((email) => email.trim().toLowerCase())
+      .filter((email) => email.includes("@") && !voters.value.includes(email));
 
-    voters.value.push(...emails)
-  }
-  reader.readAsText(file)
-  event.target.value = null
-}
+    voters.value.push(...emails);
+  };
+  reader.readAsText(file);
+  event.target.value = null;
+};
 
 const home = () => {
-  router.push('/home');
-}
+  router.push("/home");
+};
 
 const saveElection = async () => {
-  globalErrorMessage.value = '';
+  globalErrorMessage.value = "";
   backendErrors.value = [];
-  const method = isEditMode.value ? 'PUT' : 'POST';
-  const url = isEditMode.value 
-    ? `/api/elections/${route.params.id}` 
-    : '/api/elections';
+  const method = isEditMode.value ? "PUT" : "POST";
+  const url = isEditMode.value ? `/api/elections/${route.params.id}` : "/api/elections";
   const payload = {
     creatorId: 1, //TODO change later
-    
+
     title: title.value,
     description: description.value,
     startAt: startAt.value,
     endAt: endAt.value,
-    questions: questions.value.map(q => ({
+    questions: questions.value.map((q) => ({
       text: q.text,
       type: q.type,
       minChoices: Number(q.minChoices),
       maxChoices: Number(q.maxChoices),
-      options: q.options
-        .filter(opt => opt.text.trim() !== '')
-        .map(opt => ({ text: opt.text }))
+      options: q.options.filter((opt) => opt.text.trim() !== "").map((opt) => ({ text: opt.text })),
     })),
-    voters: voters.value.map(address => ({
-      email: address
+    voters: voters.value.map((address) => ({
+      email: address,
     })),
-    customMail: customMail.value
+    customMail: customMail.value,
   };
   //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
@@ -471,39 +394,37 @@ const saveElection = async () => {
 
     if (!isEditMode.value) {
       alert("Election created successfully!");
-      router.push(`/review/${result.id}`); 
+      router.push(`/review/${result.id}`);
     } else {
       alert("Election updated successfully!");
-      router.push(`/review/${result.id}`); 
+      router.push(`/review/${result.id}`);
     }
-
   } catch (error) {
     console.error("Abgefangener Fehler im Button:", error);
     if (error.backendErrors && error.backendErrors.length > 0) {
-      globalErrorMessage.value = error.message; 
-      backendErrors.value = error.backendErrors; 
+      globalErrorMessage.value = error.message;
+      backendErrors.value = error.backendErrors;
     } else if (error.status) {
-      globalErrorMessage.value = `Server-Fehler (${error.status}): Election could not be saved.`;
+      globalErrorMessage.value = t("createElection.errors.server", { status: error.status });
     } else {
-      alert("Network error: Could not reach the backend. Please try again later.");
-      globalErrorMessage.value = "Backend is offline or unreachable. Please try again later.";
+      alert(t("createElection.errors.network"));
+      globalErrorMessage.value = t("createElection.errors.offline");
     }
   }
-
-}
+};
 const formatErrorMessage = (errorStr) => {
-  if (!errorStr) return '';
-  
-  const lowerError = errorStr.toLowerCase();
-  
-  if (lowerError.includes('questions[')) {
-    const match = lowerError.match(/questions\[(\d+)\]/);
-    const questionNumber = match ? parseInt(match[1]) + 1 : '';
+  if (!errorStr) return "";
 
-    if (lowerError.includes('.text')) {
+  const lowerError = errorStr.toLowerCase();
+
+  if (lowerError.includes("questions[")) {
+    const match = lowerError.match(/questions\[(\d+)\]/);
+    const questionNumber = match ? parseInt(match[1]) + 1 : "";
+
+    if (lowerError.includes(".text")) {
       return `Question ${questionNumber}: Question text cannot be empty.`;
     }
-    if (lowerError.includes('.options')) {
+    if (lowerError.includes(".options")) {
       return `Question ${questionNumber}: Answer options must be provided.`;
     }
     return `Error with question ${questionNumber}.`;
@@ -511,12 +432,9 @@ const formatErrorMessage = (errorStr) => {
 
   return errorStr;
 };
-
-
 </script>
 
 <style scoped>
-
 .app-page-layout {
   min-height: 100vh;
   display: flex;
@@ -526,15 +444,19 @@ const formatErrorMessage = (errorStr) => {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%), 
-    radial-gradient(circle at 72% 42%, rgba(205, 235, 244, 0.35), rgba(205, 235, 244, 0) 62%),
-    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%), 
-    radial-gradient(circle at 22% 82%, rgba(229, 243, 234, 0.45), rgba(229, 243, 234, 0) 60%),
-    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%), 
-    linear-gradient(0deg, rgba(13, 45, 58, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px), 
-    #f3f6f9;
-  background-size: auto, auto, auto, auto, auto, 28px 28px, 28px 28px, auto;
+    radial-gradient(circle at 86% 18%, rgba(205, 235, 244, 0.55), rgba(205, 235, 244, 0) 60%), radial-gradient(circle at 72% 42%, rgba(205, 235, 244, 0.35), rgba(205, 235, 244, 0) 62%),
+    radial-gradient(circle at 14% 18%, rgba(220, 236, 248, 0.45), rgba(220, 236, 248, 0) 58%), radial-gradient(circle at 22% 82%, rgba(229, 243, 234, 0.45), rgba(229, 243, 234, 0) 60%),
+    linear-gradient(120deg, rgba(13, 45, 58, 0.04) 0%, rgba(13, 45, 58, 0) 60%), linear-gradient(0deg, rgba(13, 45, 58, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 45, 58, 0.04) 1px, transparent 1px), #f3f6f9;
+  background-size:
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    28px 28px,
+    28px 28px,
+    auto;
   color: #0d2d3a;
   font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
 }
@@ -576,9 +498,9 @@ h4 {
 }
 
 .grid-3-cols {
-  grid-template-columns: 2fr 1fr 1fr !important; 
+  grid-template-columns: 2fr 1fr 1fr !important;
   gap: 1.5rem;
-  align-items: flex-end; 
+  align-items: flex-end;
 }
 
 .field {
@@ -627,7 +549,7 @@ h3 {
 
 .button-container {
   display: flex;
-  justify-content: space-between; 
+  justify-content: space-between;
   align-items: center;
   width: 100%;
   margin-top: 2rem;
@@ -642,14 +564,12 @@ h3 {
 }
 
 .form-divider {
-  grid-column: 1 / -1; 
+  grid-column: 1 / -1;
   border: 0;
   border-top: 1px solid #ccc;
   margin-top: 2rem;
   width: 100%;
 }
-
-
 
 .options-list {
   display: flex;
@@ -671,7 +591,6 @@ h3 {
   margin-top: 2rem;
   justify-content: stretch;
   width: 5%;
-  
 }
 
 .actions :deep(button) {
@@ -680,7 +599,7 @@ h3 {
 
 /* Button styles */
 .btn-primary {
-  background: #1C8BB0;
+  background: #1c8bb0;
   color: white;
   padding: 10px 20px;
   border: none;
@@ -703,14 +622,14 @@ h3 {
 .btn-inline {
   width: auto !important;
   min-width: fit-content;
-  padding: 0.5rem 1.5rem; 
-  white-space: nowrap;    
+  padding: 0.5rem 1.5rem;
+  white-space: nowrap;
 }
 
 .add-option-btn {
-  width: auto !important; 
-  padding: 8px 20px;   
-  align-self: flex-start; 
+  width: auto !important;
+  padding: 8px 20px;
+  align-self: flex-start;
 }
 
 .btn-danger {
@@ -735,7 +654,6 @@ h3 {
   padding: 5px;
   font-size: 0.9em;
 }
-
 
 /* Email list styles */
 .email-list {
@@ -777,7 +695,7 @@ h3 {
 }
 
 .small-number-input {
-  width: 80px; 
+  width: 80px;
   padding: 13px;
   border: 1px solid var(--p-surface-300);
   border-radius: 6px;
@@ -786,7 +704,7 @@ h3 {
 
 .input-group {
   display: flex;
-  gap: 0.75rem;     
+  gap: 0.75rem;
   align-items: center;
   width: 100%;
 }
@@ -814,6 +732,5 @@ h3 {
     flex-direction: column;
     align-items: stretch;
   }
-
 }
 </style>

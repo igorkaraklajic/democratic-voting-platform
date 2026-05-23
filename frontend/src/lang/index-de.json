@@ -1,0 +1,222 @@
+{
+  "common": {
+    "brand": "VoteFlow",
+    "actions": {
+      "add": "Hinzufügen",
+      "backHome": "Zurück zur Startseite",
+      "cancel": "Abbrechen",
+      "create": "Erstellen",
+      "details": "Details anzeigen",
+      "edit": "Bearbeiten",
+      "home": "Startseite",
+      "loading": "Lädt...",
+      "logout": "Abmelden",
+      "remove": "Entfernen",
+      "save": "Speichern",
+      "saveChanges": "Änderungen speichern",
+      "submit": "Absenden",
+      "update": "Aktualisieren",
+      "upload": "Hochladen"
+    },
+    "states": {
+      "active": "Aktiv",
+      "closed": "Geschlossen",
+      "draft": "Entwurf",
+      "unknown": "Unbekannt"
+    },
+    "questionTypes": {
+      "singleChoice": "Einzelauswahl",
+      "multipleChoice": "Mehrfachauswahl",
+      "unknown": "Unbekannt"
+    }
+  },
+  "login": {
+    "brand": "VoteFlow",
+    "title": "Anmelden",
+    "emailLabel": "Benutzername",
+    "emailPlaceholder": "Benutzername",
+    "passwordLabel": "Passwort",
+    "passwordPlaceholder": "Geben Sie Ihr Passwort ein",
+    "forgotPassword": "Passwort vergessen?",
+    "submit": "Anmelden",
+    "submitLoading": "Anmeldung...",
+    "noAccount": "Noch kein Konto?",
+    "register": "Registrieren"
+  },
+  "thankYou": {
+    "brand": "VoteFlow",
+    "title": "Danke für Ihre Stimme!",
+    "message": "Ihre Antwort wurde gespeichert."
+  },
+  "electionList": {
+    "title": "Verfügbare Wahlen",
+    "loading": "Wahlen werden geladen...",
+    "empty": "Keine Wahlen gefunden.",
+    "details": "Details anzeigen"
+  },
+
+  "home": {
+    "title": "Homepage",
+    "subtitle": "Durchsuchen Sie vorhandene Wahlen, prüfen Sie ihren aktuellen Status oder erstellen Sie eine neue.",
+    "createElection": "Wahl erstellen",
+    "searchLabel": "Wahlen suchen",
+    "searchPlaceholder": "Nach Name, Beschreibung oder Status suchen",
+    "userMenu": {
+      "ariaLabel": "Benutzermenü öffnen",
+      "settings": "Einstellungen"
+    },
+    "empty": {
+      "noSearchResults": "Keine Wahlen entsprechen Ihrer Suche.",
+      "noElections": "Es wurden noch keine Wahlen erstellt."
+    },
+    "unknownStatus": "Unbekannt",
+    "noDescription": "Keine Beschreibung vorhanden.",
+    "viewDetails": "Details anzeigen",
+    "samples": {
+      "studentCouncil": {
+        "title": "Wahl des Studierendenrats",
+        "description": "Wählen Sie die Vertreter für das kommende Semester."
+      },
+      "departmentBoard": {
+        "title": "Abstimmung über den Fakultätsrat",
+        "description": "Interne Abstimmung für die neuen Mitglieder des Fakultätsrats."
+      },
+      "campusCommittee": {
+        "title": "Campus-Event-Komitee",
+        "description": "Wahl für das Planungsteam des Sommer-Events."
+      },
+      "budgetApproval": {
+        "title": "Budgetfreigabe-Runde",
+        "description": "Freigabeabstimmung für die studentische Budgetverteilung im nächsten Jahr."
+      }
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "subtitle": "Verwalten Sie Kontoeinstellungen, Darstellung und Sprache.",
+    "profile": "Profil",
+    "profileName": "Max Mustermann",
+    "changeUsername": "Benutzernamen ändern",
+    "changePassword": "Passwort ändern",
+    "appearance": "Darstellung",
+    "language": "Sprache",
+    "theme": {
+      "light": "Hell",
+      "dark": "Dunkel"
+    }
+  },
+  "register": {
+    "brand": "VoteFlow",
+    "title": "Registrieren",
+    "emailLabel": "E-Mail",
+    "emailPlaceholder": "name@beispiel.at",
+    "passwordLabel": "Passwort",
+    "passwordPlaceholder": "Mindestens 8 Zeichen",
+    "confirmPasswordLabel": "Passwort wiederholen",
+    "confirmPasswordPlaceholder": "Passwort bestätigen",
+    "submit": "Konto erstellen",
+    "submitLoading": "Konto wird erstellt...",
+    "alreadyRegistered": "Bereits registriert?",
+    "loginLink": "Zum Login",
+    "messages": {
+      "success": "Konto erstellt. Sie können sich jetzt anmelden."
+    },
+    "errors": {
+      "passwordsMismatch": "Die Passwörter stimmen nicht überein.",
+      "passwordTooShort": "Das Passwort muss mindestens 8 Zeichen lang sein.",
+      "emailTaken": "Diese E-Mail-Adresse ist bereits vergeben.",
+      "failed": "Registrierung fehlgeschlagen"
+    }
+  },
+  "review": {
+    "title": "Wahl prüfen",
+    "subtitle": "Hier können Sie die Wahldetails überprüfen. Bitte prüfen Sie alle Angaben sorgfältig.",
+    "previewNotice": "Dies ist eine Vorschau. Die Wahl ist noch nicht live. Es werden keine Daten gespeichert.",
+    "startAt": "Start am",
+    "endAt": "Ende am",
+    "selected": "Gewählt",
+    "max": "Max",
+    "edit": "Bearbeiten",
+    "home": "Startseite",
+    "loading": "Daten werden geladen...",
+    "maxChoicesExceeded": "Ups! Hier sind maximal {maxChoices} Antworten erlaubt."
+  },
+  "voter": {
+    "brand": "VoteFlow",
+    "subtitle": "Bitte beantworten Sie die folgenden Fragen.",
+    "questionType": "{type}",
+    "yourAnswer": "Ihre Antwort",
+    "noQuestions": "Für diese Wahl sind keine Fragen verfügbar.",
+    "submit": "Absenden",
+    "emptyVote": "Leere Stimme abgeben",
+    "loading": "Daten werden geladen...",
+    "chooseUpTo": "Wählen Sie bis zu {maxChoices} Optionen aus.",
+    "mock": {
+      "title": "Beispielwahl",
+      "questions": {
+        "candidate": "Welchen Kandidaten bevorzugen Sie?",
+        "topics": "Welche Themen sollten im nächsten Semester priorisiert werden?",
+        "cadence": "Bevorzugter Rhythmus für die Komitee-Treffen?",
+        "channels": "Wählen Sie die Kommunikationskanäle aus, über die Sie Updates erhalten möchten.",
+        "amir": "Amir",
+        "schmamir": "Schmamir",
+        "libraryHours": "Öffnungszeiten der Bibliothek",
+        "cafeteriaOptions": "Mensa-Angebot",
+        "campusSafety": "Sicherheit am Campus",
+        "sportsFacilities": "Sportanlagen",
+        "weekly": "Wöchentlich",
+        "biWeekly": "Alle zwei Wochen",
+        "monthly": "Monatlich",
+        "email": "E-Mail",
+        "sms": "SMS",
+        "discord": "Discord",
+        "notifications": "Benachrichtigungen in der App"
+      }
+    }
+  },
+  "createElection": {
+    "title1": "Wahl bearbeiten",
+    "title2": "Wahl erstellen",
+
+    "subtitle": "Geben Sie die Wahldetails ein und konfigurieren Sie unten die erste Frage.",
+    "titleLabel": "Titel",
+    "titlePlaceholder": "Wahltitel",
+    "descriptionLabel": "Beschreibung",
+    "descriptionPlaceholder": "Wahlbeschreibung",
+    "startAtLabel": "Startzeit",
+    "endAtLabel": "Endzeit",
+    "questionLabel": "Frage {index}",
+    "questionTitleLabel": "Fragentitel",
+    "questionPlaceholder": "Wie lautet Ihre Frage?",
+    "questionTypeLabel": "Fragetyp",
+    "questionTypePlaceholder": "Typ auswählen",
+    "minChoicesLabel": "Minimale Auswahl",
+    "maxChoicesLabel": "Maximale Auswahl",
+    "optionsLabel": "Antwortmöglichkeiten",
+    "optionPlaceholder": "Option {index}",
+    "addOption": "Option hinzufügen",
+    "removeQuestion": "entfernen",
+    "addQuestion": "Weitere Frage hinzufügen",
+    "customMailLabel": "Eigener Mailtext",
+    "customMailPlaceholder": "Benutzerdefinierten E-Mail-Text für Wähler eingeben",
+    "votersLabel": "Wähler",
+    "voterEmailPlaceholder": "Wähler-E-Mail eingeben",
+    "orUploadCsv": "Oder CSV hochladen",
+    "totalVoters": "Gesamt: {count} Wähler",
+    "noVoters": "Noch keine Wähler hinzugefügt.",
+    "save": "Speichern",
+    "update": "Aktualisieren",
+    "messages": {
+      "created": "Wahl erfolgreich erstellt!",
+      "updated": "Wahl erfolgreich aktualisiert!"
+    },
+    "errors": {
+      "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+      "duplicateEmail": "Diese E-Mail ist bereits in der Liste.",
+      "server": "Serverfehler ({status}): Die Wahl konnte nicht gespeichert werden.",
+      "network": "Netzwerkfehler: Das Backend war nicht erreichbar. Bitte später erneut versuchen.",
+      "offline": "Das Backend ist offline oder nicht erreichbar. Bitte später erneut versuchen.",
+      "failed": "Die Wahl konnte nicht gespeichert werden."
+    }
+  }
+}

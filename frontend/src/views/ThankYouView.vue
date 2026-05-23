@@ -1,12 +1,18 @@
 <template>
   <div class="thank-you-page">
     <div class="thank-you-card">
-      <p class="eyebrow">VoteFlow</p>
-      <h1>Thank you for voting!</h1>
-      <p>Your response has been recorded.</p>
+      <p class="eyebrow">{{ t("thankYou.brand") }}</p>
+      <h1>{{ t("thankYou.title") }}</h1>
+      <p>{{ t("thankYou.message") }}</p>
     </div>
   </div>
 </template>
+
+<script setup>
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+</script>
 
 <style scoped>
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");

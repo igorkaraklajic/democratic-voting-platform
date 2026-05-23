@@ -3,24 +3,24 @@
     <div class="home-shell">
       <header class="home-header">
         <div class="header-copy">
-          <p class="eyebrow">VoteFlow</p>
-          <h1>Homepage</h1>
-          <p class="subtitle">Search existing elections, review their current status, or create a new one.</p>
+          <p class="eyebrow">{{ t("common.brand") }}</p>
+          <h1>{{ t("home.title") }}</h1>
+          <p class="subtitle">{{ t("home.subtitle") }}</p>
         </div>
 
         <div class="header-actions">
-          <router-link to="/create" class="btn-primary link-button">Create Election</router-link>
+          <router-link to="/create" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
 
           <div class="user-menu" ref="userMenuRef">
-            <button class="user-avatar-button" type="button" aria-label="Open user menu" @click="toggleUserMenu">
+            <button class="user-avatar-button" type="button" :aria-label="t('home.userMenu.ariaLabel')" @click="toggleUserMenu">
               <svg viewBox="0 0 24 24" aria-hidden="true" class="user-avatar-icon">
                 <path d="M12 12.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.2c-4.18 0-7.8 2.08-9.28 5.08A1 1 0 0 0 3.62 21h16.76a1 1 0 0 0 .9-1.5C19.8 16.48 16.18 14.4 12 14.4Z" />
               </svg>
             </button>
 
             <div v-if="isUserMenuOpen" class="user-menu-panel">
-              <button class="user-menu-action" type="button" @click="goToSettings">Settings</button>
-              <button class="user-menu-action user-menu-action-danger" type="button" @click="handleLogout">Logout</button>
+              <button class="user-menu-action" type="button" @click="goToSettings">{{ t("home.userMenu.settings") }}</button>
+              <button class="user-menu-action user-menu-action-danger" type="button" @click="handleLogout">{{ t("common.actions.logout") }}</button>
             </div>
           </div>
         </div>
@@ -28,8 +28,8 @@
 
       <section class="search-card">
         <div class="field">
-          <label for="election-search">Search Elections</label>
-          <InputText id="election-search" v-model="searchTerm" type="search" placeholder="Search by name, description or status" />
+          <label for="election-search">{{ t("home.searchLabel") }}</label>
+          <InputText id="election-search" v-model="searchTerm" type="search" :placeholder="t('home.searchPlaceholder')" />
         </div>
       </section>
 
@@ -42,21 +42,21 @@
                   {{ election.title ?? election.name }}
                 </router-link>
               </h2>
-              <span class="status-pill" :class="statusClass(election.status)">{{ election.status ?? "Unknown" }}</span>
+              <span class="status-pill" :class="statusClass(election.status)">{{ election.status ?? t("home.unknownStatus") }}</span>
             </div>
-            <p class="election-description">{{ election.description || "No description provided." }}</p>
+            <p class="election-description">{{ election.description || t("home.noDescription") }}</p>
           </div>
 
           <div class="card-actions">
-            <router-link :to="`/review/${election.id}`" class="details-link">View details</router-link>
+            <router-link :to="`/review/${election.id}`" class="details-link">{{ t("home.viewDetails") }}</router-link>
           </div>
         </article>
       </section>
 
       <div v-else class="state-box empty-state">
-        <p v-if="searchTerm">No elections match your search.</p>
-        <p v-else>No elections have been created yet.</p>
-        <router-link to="/create" class="btn-primary link-button">Create Election</router-link>
+        <p v-if="searchTerm">{{ t("home.empty.noSearchResults") }}</p>
+        <p v-else>{{ t("home.empty.noElections") }}</p>
+        <router-link to="/create" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
       </div>
     </div>
   </div>
@@ -65,7 +65,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/AuthStore";
+
+const { t } = useI18n();
 
 const router = useRouter();
 const authStore = useAuthStore();

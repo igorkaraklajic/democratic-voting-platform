@@ -1,0 +1,248 @@
+{
+  "common": {
+    "brand": "VoteFlow",
+    "actions": {
+      "add": "Add",
+      "backHome": "Back to Home",
+      "cancel": "Cancel",
+      "create": "Create",
+      "details": "View details",
+      "edit": "Edit",
+      "home": "Home",
+      "loading": "Loading...",
+      "logout": "Logout",
+      "remove": "Remove",
+      "save": "Save",
+      "saveChanges": "Save Changes",
+      "submit": "Submit",
+      "update": "Update",
+      "upload": "Upload"
+    },
+    "states": {
+      "active": "Active",
+      "closed": "Closed",
+      "draft": "Draft",
+      "unknown": "Unknown"
+    },
+    "questionTypes": {
+      "singleChoice": "Single Choice",
+      "multipleChoice": "Multiple Choice",
+      "unknown": "Unknown"
+    }
+  },
+  "login": {
+    "brand": "VoteFlow",
+    "title": "Sign in",
+    "emailLabel": "Username",
+    "emailPlaceholder": "Username",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "forgotPassword": "Forgot password?",
+    "submit": "Sign in",
+    "submitLoading": "Signing in...",
+    "noAccount": "No account yet?",
+    "register": "Register"
+  },
+  "thankYou": {
+    "brand": "VoteFlow",
+    "title": "Thank you for voting!",
+    "message": "Your response has been recorded."
+  },
+  "electionList": {
+    "title": "Available Elections",
+    "loading": "Loading elections...",
+    "empty": "No elections found.",
+    "details": "View Details"
+  },
+  "inputs": {
+    "title": "Input Components Showcase",
+    "selectLabel": "Select:",
+    "selectPlaceholder": "Select a city",
+    "multiselectLabel": "MultiSelect:",
+    "multiselectPlaceholder": "Select countries",
+    "checkboxLabel": "Checkbox:",
+    "checkboxText": "I agree to the terms",
+    "datePickerLabel": "DatePicker:",
+    "datePickerPlaceholder": "Select a date",
+    "textareaLabel": "Textarea:",
+    "textareaPlaceholder": "Write some notes",
+    "submit": "Submit",
+    "backHome": "Back to Home",
+    "cities": {
+      "newYork": "New York",
+      "london": "London",
+      "paris": "Paris",
+      "tokyo": "Tokyo"
+    },
+    "countries": {
+      "us": "United States",
+      "de": "Germany",
+      "fr": "France",
+      "es": "Spain"
+    }
+  },
+  "home": {
+    "title": "Homepage",
+    "subtitle": "Search existing elections, review their current status, or create a new one.",
+    "createElection": "Create Election",
+    "searchLabel": "Search Elections",
+    "searchPlaceholder": "Search by name, description or status",
+    "userMenu": {
+      "ariaLabel": "Open user menu",
+      "settings": "Settings"
+    },
+    "empty": {
+      "noSearchResults": "No elections match your search.",
+      "noElections": "No elections have been created yet."
+    },
+    "unknownStatus": "Unknown",
+    "noDescription": "No description provided.",
+    "viewDetails": "View details",
+    "samples": {
+      "studentCouncil": {
+        "title": "Student Council Election",
+        "description": "Choose the representatives for the upcoming semester."
+      },
+      "departmentBoard": {
+        "title": "Department Board Vote",
+        "description": "Internal vote for the new department board members."
+      },
+      "campusCommittee": {
+        "title": "Campus Event Committee",
+        "description": "Election for the planning committee of the summer event."
+      },
+      "budgetApproval": {
+        "title": "Budget Approval Round",
+        "description": "Approval poll for next year's student budget allocation."
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Manage your account preferences, appearance, and language settings.",
+    "profile": "Profile",
+    "profileName": "Max Mustermann",
+    "changeUsername": "Change Username",
+    "changePassword": "Change Password",
+    "appearance": "Appearance",
+    "language": "Language",
+    "theme": {
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "register": {
+    "brand": "VoteFlow",
+    "title": "Register",
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "At least 8 characters",
+    "confirmPasswordLabel": "Repeat password",
+    "confirmPasswordPlaceholder": "Confirm password",
+    "submit": "Create account",
+    "submitLoading": "Creating account...",
+    "alreadyRegistered": "Already registered?",
+    "loginLink": "Go to login",
+    "messages": {
+      "success": "Account created. You can sign in now."
+    },
+    "errors": {
+      "passwordsMismatch": "Passwords do not match.",
+      "passwordTooShort": "Password must be at least 8 characters long.",
+      "emailTaken": "This email address is already in use.",
+      "failed": "Registration failed"
+    }
+  },
+  "review": {
+    "title": "Review your Election",
+    "subtitle": "Here you can review your election details. Please check all details carefully.",
+    "previewNotice": "This is a preview. The election is not live yet. No data will be saved.",
+    "startAt": "Start at",
+    "endAt": "End at",
+    "selected": "Selected",
+    "max": "Max",
+    "edit": "Edit",
+    "home": "Home",
+    "loading": "Loading Data...",
+    "maxChoicesExceeded": "Oops! A maximum of {maxChoices} answers is allowed here."
+  },
+  "voter": {
+    "brand": "VoteFlow",
+    "subtitle": "Please answer the questions below.",
+    "questionType": "{type}",
+    "yourAnswer": "Your answer",
+    "noQuestions": "No questions available for this election.",
+    "submit": "Submit",
+    "emptyVote": "Cast empty vote",
+    "loading": "Loading Data...",
+    "chooseUpTo": "Choose up to {maxChoices} options.",
+    "mock": {
+      "title": "Sample Election",
+      "questions": {
+        "candidate": "Which candidate do you prefer?",
+        "topics": "Which topics should be prioritized next semester?",
+        "cadence": "Preferred meeting cadence for the committee?",
+        "channels": "Select the communication channels you want updates on.",
+        "amir": "Amir",
+        "schmamir": "Schmamir",
+        "libraryHours": "Library hours",
+        "cafeteriaOptions": "Cafeteria options",
+        "campusSafety": "Campus safety",
+        "sportsFacilities": "Sports facilities",
+        "weekly": "Weekly",
+        "biWeekly": "Bi-weekly",
+        "monthly": "Monthly",
+        "email": "Email",
+        "sms": "SMS",
+        "discord": "Discord",
+        "notifications": "In-app notifications"
+      }
+    }
+  },
+  "createElection": {
+    "title1": "Edit Election",
+    "title2": "Create Election",
+
+    "subtitle": "Enter the election details and configure the first question below.",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Election title",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Election description",
+    "startAtLabel": "Start At",
+    "endAtLabel": "End At",
+    "questionLabel": "Question {index}",
+    "questionTitleLabel": "Question title",
+    "questionPlaceholder": "What is your question?",
+    "questionTypeLabel": "Question Type",
+    "questionTypePlaceholder": "Select Type",
+    "minChoicesLabel": "Min Choices",
+    "maxChoicesLabel": "Max Choices",
+    "optionsLabel": "Options",
+    "optionPlaceholder": "Option {index}",
+    "addOption": "Add Option",
+    "removeQuestion": "remove",
+    "addQuestion": "Add Another Question",
+    "customMailLabel": "Custom mail text",
+    "customMailPlaceholder": "Enter custom email text for voters",
+    "votersLabel": "Voters",
+    "voterEmailPlaceholder": "Enter voter email",
+    "orUploadCsv": "Or upload CSV",
+    "totalVoters": "Total: {count} voters",
+    "noVoters": "No voters added yet.",
+    "save": "Save",
+    "update": "Update",
+    "messages": {
+      "created": "Election created successfully!",
+      "updated": "Election updated successfully!"
+    },
+    "errors": {
+      "invalidEmail": "Please enter a valid email address.",
+      "duplicateEmail": "This email is already in the list.",
+      "server": "Server error ({status}): Election could not be saved.",
+      "network": "Network error: Could not reach the backend. Please try again later.",
+      "offline": "Backend is offline or unreachable. Please try again later.",
+      "failed": "Election could not be saved."
+    }
+  }
+}
