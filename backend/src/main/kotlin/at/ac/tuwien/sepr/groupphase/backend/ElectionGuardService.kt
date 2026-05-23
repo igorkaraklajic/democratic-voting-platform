@@ -4,10 +4,15 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto
 import at.ac.tuwien.sepr.groupphase.backend.entity.QuestionType
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
-import electionguard.ballot.*
 import electionguard.core.ElGamalPublicKey
+import electionguard.ballot.makeElectionConfig
+import electionguard.ballot.ElectionInitialized
+import electionguard.ballot.PlaintextBallot
+import electionguard.ballot.EncryptedBallot
+import electionguard.ballot.DecryptedTallyOrBallot
+import electionguard.ballot.ElectionConfig
+import electionguard.ballot.Manifest
 import electionguard.core.productionGroup
-import electionguard.decrypt.DecryptingTrusteeDoerre
 import electionguard.decrypt.DecryptorDoerre
 import electionguard.decrypt.Guardians
 import electionguard.encrypt.Encryptor
@@ -23,7 +28,8 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.springframework.stereotype.Service
 import java.util.*
-import at.ac.tuwien.sepr.groupphase.backend.dto.SecretKeyDto;
+import kotlinx.serialization.encodeToString
+
 data class ElectionContainer(
     val manifest: Manifest,
     val initialized: ElectionInitialized,
@@ -211,18 +217,15 @@ class ElectionGuardService {
 
     fun decrypt(
         tallyAccumulator: AccumulateTally,
-        secretKeyDto: SecretKeyDto,
+        secretKey: String,
         electionInitialized: ElectionInitialized
     ): DecryptedTallyOrBallot? {
 
+        val errorMessages = ErrorMessages("DecryptionErrors")
         val encryptedTally = tallyAccumulator.build()
-        val adminTrustee = createKeyCeremonyTrustee(secretKeyDto)
-        val adminDecryptionTrustee = DecryptingTrusteeDoerre(
-            id = adminTrustee.id,
-            xCoordinate = adminTrustee.xCoordinate,
-            publicKey = electionInitialized.guardians[0].publicKey(),
-            keyShare = adminTrustee.computeSecretKeyShare()
-        )
+
+        val trusteeJson = Json.decodeFromString<TrusteeJson>(secretKey)
+        val adminDecryptionTrustee = trusteeJson.importDecryptingTrustee(tallyAccumulator.group, errorMessages)!!
 
         val decryptor = DecryptorDoerre(
             group = tallyAccumulator.group,
@@ -232,7 +235,6 @@ class ElectionGuardService {
             decryptingTrustees = listOf(adminDecryptionTrustee)
         )
 
-        val errorMessages = ErrorMessages("DecryptionErrors")
         val decryptedTally = with(decryptor) {
             encryptedTally.decrypt(errorMessages)
         }
@@ -240,14 +242,7 @@ class ElectionGuardService {
         return decryptedTally
     }
 
-    private fun createKeyCeremonyTrustee(secretKeyDto: SecretKeyDto) :  KeyCeremonyTrustee{
-        val keyCeremonyTrustee = KeyCeremonyTrustee(
-            group = productionGroup(),
-            id = secretKeyDto.id,
-            xCoordinate = secretKeyDto.xcoordinate,
-            nguardians = secretKeyDto.nguardians,
-            quorum = secretKeyDto.quorum
-        )
-        return keyCeremonyTrustee
+    fun createKeyCeremonyTrustee(keyCeremonyTrustee: KeyCeremonyTrustee) : String {
+        return Json.encodeToString(keyCeremonyTrustee.publishJson())
     }
 }

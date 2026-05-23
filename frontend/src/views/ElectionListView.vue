@@ -29,6 +29,26 @@
           >
             {{ deletingId === e.id ? 'Deleting...' : 'Delete' }}
           </button>
+
+          <button
+              type="button"
+              class="results-button"
+              :disabled="fetchingResultsId === e.id"
+              @click="openResultsModal(e)"
+          >
+            {{ fetchingResultsId === e.id ? 'Fetching...' : 'Get Results' }}
+          </button>
+
+          <div v-if="showModalForElection" class="modal-overlay">
+            <div class="modal-content">
+              <h3>Enter Secret Key for {{ showModalForElection.title }}</h3>
+              <textarea v-model="inputFromUser" :placeholder="KEY_PLACEHOLDER" rows="6"></textarea>
+              <div class="modal-actions">
+                <button @click="confirmResults" class="results-button">Submit</button>
+                <button @click="showModalForElection = null" class="delete-button">Cancel</button>
+              </div>
+            </div>
+          </div>
         </li>
       </ul>
     </div>
@@ -41,9 +61,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import { useI18n } from "vue-i18n";
-import { useApi } from "@/composables/useApi";
+import {onMounted, ref} from "vue";
+import {useI18n} from "vue-i18n";
+import {useApi} from "@/composables/useApi";
 
 const { t } = useI18n();
 const { apiFetch } = useApi();
@@ -51,7 +71,30 @@ const { apiFetch } = useApi();
 const elections = ref([]);
 const loading = ref(true);
 const deletingId = ref(null);
+const fetchingResultsId = ref(null);
+const showModalForElection = ref(null);
+const inputFromUser = ref('');
+const KEY_PLACEHOLDER = '{"id":"admin-trustee-1","x_coordinate":1,"polynomial_coefficients":["4..0"],"key_share":"4..0"}';
 
+const openResultsModal = (election) => {
+  showModalForElection.value = election;
+  inputFromUser.value = '';
+};
+
+const confirmResults = async () => {
+  const election = showModalForElection.value;
+  fetchingResultsId.value = election.id;
+
+  try {
+    const secretKeyObject = JSON.parse(inputFromUser.value);
+    await getElectionResults(election, secretKeyObject);
+    showModalForElection.value = null;
+  } catch (e) {
+    alert("Invalid JSON format, please check your key.");
+  } finally {
+    fetchingResultsId.value = null;
+  }
+};
 
 onMounted(async () => {
   try {
@@ -83,6 +126,33 @@ const deleteElection = async (election) => {
     deletingId.value = null;
   }
 };
+
+const getElectionResults = async (election, secretKeyObject) => {
+  const decryptPayload = {
+    adminId: 1,
+    election_id: election.id,
+    secretKey: JSON.stringify(secretKeyObject)
+  };
+
+  fetchingResultsId.value = election.id
+
+  try {
+    return await apiFetch(`/api/elections/results`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(decryptPayload),
+    });
+
+  } catch (error) {
+    console.error("Error while fetching results:", error);
+    alert("Could not fetch election results");
+  } finally {
+    fetchingResultsId.value = null;
+  }
+};
+
 </script>
 
 <style scoped>
@@ -138,4 +208,43 @@ const deleteElection = async (election) => {
   opacity: 0.7;
   cursor: not-allowed;
 }
+
+.results-button {
+  background-color: #277ae3;
+  color: white;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.results-button:hover:not(:disabled) {
+  background-color: #1f61b9;
+}
+
+.results-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.modal-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  display: flex; justify-content: center; align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white; padding: 25px; border-radius: 8px;
+  width: 90%; max-width: 500px;
+}
+
+textarea {
+  width: 100%; margin: 10px 0; font-family: monospace; padding: 10px;
+  border: 1px solid #ccc; border-radius: 4px;
+}
+
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
 </style>
