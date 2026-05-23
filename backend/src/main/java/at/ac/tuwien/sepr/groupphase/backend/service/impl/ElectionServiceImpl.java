@@ -201,17 +201,17 @@ public class ElectionServiceImpl implements ElectionService {
     @Transactional
     public ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
         Election election =  electionRepository.getReferenceById(electionDecryptDto.electionId());
-        if (!election.getStatus().equals(ElectionStatus.ACTIVE)) {
-            throw new ValidationException("Election either doesn't exist or had already been decrypted");
+        if (!election.getStatus().equals(ElectionStatus.CLOSED) ) {
+            throw new ValidationException("Election has not been closed yet");
         }
         if (!election.getCreatorId().equals(electionDecryptDto.adminId())) {
             throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
         }
 
-        List<EncryptedBallotEntity> entities = encryptedBallotEntityRepository.findByElection_Id(electionDecryptDto.electionId());
+        List<EncryptedBallotEntity> ballots = election.getEncryptedBallots();
         AccumulateTally accumulateTally = electionGuardService.createTally(election.getContainer());
 
-        for (EncryptedBallotEntity entity : entities) {
+        for (EncryptedBallotEntity entity : ballots) {
             ErrorMessages tallyErrors = new ErrorMessages("TallyError", 1);
             boolean success = accumulateTally.addCastBallot(entity.getEncryptedBallot(), tallyErrors);
 

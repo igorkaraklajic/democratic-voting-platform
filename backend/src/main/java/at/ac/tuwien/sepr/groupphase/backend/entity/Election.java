@@ -55,6 +55,7 @@ public class Election {
     @Column(columnDefinition = "TEXT")
     private ElectionContainer container;
     @OneToMany(mappedBy = "election", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
     private List<EncryptedBallotEntity> encryptedBallots = new ArrayList<>();
 
     //constructors

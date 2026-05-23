@@ -1,7 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
-
+/*
 public record VoterResponseDto(
     Long id,
     Long electionId,
@@ -10,3 +10,4 @@ public record VoterResponseDto(
     String voterFingerprint
 ) {
 }
+ */
