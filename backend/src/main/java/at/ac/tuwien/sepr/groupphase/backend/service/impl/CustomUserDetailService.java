@@ -1,9 +1,9 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.properties.SecurityProperties;
-import at.ac.tuwien.sepr.groupphase.backend.endpoint.dto.UserLoginDto;
-import at.ac.tuwien.sepr.groupphase.backend.endpoint.dto.UserRegistrationDto;
-import at.ac.tuwien.sepr.groupphase.backend.endpoint.dto.UserRegistrationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;

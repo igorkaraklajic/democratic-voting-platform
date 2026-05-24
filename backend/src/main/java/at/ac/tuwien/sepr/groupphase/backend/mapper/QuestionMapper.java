@@ -1,7 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.mapper;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
 import org.mapstruct.Mapper;
 

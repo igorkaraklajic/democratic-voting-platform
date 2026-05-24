@@ -1,8 +1,8 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import org.springframework.stereotype.Component;
 

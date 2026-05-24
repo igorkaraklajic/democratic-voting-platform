@@ -1,6 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto
 import at.ac.tuwien.sepr.groupphase.backend.entity.QuestionType
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
