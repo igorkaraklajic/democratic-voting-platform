@@ -4,7 +4,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;

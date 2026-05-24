@@ -1,13 +1,11 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionResultDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.PlaintextBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
@@ -75,10 +73,12 @@ public class VoterServiceImpl implements VoterService {
     @Override
     @Transactional
     public String castBallot(VoterBallotDto toVote) throws ValidationException {
-        if (toVote.votingToken() == null || toVote.votingToken().isBlank()) {
+        /*
+        if (toVote.voterToken() == null || toVote.voterToken().isBlank()) {
             throw new ValidationException("Invalid session: No voting token provided.");
         }
-        Voter voter = voterRepository.findByVotingToken(toVote.votingToken()).orElseThrow(() -> new ValidationException("Invalid or expired voting token"));
+
+        Voter voter = voterRepository.findByVotingToken(toVote.voterToken()).orElseThrow(() -> new ValidationException("Invalid or expired voting token"));
         if (voter.getTokenExpiry() == null || voter.getTokenExpiry().isBefore(OffsetDateTime.now())) {
             voter.setVotingToken(null);
             voter.setTokenExpiry(null);
@@ -90,20 +90,14 @@ public class VoterServiceImpl implements VoterService {
             throw new ValidationException("Vote has already been cast.");
         }
 
-
-        PlaintextBallotDto sourceBallot = toVote.plaintextBallot();
-        if (sourceBallot == null) {
-            throw new ValidationException("Ballot data is missing.");
-        }
-
         java.util.List<electionguard.ballot.PlaintextBallot.Contest> egContests = new java.util.ArrayList<>();
 
         int contestOrder = 1;
-        for (QuestionResponseDto questionDto : sourceBallot.questions()) {
-            java.util.List<electionguard.ballot.PlaintextBallot.Selection> egSelections = new java.util.ArrayList<>();
+        for (QuestionBallotDto questionDto : toVote.questions()) {
+            List<electionguard.ballot.PlaintextBallot.Selection> egSelections = new java.util.ArrayList<>();
 
             int selectionOrder = 1;
-            for (OptionResponseDto optionDto : questionDto.options()) {
+            for (OptionBallotDto optionDto : questionDto.options()) {
                 //1 yes, 2 not selected
                 int voteValue = 1;
 
@@ -141,5 +135,8 @@ public class VoterServiceImpl implements VoterService {
         EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election);
         encryptedBallotEntityRepository.save(encryptedBallotEntity);
         return copyTrackingBallotForCheckstyle;
+
+         */
+        return "test";
     }
 }
