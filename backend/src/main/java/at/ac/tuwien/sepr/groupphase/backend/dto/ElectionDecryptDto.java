@@ -10,6 +10,6 @@ public record ElectionDecryptDto(
     @NotNull
     Long electionId,
     @NotNull
-    SecretKeyDto secretKey
+    String secretKey
 ) {
 }

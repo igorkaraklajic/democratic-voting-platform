@@ -5,9 +5,10 @@ import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.SecretKeyDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.SelectionDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ContestDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
@@ -22,6 +23,7 @@ import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import electionguard.ballot.DecryptedTallyOrBallot;
 import electionguard.keyceremony.KeyCeremonyTrustee;
 import electionguard.tally.AccumulateTally;
 import electionguard.util.ErrorMessages;
@@ -107,6 +109,12 @@ public class ElectionServiceImpl implements ElectionService {
         election.setId(id);
         election.setStatus(ElectionStatus.SCHEDULED);
 
+        createVotersByElection(election);
+
+        return getElectionResponseDtoFromElection(toUpdate, election);
+    }
+
+    private void createVotersByElection(Election election) {
         if (election.getVoters() != null) {
             for (Voter voter : election.getVoters()) {
                 voter.setElection(election);
@@ -119,27 +127,6 @@ public class ElectionServiceImpl implements ElectionService {
                 voterRepository.save(voter);
             }
         }
-
-
-
-        setQuestionsAndOptions(election);
-
-
-        ///TODO:  check if this code clock is correct
-        Pair<ElectionContainer, KeyCeremonyTrustee> result = electionGuardService.initializeElection(toUpdate);
-        ElectionContainer electionContainer = result.getFirst();
-        KeyCeremonyTrustee secretKey = result.getSecond();
-        election.setContainer(electionContainer);
-
-        Election updated = electionRepository.save(election);
-        SecretKeyDto secretKeyDto = new SecretKeyDto(
-            secretKey.getId(),
-            secretKey.getXCoordinate(),
-            secretKey.getNguardians(),
-            secretKey.getQuorum()
-        );
-
-        return electionMapper.toResponseDto(updated, secretKeyDto);
     }
 
     //this tells every question what its corresponding election is
@@ -165,21 +152,13 @@ public class ElectionServiceImpl implements ElectionService {
         electionValidator.validate(toCreate);
 
         Election election = electionMapper.toEntity(toCreate);
-        if (election.getVoters() != null) {
-            for (Voter voter : election.getVoters()) {
-                voter.setElection(election);
-                voter.setStatus(VoterStatus.PENDING);
-
-                //creating fingerprint
-                byte[] bytes = new byte[32];
-                secureRandom.nextBytes(bytes);
-                String fingerprint = HexFormat.of().formatHex(bytes);
-                voter.setVoterFingerprint(fingerprint);
-                voterRepository.save(voter);
-            }
-        }
+        createVotersByElection(election);
 
         election.setStatus(ElectionStatus.SCHEDULED);
+        return getElectionResponseDtoFromElection(toCreate, election);
+    }
+
+    private ElectionResponseDto getElectionResponseDtoFromElection(ElectionCreateDto toCreate, Election election) {
         setQuestionsAndOptions(election);
 
         Pair<ElectionContainer, KeyCeremonyTrustee> result = electionGuardService.initializeElection(toCreate);
@@ -188,13 +167,8 @@ public class ElectionServiceImpl implements ElectionService {
         election.setContainer(electionContainer);
 
         Election created = electionRepository.save(election);
-        SecretKeyDto secretKeyDto = new SecretKeyDto(
-            secretKey.getId(),
-            secretKey.getXCoordinate(),
-            secretKey.getNguardians(),
-            secretKey.getQuorum()
-        );
-        return electionMapper.toResponseDto(created, secretKeyDto);
+
+        return electionMapper.toResponseDto(created, electionGuardService.createKeyCeremonyTrustee(secretKey));
     }
 
     @Override
@@ -220,7 +194,14 @@ public class ElectionServiceImpl implements ElectionService {
             }
         }
 
-        return new ElectionTallyResultsDto(electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized()));
+        DecryptedTallyOrBallot result = electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized());
+        return new ElectionTallyResultsDto(
+            result.getId(),
+            result.getContests().stream().map(c -> new ContestDto(
+                c.getContestId(),
+                c.getSelections().stream().map(s -> new SelectionDto(s.getSelectionId(), s.getTally())).toList()
+            )).toList()
+        );
     }
 
     @Override

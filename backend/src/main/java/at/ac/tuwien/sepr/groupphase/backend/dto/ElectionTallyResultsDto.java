@@ -1,8 +1,9 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
-import electionguard.ballot.DecryptedTallyOrBallot;
+import java.util.List;
 
 public record ElectionTallyResultsDto(
-    DecryptedTallyOrBallot decryptedTallyOrBallot
-) {
-}
+    String id,
+    List<ContestDto> contests
+) {}
+
