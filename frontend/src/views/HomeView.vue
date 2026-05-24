@@ -33,7 +33,15 @@
         </div>
       </section>
 
-      <section v-if="filteredElections.length > 0" class="election-list">
+      <div v-if="loading" class="state-box empty-state">
+        <p>{{ t("electionList.loading") }}</p>
+      </div>
+
+      <div v-else-if="loadingError" class="state-box empty-state">
+        <p>{{ t("createElection.errors.network") }}</p>
+      </div>
+
+      <section v-else-if="filteredElections.length > 0" class="election-list">
         <article v-for="election in filteredElections" :key="election.id ?? election.title" class="election-card">
           <div class="election-copy">
             <div class="election-title-row">
@@ -67,39 +75,20 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/AuthStore";
+import { useApi } from "@/composables/useApi";
 
 const { t } = useI18n();
+
+const { apiFetch } = useApi();
 
 const router = useRouter();
 const authStore = useAuthStore();
 const isUserMenuOpen = ref(false);
 const userMenuRef = ref(null);
-const elections = ref([
-  {
-    id: 1,
-    title: "Student Council Election",
-    description: "Choose the representatives for the upcoming semester.",
-    status: "Active",
-  },
-  {
-    id: 2,
-    title: "Department Board Vote",
-    description: "Internal vote for the new department board members.",
-    status: "Draft",
-  },
-  {
-    id: 3,
-    title: "Campus Event Committee",
-    description: "Election for the planning committee of the summer event.",
-    status: "Closed",
-  },
-  {
-    id: 4,
-    title: "Budget Approval Round",
-    description: "Approval poll for next year's student budget allocation.",
-    status: "Active",
-  },
-]);
+
+const elections = ref([]);
+const loading = ref(true);
+const loadingError = ref(false);
 const searchTerm = ref("");
 
 const normalizedSearch = computed(() => searchTerm.value.trim().toLowerCase());
@@ -127,7 +116,7 @@ const statusClass = (status) => {
     return "status-live";
   }
 
-  if (normalizedStatus.includes("draft")) {
+  if (normalizedStatus.includes("draft") || normalizedStatus.includes("scheduled")) {
     return "status-draft";
   }
 
@@ -173,9 +162,19 @@ const handleEscapeKey = (event) => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   document.addEventListener("click", handleDocumentClick);
   document.addEventListener("keydown", handleEscapeKey);
+
+  try {
+    const data = await apiFetch(`/api/elections`);
+    elections.value = Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.error("Error while loading elections:", error);
+    loadingError.value = true;
+  } finally {
+    loading.value = false;
+  }
 });
 
 onBeforeUnmount(() => {
