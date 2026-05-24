@@ -67,10 +67,10 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/voter/:id",
+    path: "/verify",
     name: "voter",
     component: VoterView,
-    
+    meta: { requiresAuth: false }, 
   },
   {
     path: "/thank-you",

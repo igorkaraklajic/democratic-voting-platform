@@ -44,7 +44,7 @@ public class EmailService {
         final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\nVoteFlow";
 
         return baseTextPre
-            + "http://192.168.88.226:5173/verify?fingerprint="
+            + "http://localhost:5173/verify?fingerprint="
             + voter.getVoterFingerprint()
             + baseTextPost;
     }

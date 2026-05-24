@@ -1,6 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCastBallotDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
@@ -29,7 +29,7 @@ public class VoterEndpoint {
 
     @PermitAll
     @PostMapping("/vote")
-    public String vote(@Valid @RequestBody VoterCastBallotDto toVote) {
+    public String vote(@Valid @RequestBody VoterBallotDto toVote) {
         return voterService.castBallot(toVote);
     }
 }
