@@ -1,6 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCastBallotDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
 
 public interface VoterService {
@@ -19,5 +19,5 @@ public interface VoterService {
      * @param toVote the ballot to be cast
      * @return a DTO with all the necessary information for the voter
      */
-    String castBallot(VoterCastBallotDto toVote);
+    String castBallot(VoterBallotDto toVote);
 }

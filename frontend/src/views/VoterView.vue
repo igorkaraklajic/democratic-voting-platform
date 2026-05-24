@@ -43,9 +43,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
+import { useApi } from "@/composables/useApi"
 import Button from "primevue/button";
 import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
@@ -53,61 +54,14 @@ import RadioButton from "primevue/radiobutton";
 
 const { t } = useI18n();
 const router = useRouter();
+const route = useRoute();
+const { apiFetch } = useApi();
+
 const election = ref(null);
 const answers = ref({});
-
-const mockElection = computed(() => ({
-  id: 1,
-  title: t("voter.mock.title"),
-  description: t("voter.subtitle"),
-  questions: [
-    {
-      text: t("voter.mock.questions.candidate"),
-      type: "SINGLE_CHOICE",
-      minChoices: 1,
-      maxChoices: 1,
-      options: [
-        { text: t("voter.mock.questions.amir") },
-        { text: t("voter.mock.questions.schmamir") },
-      ],
-    },
-    {
-      text: t("voter.mock.questions.topics"),
-      type: "MULTIPLE_CHOICE",
-      minChoices: 1,
-      maxChoices: 2,
-      options: [
-        { text: t("voter.mock.questions.libraryHours") },
-        { text: t("voter.mock.questions.cafeteriaOptions") },
-        { text: t("voter.mock.questions.campusSafety") },
-        { text: t("voter.mock.questions.sportsFacilities") },
-      ],
-    },
-    {
-      text: t("voter.mock.questions.cadence"),
-      type: "SINGLE_CHOICE",
-      minChoices: 1,
-      maxChoices: 1,
-      options: [
-        { text: t("voter.mock.questions.weekly") },
-        { text: t("voter.mock.questions.biWeekly") },
-        { text: t("voter.mock.questions.monthly") },
-      ],
-    },
-    {
-      text: t("voter.mock.questions.channels"),
-      type: "MULTIPLE_CHOICE",
-      minChoices: 2,
-      maxChoices: 3,
-      options: [
-        { text: t("voter.mock.questions.email") },
-        { text: t("voter.mock.questions.sms") },
-        { text: t("voter.mock.questions.discord") },
-        { text: t("voter.mock.questions.notifications") },
-      ],
-    },
-  ],
-}));
+const sessionToken = ref(null);
+const loading = ref(true);
+const errorMessage = ref("");
 
 const formatQuestionType = (type) => {
   if (!type) return t("common.questionTypes.unknown");
@@ -141,24 +95,134 @@ const handleSelection = (question, qIndex) => {
   }
 };
 
-const submitVote = () => {
-  console.log("Vote submitted:", {
-    electionId: election.value?.id,
-    answers: answers.value,
+const buildPlaintextBallot = () => {
+  if (!election.value) return null;
+  
+  const ballotId = "ballot-" + crypto.randomUUID();
+  
+  const contests = election.value.questions.map((question, qIndex) => {
+    const contestNumber = qIndex + 1;
+    const answer = answers.value[qIndex];
+
+    // mapping options of questions
+    const selections = question.options.map((option, optIndex) => {
+      const optionNumber = optIndex + 1;
+      
+      // check selection
+      let isSelected = false;
+      if (question.type === "MULTIPLE_CHOICE") {
+        // multiple choice
+        isSelected = Array.isArray(answer) && answer.includes(option.text);
+      } else {
+        // single choice
+        isSelected = answer === option.text;
+      }
+
+      return {
+        selectionId: `q${contestNumber}-selection-${optionNumber}`,
+        sequenceOrder: optionNumber,
+        vote: isSelected ? 1 : 0 // 1 = 1 vote, 0 = Not selected
+      };
+    });
+
+    return {
+      contestId: `question-${contestNumber}`,
+      sequenceOrder: contestNumber,
+      selections: selections
+    };
   });
-  router.push("/thank-you");
+
+  return {
+    ballotId: ballotId,
+    ballotStyleId: "style-1",
+    contests: contests,
+    errors: null
+  };
 };
 
-const castEmptyVote = () => {
-  console.log("Empty vote submitted:", {
-    electionId: election.value?.id,
-  });
-  router.push("/thank-you");
+
+const submitVote = async () => {
+  try {
+    loading.value = true;
+    const payload = {
+      votingToken: sessionToken.value,
+      plaintextBallot: buildPlaintextBallot(),
+    };
+
+    const trackingCode = await apiFetch(`/api/voter/vote`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+
+    console.log("Vote submitted successfully. Tracking code:", trackingCode);
+    router.push("/thank-you");
+
+  } catch (error) {
+    errorMessage.value = error.message || "Stimmabgabe fehlgeschlagen.";
+  } finally {
+    loading.value = false;
+  }
+  
 };
 
-onMounted(() => {
-  election.value = mockElection.value;
-  initializeAnswers(mockElection.value);
+const castEmptyVote = async () => {
+  try {
+    loading.value = true;
+    const payload = {
+      votingToken: sessionToken.value,
+      plaintextBallot: []
+    };
+
+    await apiFetch("/api/voter/vote", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    router.push("/thank-you");
+  } catch (error) {
+    errorMessage.value = error.message || "empty vote failed.";
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted( async () => {
+  const fingerprint = route.query.fingerprint;
+  if(!fingerprint) {
+    errorMessage.value = t("voter.missingFingerprint");
+    loading.value = false;
+    return;
+  }
+
+  try {
+    const response = await apiFetch("/api/voter/validate", {
+      method: "POST",
+      body: JSON.stringify({ fingerprint: fingerprint })
+    });
+
+    sessionToken.value = response.votingToken;
+
+    election.value = {
+      id: response.id,
+      title: response.title,
+      description: response.description,
+      questions: (response.questions || []).map(q => ({
+        text: q.text,
+        type: q.type,
+        minChoices: q.minChoices,
+        maxChoices: q.maxChoices,
+        options: q.options || [] 
+      }))
+    };
+    initializeAnswers(election.value.questions);
+
+  } catch (error) {
+    console.error("Validation error:", error);
+    errorMessage.value = error.message || "Validation failed.";
+    
+  } finally {
+    loading.value = false;
+  }
 });
 </script>
 

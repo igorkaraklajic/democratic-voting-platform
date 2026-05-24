@@ -1,10 +1,11 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.OptionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.PlaintextBallotDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCastBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
@@ -57,38 +58,83 @@ public class VoterServiceImpl implements VoterService {
                                                        .map(q -> new QuestionCreateDto(q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream().map(option -> new OptionCreateDto(option.getText())).toList()))
                                                        .toList();
 
-        List<VoterCreateDto> voterDto = election.getVoters().stream()
-            .map(v -> new VoterCreateDto(v.getEmail()))
-            .toList();
-
-        ElectionContextDto electionDto = new ElectionContextDto(
+        return new VoterValidationResponseDto(
+            sessionToken,
             election.getId(),
-            election.getCreatorId(),
             election.getTitle(),
             election.getDescription(),
             election.getStatus(),
             election.getStartAt(),
             election.getEndAt(),
-            questionDto,
-            voterDto,
-            election.getCustomMail()
+            questionDto
         );
-
-        return new VoterValidationResponseDto(sessionToken, electionDto);
     }
 
     @Override
     @Transactional
-    public String castBallot(VoterCastBallotDto toVote) throws ValidationException {
+    public String castBallot(VoterBallotDto toVote) throws ValidationException {
+        if (toVote.votingToken() == null || toVote.votingToken().isBlank()) {
+            throw new ValidationException("Invalid session: No voting token provided.");
+        }
         Voter voter = voterRepository.findByVotingToken(toVote.votingToken()).orElseThrow(() -> new ValidationException("Invalid or expired voting token"));
+        if (voter.getTokenExpiry() == null || voter.getTokenExpiry().isBefore(OffsetDateTime.now())) {
+            voter.setVotingToken(null);
+            voter.setTokenExpiry(null);
+            voterRepository.save(voter);
+            throw new ValidationException("Your voting session has expired. Please reload the link from your email.");
+        }
+
         if (voter.getStatus().equals(VoterStatus.VOTED)) {
             throw new ValidationException("Vote has already been cast.");
         }
-        Election election = voter.getElection();
-        Pair<EncryptedBallot, String> pair = electionGuardService.encrypt(election.getContainer(), toVote.plaintextBallot());
+
+
+        PlaintextBallotDto sourceBallot = toVote.plaintextBallot();
+        if (sourceBallot == null) {
+            throw new ValidationException("Ballot data is missing.");
+        }
+
+        java.util.List<electionguard.ballot.PlaintextBallot.Contest> egContests = new java.util.ArrayList<>();
+
+        int contestOrder = 1;
+        for (QuestionResponseDto questionDto : sourceBallot.questions()) {
+            java.util.List<electionguard.ballot.PlaintextBallot.Selection> egSelections = new java.util.ArrayList<>();
+
+            int selectionOrder = 1;
+            for (OptionResponseDto optionDto : questionDto.options()) {
+                //1 yes, 2 not selected
+                int voteValue = 1;
+
+                egSelections.add(new electionguard.ballot.PlaintextBallot.Selection(
+                    optionDto.text(),
+                    selectionOrder++,
+                    voteValue
+                ));
+            }
+
+            egContests.add(new electionguard.ballot.PlaintextBallot.Contest(
+                questionDto.text(),
+                contestOrder++,
+                egSelections,
+                java.util.Collections.emptyList()
+            ));
+        }
+
         voter.setStatus(VoterStatus.VOTED);
         voter.setVotingToken(null);
         voter.setTokenExpiry(null);
+        voterRepository.save(voter);
+
+        String ballotId = sourceBallot.ballotId() != null ? sourceBallot.ballotId() : java.util.UUID.randomUUID().toString();
+        String ballotStyleId = "default-style";
+
+        electionguard.ballot.PlaintextBallot officialEgBallot = new electionguard.ballot.PlaintextBallot(
+            ballotId, ballotStyleId, egContests, (Long) null, (String) null
+        );
+
+        Election election = voter.getElection();
+        Pair<EncryptedBallot, String> pair = electionGuardService.encrypt(election.getContainer(), officialEgBallot);
+
         String copyTrackingBallotForCheckstyle = pair.getSecond();
         EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election);
         encryptedBallotEntityRepository.save(encryptedBallotEntity);
