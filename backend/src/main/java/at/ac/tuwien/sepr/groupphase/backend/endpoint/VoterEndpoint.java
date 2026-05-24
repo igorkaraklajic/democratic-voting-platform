@@ -1,6 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterBallotDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;

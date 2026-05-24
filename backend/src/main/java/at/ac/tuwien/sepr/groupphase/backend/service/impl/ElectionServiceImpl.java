@@ -5,10 +5,10 @@ import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.OptionResultDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionResultDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.result.OptionResultDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.result.QuestionResultDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
@@ -48,7 +48,6 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionValidator electionValidator;
     private final ElectionGuardService electionGuardService;
     private final VoterRepository voterRepository;
-    private final EncryptedBallotEntityRepository encryptedBallotEntityRepository;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
@@ -61,7 +60,6 @@ public class ElectionServiceImpl implements ElectionService {
         this.electionValidator = electionValidator;
         this.electionGuardService = electionGuardService;
         this.voterRepository = voterRepository;
-        this.encryptedBallotEntityRepository = encryptedBallotEntityRepository;
     }
 
     @Override
