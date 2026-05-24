@@ -1,7 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.mapper;
 
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.VoterCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import org.mapstruct.Mapper;
 

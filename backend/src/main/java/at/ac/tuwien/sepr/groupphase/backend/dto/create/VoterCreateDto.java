@@ -1,9 +1,13 @@
-package at.ac.tuwien.sepr.groupphase.backend.dto;
+package at.ac.tuwien.sepr.groupphase.backend.dto.create;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
-//when election is created, the voters are saved/ created
+/**
+ * To create a voter.
+ *
+ * @param email email adress of the voter
+ */
 public record VoterCreateDto(
     @Email
     @NotBlank(message = "Voter must have an email")

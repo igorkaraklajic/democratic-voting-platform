@@ -3,8 +3,8 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.OptionResultDto;
@@ -178,7 +178,7 @@ public class ElectionServiceImpl implements ElectionService {
         if (!election.getStatus().equals(ElectionStatus.CLOSED)) {
             throw new ValidationException("Election has not been closed yet");
         }
-        if (!election.getCreatorId().equals(electionDecryptDto.adminId())) {
+        if (!election.getCreatorId().equals(electionDecryptDto.creatorId())) {
             throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
         }
 

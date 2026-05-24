@@ -85,7 +85,7 @@ public class LogFilter extends OncePerRequestFilter {
         var forwarded = request.getHeader("X-Forwarded-For");
         //ip of client
         MDC.put("ip", forwarded != null ? forwarded : request.getRemoteAddr());
-        //correlation-id if none is set
+        //correlation-electionId if none is set
         if (MDC.get("r") == null) {
             MDC.put("r", generateRequestId());
         }

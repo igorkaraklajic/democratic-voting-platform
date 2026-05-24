@@ -1,7 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
 
 public interface VoterService {
 

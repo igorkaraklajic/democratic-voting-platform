@@ -1,12 +1,13 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.OptionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionResultDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.PlaintextBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
@@ -54,8 +55,9 @@ public class VoterServiceImpl implements VoterService {
         voterRepository.save(voter);
         Election election = voter.getElection();
 
-        List<QuestionCreateDto> questionDto = election.getQuestions().stream()
-                                                       .map(q -> new QuestionCreateDto(q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream().map(option -> new OptionCreateDto(option.getText())).toList()))
+        List<QuestionResponseDto> questionDto = election.getQuestions().stream()
+                                                       .map(q -> new QuestionResponseDto(
+                                                           q.getId(), q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream().map(option -> new OptionResponseDto(option.getId(), option.getText())).toList()))
                                                        .toList();
 
         return new VoterValidationResponseDto(
@@ -125,7 +127,7 @@ public class VoterServiceImpl implements VoterService {
         voter.setTokenExpiry(null);
         voterRepository.save(voter);
 
-        String ballotId = sourceBallot.ballotId() != null ? sourceBallot.ballotId() : java.util.UUID.randomUUID().toString();
+        String ballotId = java.util.UUID.randomUUID().toString();
         String ballotStyleId = "default-style";
 
         electionguard.ballot.PlaintextBallot officialEgBallot = new electionguard.ballot.PlaintextBallot(

@@ -1,7 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.mapper;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.OptionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.OptionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
 import org.mapstruct.Mapper;
 

@@ -1,4 +1,4 @@
-package at.ac.tuwien.sepr.groupphase.backend.endpoint.dto;
+package at.ac.tuwien.sepr.groupphase.backend.dto.login;
 
 import java.util.Objects;
 
@@ -51,7 +51,7 @@ public class UserRegistrationResponseDto {
     @Override
     public String toString() {
         return "UserRegistrationResponseDto{"
-            + "id=" + id
+            + "electionId=" + id
             + ", email='" + email + '\''
             + '}';
     }
