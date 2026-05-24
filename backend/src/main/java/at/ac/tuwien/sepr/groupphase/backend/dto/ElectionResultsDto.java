@@ -2,8 +2,8 @@ package at.ac.tuwien.sepr.groupphase.backend.dto;
 
 import java.util.List;
 
-public record ElectionTallyResultsDto(
+public record ElectionResultsDto(
     String id,
-    List<ContestDto> contests
+    List<QuestionResultDto> questions
 ) {}
 
