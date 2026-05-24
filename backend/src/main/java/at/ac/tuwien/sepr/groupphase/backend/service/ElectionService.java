@@ -3,7 +3,7 @@ package at.ac.tuwien.sepr.groupphase.backend.service;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
@@ -50,7 +50,7 @@ public interface ElectionService {
      * @param electionDecryptDto content of the election to be decrypted
      * @return the decrypted tally with results
      */
-    ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException;
+    ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException;
 
     /**
      * Deletes an election and all associated data.

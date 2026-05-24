@@ -5,10 +5,10 @@ import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionTallyResultsDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.SelectionDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ContestDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.OptionResultDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.QuestionResultDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
@@ -173,22 +173,19 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public ElectionTallyResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
+    public ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
         Election election =  electionRepository.getReferenceById(electionDecryptDto.electionId());
-        /*
-        if (!election.getStatus().equals(ElectionStatus.ACTIVE)) {
-            throw new ValidationException("Election either doesn't exist or had already been decrypted");
+        if (!election.getStatus().equals(ElectionStatus.CLOSED)) {
+            throw new ValidationException("Election has not been closed yet");
         }
-         */
-
         if (!election.getCreatorId().equals(electionDecryptDto.adminId())) {
             throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
         }
 
-        List<EncryptedBallotEntity> entities = encryptedBallotEntityRepository.findByElection_Id(electionDecryptDto.electionId());
+        List<EncryptedBallotEntity> ballots = election.getEncryptedBallots();
         AccumulateTally accumulateTally = electionGuardService.createTally(election.getContainer());
 
-        for (EncryptedBallotEntity entity : entities) {
+        for (EncryptedBallotEntity entity : ballots) {
             ErrorMessages tallyErrors = new ErrorMessages("TallyError", 1);
             boolean success = accumulateTally.addCastBallot(entity.getEncryptedBallot(), tallyErrors);
 
@@ -198,11 +195,11 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
         DecryptedTallyOrBallot result = electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized());
-        return new ElectionTallyResultsDto(
+        return new ElectionResultsDto(
             result.getId(),
-            result.getContests().stream().map(c -> new ContestDto(
+            result.getContests().stream().map(c -> new QuestionResultDto(
                 c.getContestId(),
-                c.getSelections().stream().map(s -> new SelectionDto(s.getSelectionId(), s.getTally())).toList()
+                c.getSelections().stream().map(s -> new OptionResultDto(s.getSelectionId(), s.getTally())).toList()
             )).toList()
         );
     }

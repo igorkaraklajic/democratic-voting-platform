@@ -66,6 +66,7 @@ public class VoterServiceImpl implements VoterService {
             election.getCreatorId(),
             election.getTitle(),
             election.getDescription(),
+            election.getStatus(),
             election.getStartAt(),
             election.getEndAt(),
             questionDto,

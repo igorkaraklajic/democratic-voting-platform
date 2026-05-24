@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
+import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
@@ -17,6 +18,7 @@ public record ElectionContextDto(
     Long creatorId,
     String title,
     String description,
+    ElectionStatus status,
     OffsetDateTime startAt,
     OffsetDateTime endAt,
     List<QuestionCreateDto> questions,

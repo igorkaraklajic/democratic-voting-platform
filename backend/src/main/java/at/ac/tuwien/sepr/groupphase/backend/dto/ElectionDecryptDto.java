@@ -8,7 +8,6 @@ public record ElectionDecryptDto(
     @NotNull
     Long adminId,
     @NotNull
-    @JsonProperty("election_id")
     Long electionId,
     @NotNull
     String secretKey

@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.entity;
 
 import at.ac.tuwien.sepr.groupphase.backend.convertor.EncryptedBallotConvertor;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import electionguard.ballot.EncryptedBallot;
 import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
@@ -27,6 +28,7 @@ public class EncryptedBallotEntity {
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "election_id", nullable = false)
+    @JsonBackReference
     private Election election;
 
     //constructors
