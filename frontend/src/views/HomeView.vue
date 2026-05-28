@@ -9,7 +9,7 @@
         </div>
 
         <div class="header-actions">
-          <router-link to="/create" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
+          <router-link to="/createEdit" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
 
           <div class="user-menu" ref="userMenuRef">
             <button class="user-avatar-button" type="button" :aria-label="t('home.userMenu.ariaLabel')" @click="toggleUserMenu">
@@ -64,7 +64,7 @@
       <div v-else class="state-box empty-state">
         <p v-if="searchTerm">{{ t("home.empty.noSearchResults") }}</p>
         <p v-else>{{ t("home.empty.noElections") }}</p>
-        <router-link to="/create" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
+        <router-link to="/createEdit" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
       </div>
     </div>
   </div>

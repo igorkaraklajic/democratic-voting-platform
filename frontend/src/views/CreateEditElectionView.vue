@@ -218,6 +218,9 @@ onMounted(async () => {
         } else {
           questions.value = [];
         }
+
+        customMail.value = data.customMail || "";
+        voters.value = data.voters ? data.voters.map((v) => v.email) : [];
       }
     } catch (error) {
       console.error("Error while loading election:", error);
@@ -394,13 +397,15 @@ const saveElection = async () => {
 
     if (!isEditMode.value) {
       alert("Election created successfully!");
-      router.push(`/review/${result.id}`);
+      
+      console.log("API response after update:", result);
+      router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
     } else {
       alert("Election updated successfully!");
-      router.push(`/review/${result.id}`);
+      router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
     }
   } catch (error) {
-    console.error("Abgefangener Fehler im Button:", error);
+    console.error("Error of button:", error);
     if (error.backendErrors && error.backendErrors.length > 0) {
       globalErrorMessage.value = error.message;
       backendErrors.value = error.backendErrors;

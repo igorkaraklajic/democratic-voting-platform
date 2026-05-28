@@ -96,13 +96,17 @@
 
     </div>
 
-    <div class="form-grid">
-      <router-link :to="`/create/${election.id}`" class="btn-primary">
-        {{ t("review.edit") }}
-      </router-link>
+    <div class=" grid-3-cols">
       <router-link to="/Home" class="btn-primary align-end">
         {{ t("review.home") }}
       </router-link>
+      <router-link :to="`/createEdit/${election.id}`" class="btn-primary" v-if="election.status === 'SCHEDULED'">
+        {{ t("review.edit") }}
+      </router-link>
+      <button @click="deleteElection" class="btn-danger" v-if="election.status != 'ACTIVE'">
+        {{ t("Delete") }}
+      </button>
+      
     </div>
   </div>
 
@@ -114,11 +118,12 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useApi } from "@/composables/useApi";
 
 const { t } = useI18n();
 const { apiFetch } = useApi();
+const router = useRouter();
 
 const route = useRoute()
 const election = ref(null)
@@ -131,6 +136,24 @@ const formatDateTime = (value) => {
         day: '2-digit', month: '2-digit', year: 'numeric',
         hour: '2-digit', minute: '2-digit', hour12: false
     }).format(date);
+};
+
+const deleteElection = async () => {
+    if (confirm(t("delete?"))) {
+        try {
+            await apiFetch(`/api/elections/${election.value.id}`, { method: 'DELETE' });
+            alert(t("deleted"));
+            router.push('/Home');
+        } catch (error) {
+          console.error("Error of button:", error);
+          if (error.backendErrors && error.backendErrors.length > 0) {
+            alert(error.message);
+          } else {
+            alert(t("createElection.errors.network"));
+            globalErrorMessage.value = t("createElection.errors.offline");
+          }
+        }
+    }
 };
 
 const handleSelection = (question, qIndex) => {
@@ -226,6 +249,12 @@ h4 {
   justify-self: end;
 }
 
+.grid-3-cols {
+  grid-template-columns: 2fr 1fr 1fr !important;
+  gap: 1.5rem;
+  align-items: flex-end;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -262,6 +291,15 @@ h4 {
   border-radius: 4px;
   cursor: pointer;
   width: 80px;
+}
+
+.btn-danger {
+  background-color: white;
+  color: #e32733;
+  padding: 5px 10px;
+  border: 1px solid #e32733;
+  border-radius: 4px;
+  cursor: pointer;
 }
 
 .btn-secondary {
