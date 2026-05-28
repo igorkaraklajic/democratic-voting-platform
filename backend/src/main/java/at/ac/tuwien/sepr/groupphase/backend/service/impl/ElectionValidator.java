@@ -3,6 +3,8 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
+import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import org.springframework.stereotype.Component;
 
@@ -71,6 +73,14 @@ public class ElectionValidator {
 
     private void validateOption(OptionCreateDto option, String prefix, List<String> validationErrors) {
         validateContent(option.text(), prefix + "Text", validationErrors);
+    }
+
+    public void validateDelete(Election election) throws ValidationListException {
+        if (election.getStatus().equals(ElectionStatus.ACTIVE)) {
+            List<String> validationErrors = new ArrayList<>();
+            validationErrors.add("Active election cannot be deleted");
+            throw new ValidationListException("Active election cannot be deleted", validationErrors);
+        }
     }
 
     private void validateContent(String content, String fieldName, List<String> validationErrors) {

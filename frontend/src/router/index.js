@@ -10,6 +10,7 @@ import ElectionListView from "@/views/ElectionListView.vue";
 import SettingsView from "@/views/SettingsView.vue";
 import VoterView from "@/views/VoterView.vue";
 import ThankYouView from "@/views/ThankYouView.vue";
+import KeyDisplayView from "@/views/KeyDisplayView.vue";
 
 const routes = [
   {
@@ -31,8 +32,8 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/create/:id?",
-    name: "create",
+    path: "/createEdit/:id?",
+    name: "createEdit",
     component: CreateEditElectionView,
     meta: { requiresAuth: true },
   },
@@ -76,6 +77,13 @@ const routes = [
     path: "/thank-you",
     name: "thank-you",
     component: ThankYouView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/key-display",
+    name: "key-display",
+    component: KeyDisplayView,
+    meta: { requiresAuth: true },
   },
 ];
 

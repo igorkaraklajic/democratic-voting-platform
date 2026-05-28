@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/stores/AuthStore";
+import router from "@/router";
 
 export function useApi() {
   const authStore = useAuthStore();
@@ -22,11 +23,18 @@ export function useApi() {
 
     const fullUrl = url.startsWith("http") ? url : `${BACKEND_BASE_URL}${url}`;
 
-    const response = await fetch(fullUrl, config);
+    let response;
+
+    try {
+      response = await fetch(fullUrl, config);
+    } catch (networkError) {
+      throw networkError;
+    }
 
     if (!response.ok) {
-      if (response.status === 401 && authStore.isLoggedIn) {
+      if (response.status === 401) {
         authStore.logout();
+        router.push({ name: "login" });
       }
       let errorMessage = `Request failed with status ${response.status}`;
       let backendErrors = [];

@@ -73,7 +73,7 @@ public class ElectionEndpoint {
     @Secured("ROLE_USER")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteElection(@PathVariable("id") long id) throws NotFoundException {
+    public void deleteElection(@PathVariable("id") long id) throws NotFoundException, ValidationListException {
         log.trace("deleteElection({})", id);
         electionService.deleteElection(id);
     }

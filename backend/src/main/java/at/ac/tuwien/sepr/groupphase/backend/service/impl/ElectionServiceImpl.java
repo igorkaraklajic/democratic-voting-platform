@@ -28,6 +28,7 @@ import electionguard.keyceremony.KeyCeremonyTrustee;
 import electionguard.tally.AccumulateTally;
 import electionguard.util.ErrorMessages;
 import jakarta.transaction.Transactional;
+import jakarta.validation.ValidatorFactory;
 import kotlin.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,18 +49,20 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionValidator electionValidator;
     private final ElectionGuardService electionGuardService;
     private final VoterRepository voterRepository;
+    private final ValidatorFactory validatorFactory;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
                                ElectionValidator electionValidator,
                                ElectionGuardService electionGuardService,
                                VoterRepository voterRepository,
-                               EncryptedBallotEntityRepository encryptedBallotEntityRepository) {
+                               EncryptedBallotEntityRepository encryptedBallotEntityRepository, ValidatorFactory validatorFactory) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
         this.electionGuardService = electionGuardService;
         this.voterRepository = voterRepository;
+        this.validatorFactory = validatorFactory;
     }
 
     @Override
@@ -204,11 +207,13 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public void deleteElection(long id) throws NotFoundException {
+    public void deleteElection(long id) throws NotFoundException, ValidationListException {
         log.trace("deleteElection({})", id);
 
         Election election = electionRepository.findById(id)
             .orElseThrow(() -> new NotFoundException("Election not found"));
+
+        electionValidator.validateDelete(election);
 
         electionRepository.delete(election);
     }

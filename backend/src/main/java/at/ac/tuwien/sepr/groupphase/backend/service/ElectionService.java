@@ -57,5 +57,5 @@ public interface ElectionService {
      *
      * @param id identifier of the election
      */
-    void deleteElection(long id) throws NotFoundException;
+    void deleteElection(long id) throws NotFoundException, ValidationListException;
 }
