@@ -3,7 +3,7 @@
     <div class="key-card">
       <h1>{{ t("keyDisplay: please safe this key to be able to see results in the end") }}</h1>
       <div class="key-container" v-if="route.query.secretKey">
-        <code class="secret-key">{{ route.query.secretKey }}</code>
+        <code class="secret-key">{{ route.query.secretKey.replace(/"/g, '\\"') }}</code>
         
         <button @click="copyKey" class="btn-icon" :title="t('copyKey') || 'Kopieren'">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16">
@@ -33,7 +33,7 @@ const route = useRoute();
 
 const copyKey = () => {
     if(route.query.secretKey) {
-        navigator.clipboard.writeText(route.query.secretKey)
+        navigator.clipboard.writeText(route.query.secretKey.replace(/"/g, '\\"'))
             .then(() => alert(t("keyCopied")))
             .catch(() => alert(t("copyFailed")));
         alert(t("keyCopied"));
