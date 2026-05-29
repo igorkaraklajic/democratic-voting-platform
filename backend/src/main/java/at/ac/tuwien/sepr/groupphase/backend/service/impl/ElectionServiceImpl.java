@@ -197,6 +197,7 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
         DecryptedTallyOrBallot result = electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized());
+        /*
         return new ElectionResultsDto(
             result.getId(),
             result.getContests().stream().map(c -> new QuestionResultDto(
@@ -205,6 +206,8 @@ public class ElectionServiceImpl implements ElectionService {
                 c.getSelections().stream().map(s -> new OptionResultDto(s.getSelectionId(), s.getSelectionId(), s.getTally())).toList()
             )).toList()
         );
+         */
+        return null;
     }
 
     @Override
