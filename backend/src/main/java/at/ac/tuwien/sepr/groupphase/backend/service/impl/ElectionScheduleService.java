@@ -21,7 +21,7 @@ public class ElectionScheduleService {
         this.electionProcessor = electionProcessor;
     }
 
-    @Scheduled(fixedRate = 60000, initialDelay = 0) //every minute
+    @Scheduled(fixedRate = 600, initialDelay = 0) //every minute
     public void updateElectionStatus() {
         log.debug("Election schedule service");
 
