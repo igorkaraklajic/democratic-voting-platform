@@ -1,7 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.VoterCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 
 import java.time.OffsetDateTime;
@@ -29,7 +29,7 @@ public record ElectionContextDto(
     ElectionStatus status,
     OffsetDateTime startAt,
     OffsetDateTime endAt,
-    List<QuestionCreateDto> questions,
+    List<QuestionResponseDto> questions,
     List<VoterCreateDto> voters,
     String customMail
 ) {}
