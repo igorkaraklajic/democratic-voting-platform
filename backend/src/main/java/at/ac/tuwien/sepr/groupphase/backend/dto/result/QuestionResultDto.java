@@ -1,5 +1,12 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto.result;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.entity.QuestionType;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
 import java.util.List;
 
 /**
@@ -10,5 +17,9 @@ import java.util.List;
  */
 public record QuestionResultDto(
     String questionId,
+    String text,
+    QuestionType type,
+    int minChoices,
+    int maxChoices,
     List<OptionResultDto> options
 ) {}

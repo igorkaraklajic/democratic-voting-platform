@@ -8,5 +8,6 @@ package at.ac.tuwien.sepr.groupphase.backend.dto.result;
  */
 public record OptionResultDto(
     String optionId,
+    String text,
     int numOfVotes
 ) {}
