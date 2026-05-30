@@ -2,14 +2,17 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.properties.SecurityProperties;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.endpoint.ElectionEndpoint;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
+import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
 import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import at.ac.tuwien.sepr.groupphase.backend.repository.VerificationCodeRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.security.JwtTokenizer;
@@ -30,10 +33,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.invoke.MethodHandles;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 public class CustomUserDetailService implements UserService {
@@ -41,18 +47,24 @@ public class CustomUserDetailService implements UserService {
     private static final Logger log = LoggerFactory.getLogger(ElectionEndpoint.class);
     private static final Logger LOGGER = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
     private final UserRepository userRepository;
+    private final VerificationCodeRepository verificationCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenizer jwtTokenizer;
     private final PasswordValidationService passwordValidationService;
     private final SecurityProperties securityProperties;
+    private final EmailService emailService;
 
     @Autowired
-    public CustomUserDetailService(UserRepository userRepository,
+    public CustomUserDetailService(EmailService emailService,
+                                   UserRepository userRepository,
+                                   VerificationCodeRepository verificationCodeRepository,
                                    PasswordEncoder passwordEncoder,
                                    JwtTokenizer jwtTokenizer,
                                    PasswordValidationService passwordValidationService,
                                    SecurityProperties securityProperties) {
+        this.emailService = emailService;
         this.userRepository = userRepository;
+        this.verificationCodeRepository = verificationCodeRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenizer = jwtTokenizer;
         this.passwordValidationService = passwordValidationService;
@@ -124,13 +136,16 @@ public class CustomUserDetailService implements UserService {
         passwordValidationService.validatePassword(email, userRegistrationDto.password());
 
         ApplicationUser applicationUser = new ApplicationUser(email, passwordEncoder.encode(userRegistrationDto.password()));
-        applicationUser.setEnabled(true);
+        applicationUser.setEnabled(false);
         applicationUser.setFailedLoginAttempts(0);
 
         try {
             ApplicationUser savedUser = userRepository.saveAndFlush(applicationUser);
-            // TODO: Send account confirmation e-mail in the dedicated e-mail-delivery ticket.
-            LOGGER.info("Account confirmation e-mail would be sent to {}", savedUser.getEmail());
+
+            VerificationCode code = new VerificationCode(generateVerificationCode(), applicationUser.getId(), OffsetDateTime.now().plusHours(1));
+            verificationCodeRepository.save(code);
+            emailService.sendAccountConfirmationMail(email, code);
+            LOGGER.info("Account confirmation e-mail sent to {}", savedUser.getEmail());
             return new UserRegistrationResponseDto(savedUser.getId(), savedUser.getEmail());
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateEmailException("An account with this e-mail address already exists");
@@ -145,8 +160,6 @@ public class CustomUserDetailService implements UserService {
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(changePwDto.email()))
             .orElseThrow(() -> new ValidationListException("Username or password is incorrect", new ArrayList<>()));
 
-        ArrayList<String> validationErrors = new  ArrayList<>();
-
         if (!isEnabled(applicationUser) || isLocked(applicationUser)) {
             throw new ValidationListException("Username or password is incorrect", new ArrayList<>());
         }
@@ -160,6 +173,34 @@ public class CustomUserDetailService implements UserService {
         applicationUser.setPassword(passwordEncoder.encode(changePwDto.newPassword()));
         System.out.println(applicationUser.getPassword());
         return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail());
+    }
+
+    @Override
+    @Transactional
+    public UserRegistrationResponseDto confirmAccount(UserConfirmCodeDto userConfirmCodeDto) throws ValidationListException {
+        log.warn("confirmAccount({})", userConfirmCodeDto); //TODO change to trace
+        Optional<VerificationCode> optionalCodeEntity = verificationCodeRepository.findByCode(userConfirmCodeDto.code());
+
+        log.warn(optionalCodeEntity.toString()); //TODO delete line
+        if (optionalCodeEntity.isEmpty()) {
+            ArrayList<String> list = new ArrayList<>();
+            list.add("Code not found");
+            throw new ValidationListException("Validation of code failed", list);
+        }
+
+        VerificationCode codeEntity = optionalCodeEntity.get();
+
+        if (codeEntity.getExpiryDate().isBefore(OffsetDateTime.now())) {
+            ArrayList<String> list = new ArrayList<>();
+            list.add("Code expired");
+            throw new ValidationListException("Validation of code failed", list);
+        }
+
+        ApplicationUser user = userRepository.getReferenceById(codeEntity.getUserId());
+
+        user.setEnabled(true);
+
+        return new UserRegistrationResponseDto(user.getId(), user.getEmail());
     }
 
     private boolean isLocked(ApplicationUser applicationUser) {
@@ -212,5 +253,11 @@ public class CustomUserDetailService implements UserService {
             return null;
         }
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String generateVerificationCode() {
+        SecureRandom random = new SecureRandom();
+        int code = 100000 + random.nextInt(900000);
+        return String.valueOf(code);
     }
 }

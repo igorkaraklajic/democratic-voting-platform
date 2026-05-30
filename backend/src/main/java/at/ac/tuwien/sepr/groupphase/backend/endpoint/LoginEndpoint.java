@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
@@ -50,5 +51,12 @@ public class LoginEndpoint {
     public UserRegistrationResponseDto changePassword(@Valid @RequestBody UserChangePasswordDto userChangePasswordDto) throws ValidationListException {
         log.trace("changePassword for user with mail {}",  userChangePasswordDto.email());
         return userService.changePassword(userChangePasswordDto);
+    }
+
+    @PermitAll
+    @PostMapping("/verify")
+    public UserRegistrationResponseDto confirmAccount(@Valid @RequestBody UserConfirmCodeDto codeDto) throws ValidationListException {
+        log.trace("confirmAccount({})", codeDto);
+        return userService.confirmAccount(codeDto);
     }
 }
