@@ -12,9 +12,9 @@
             <p class="question-hint">({{ formatQuestionType(question.type) }})</p>
 
             <div v-if="hasOptions(question)" class="options-list">
-              <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
-                <RadioButton v-if="question.type === 'SINGLE_CHOICE'" :inputId="`q-${qIndex}-${oIndex}`" :name="`question-${qIndex}`" :value="option.text" v-model="answers[qIndex]" />
-                <Checkbox v-else :inputId="`q-${qIndex}-${oIndex}`" :value="option.text" v-model="answers[qIndex]" @change="handleSelection(question, qIndex)" />
+              <div v-for="(option, oIndex) in question.options" :key="option.id" class="option-row">
+                <RadioButton v-if="question.type === 'SINGLE_CHOICE'" :inputId="`q-${qIndex}-${oIndex}`" :name="`question-${qIndex}`" :value="option.id" v-model="answers[qIndex]" />
+                <Checkbox v-else :inputId="`q-${qIndex}-${oIndex}`" :value="option.id" v-model="answers[qIndex]" @change="handleSelection(question, qIndex)" />
                 <label :for="`q-${qIndex}-${oIndex}`">{{ option.text }}</label>
               </div>
             </div>
@@ -75,7 +75,7 @@ const hasOptions = (question) => Array.isArray(question.options) && question.opt
 const initializeAnswers = (data) => {
   data.questions?.forEach((question, index) => {
     if (hasOptions(question)) {
-      answers.value[index] = question.type === "MULTIPLE_CHOICE" ? [] : "";
+      answers.value[index] = question.type === "MULTIPLE_CHOICE" ? [] : null;
       return;
     }
 
@@ -88,67 +88,34 @@ const handleSelection = (question, qIndex) => {
     return;
   }
 
-  const selected = answers.value[qIndex] || [];
+  const selected = answers.value[qIndex];
   if (selected.length > question.maxChoices) {
     selected.pop();
     answers.value[qIndex] = [...selected];
   }
 };
 
-const buildPlaintextBallot = () => {
-  if (!election.value) return null;
-  
-  const ballotId = "ballot-" + crypto.randomUUID();
-  
-  const contests = election.value.questions.map((question, qIndex) => {
-    const contestNumber = qIndex + 1;
-    const answer = answers.value[qIndex];
-
-    // mapping options of questions
-    const selections = question.options.map((option, optIndex) => {
-      const optionNumber = optIndex + 1;
-      
-      // check selection
-      let isSelected = false;
-      if (question.type === "MULTIPLE_CHOICE") {
-        // multiple choice
-        isSelected = Array.isArray(answer) && answer.includes(option.text);
-      } else {
-        // single choice
-        isSelected = answer === option.text;
-      }
-
-      return {
-        selectionId: `q${contestNumber}-selection-${optionNumber}`,
-        sequenceOrder: optionNumber,
-        vote: isSelected ? 1 : 0 // 1 = 1 vote, 0 = Not selected
-      };
-    });
-
-    return {
-      contestId: `question-${contestNumber}`,
-      sequenceOrder: contestNumber,
-      selections: selections
-    };
-  });
-
-  return {
-    ballotId: ballotId,
-    ballotStyleId: "style-1",
-    contests: contests,
-    errors: null
-  };
-};
-
 
 const submitVote = async () => {
+
   try {
     loading.value = true;
     const payload = {
       votingToken: sessionToken.value,
-      plaintextBallot: buildPlaintextBallot(),
+      electionId: election.value.id,
+      questions: election.value.questions.map(q => ({
+        questionId: q.id,
+        options: q.options.map(o => ({
+          optionId: o.id,
+          picked: q.type === "SINGLE_CHOICE"
+              ? (answers.value[election.value.questions.indexOf(q)] === o.id) ? 1 : 0
+              : (answers.value[election.value.questions.indexOf(q)]?.includes(o.id)) ? 1 : 0
+        }))
+      }))
     };
 
+    console.log("hallo", payload)
+    console.log(election.value.id)
     const trackingCode = await apiFetch(`/api/voter/vote`, {
       method: "POST",
       body: JSON.stringify(payload),
@@ -207,11 +174,12 @@ onMounted( async () => {
       title: response.title,
       description: response.description,
       questions: (response.questions || []).map(q => ({
+        id: q.id,
         text: q.text,
         type: q.type,
         minChoices: q.minChoices,
         maxChoices: q.maxChoices,
-        options: q.options || [] 
+        options: q.options
       }))
     };
     initializeAnswers(election.value.questions);

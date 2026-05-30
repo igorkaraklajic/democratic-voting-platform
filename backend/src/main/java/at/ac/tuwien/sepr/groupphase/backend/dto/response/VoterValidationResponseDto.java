@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Will be returned after validating voter.
  *
- * @param electionId electionId of the election
+ * @param id electionId of the election
  * @param title title of election
  * @param description corresponding description
  * @param electionStatus status of the election
@@ -18,7 +18,7 @@ import java.util.List;
  */
 public record VoterValidationResponseDto(
     String voterToken,
-    Long electionId,
+    Long id,
     String title,
     String description,
     ElectionStatus electionStatus,
