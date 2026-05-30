@@ -109,7 +109,7 @@
     "brand": "VoteFlow",
     "title": "Registrieren",
     "emailLabel": "E-Mail",
-    "emailPlaceholder": "name@beispiel.at",
+    "emailPlaceholder": "E-mail",
     "passwordLabel": "Passwort",
     "passwordPlaceholder": "Mindestens 8 Zeichen",
     "confirmPasswordLabel": "Passwort wiederholen",

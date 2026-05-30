@@ -11,6 +11,7 @@ import SettingsView from "@/views/SettingsView.vue";
 import VoterView from "@/views/VoterView.vue";
 import ThankYouView from "@/views/ThankYouView.vue";
 import KeyDisplayView from "@/views/KeyDisplayView.vue";
+import ChangePasswordView from "@/views/ChangePasswordView.vue";
 
 const routes = [
   {
@@ -59,6 +60,12 @@ const routes = [
     path: "/settings",
     name: "settings",
     component: SettingsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/settings/change-password",
+    name: "change-password",
+    component: ChangePasswordView,
     meta: { requiresAuth: true },
   },
   {

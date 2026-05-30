@@ -1,16 +1,20 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.properties.SecurityProperties;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.endpoint.ElectionEndpoint;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.security.JwtTokenizer;
 import at.ac.tuwien.sepr.groupphase.backend.service.UserService;
+import jakarta.xml.bind.ValidationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,12 +31,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.invoke.MethodHandles;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 @Service
 public class CustomUserDetailService implements UserService {
 
+    private static final Logger log = LoggerFactory.getLogger(ElectionEndpoint.class);
     private static final Logger LOGGER = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -129,6 +135,31 @@ public class CustomUserDetailService implements UserService {
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateEmailException("An account with this e-mail address already exists");
         }
+    }
+
+    @Override
+    @Transactional
+    public UserRegistrationResponseDto changePassword(UserChangePasswordDto changePwDto) throws ValidationListException {
+        log.warn("changePassword()");
+
+        ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(changePwDto.email()))
+            .orElseThrow(() -> new ValidationListException("Username or password is incorrect", new ArrayList<>()));
+
+        ArrayList<String> validationErrors = new  ArrayList<>();
+
+        if (!isEnabled(applicationUser) || isLocked(applicationUser)) {
+            throw new ValidationListException("Username or password is incorrect", new ArrayList<>());
+        }
+
+        if (!passwordEncoder.matches(changePwDto.oldPassword(), applicationUser.getPassword())) {
+            throw new ValidationListException("Username or password is incorrect", new ArrayList<>());
+        }
+
+        passwordValidationService.validatePassword(changePwDto.email(), changePwDto.newPassword());
+
+        applicationUser.setPassword(passwordEncoder.encode(changePwDto.newPassword()));
+        System.out.println(applicationUser.getPassword());
+        return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail());
     }
 
     private boolean isLocked(ApplicationUser applicationUser) {

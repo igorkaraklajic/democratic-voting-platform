@@ -20,9 +20,11 @@
           </button>
         </div>
         <div class="field">
-          <button class="btn-primary" @click="handleChangePassword">
+          <router-link
+              to="/settings/change-password"
+              class="btn-primary">
             {{ t("settings.changePassword") }}
-          </button>
+          </router-link>
         </div>
       </div>
     </div>
@@ -194,4 +196,5 @@ h3 {
   font-size: 1.2em;
   cursor: pointer;
 }
+
 </style>
