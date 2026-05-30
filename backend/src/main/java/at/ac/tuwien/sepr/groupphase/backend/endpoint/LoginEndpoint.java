@@ -1,13 +1,20 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.UserService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
+import jakarta.xml.bind.ValidationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.annotation.Secured;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -18,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class LoginEndpoint {
 
     private final UserService userService;
+    private static final Logger log = LoggerFactory.getLogger(ElectionEndpoint.class);
+
 
     public LoginEndpoint(UserService userService) {
         this.userService = userService;
@@ -34,5 +43,12 @@ public class LoginEndpoint {
     @ResponseStatus(HttpStatus.CREATED)
     public UserRegistrationResponseDto register(@Valid @RequestBody UserRegistrationDto userRegistrationDto) {
         return userService.register(userRegistrationDto);
+    }
+
+    @Secured("ROLE_USER")
+    @PutMapping
+    public UserRegistrationResponseDto changePassword(@Valid @RequestBody UserChangePasswordDto userChangePasswordDto) throws ValidationListException {
+        log.trace("changePassword for user with mail {}",  userChangePasswordDto.email());
+        return userService.changePassword(userChangePasswordDto);
     }
 }

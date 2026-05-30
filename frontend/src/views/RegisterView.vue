@@ -61,17 +61,31 @@ const loadRegisteredAccounts = () => {
   }
 };
 
-const saveRegisteredAccount = (account) => {
-  const existingAccounts = loadRegisteredAccounts();
-  const normalizedEmail = account.email.toLowerCase();
-  const filteredAccounts = existingAccounts.filter((storedAccount) => storedAccount.email.toLowerCase() !== normalizedEmail);
+const saveRegisteredAccount = async (account) => {
+  // Replace the saveRegisteredAccount call with this:
+  try {
+    const response = await fetch('/api/v1/authentication/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: form.email,
+        password: form.password,
+      }),
+    });
 
-  filteredAccounts.push({
-    email: account.email,
-    password: account.password,
-  });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || 'Registration failed');
+    }
 
-  localStorage.setItem("voteflow_registered_users", JSON.stringify(filteredAccounts));
+    const data = await response.json();
+    successMessage.value = t("register.messages.success");
+  } catch (error) {
+    errorMessage.value = error.message;
+  }
+
 };
 
 const isDemoAccountEmail = (email) => email.toLowerCase() === "admin@voteflow.com";

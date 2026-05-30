@@ -1,9 +1,12 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import jakarta.xml.bind.ValidationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -47,4 +50,13 @@ public interface UserService extends UserDetailsService {
      * @return the created user without password data
      */
     UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto);
+
+    /**
+     * Change the password of a user.
+     *
+     * @param changePasswordDto data with old and new password
+     * @return the updated user without password data
+     */
+    UserRegistrationResponseDto changePassword(UserChangePasswordDto changePasswordDto) throws ValidationListException;
+
 }
