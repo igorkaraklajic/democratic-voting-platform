@@ -5,6 +5,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserResendCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import jakarta.xml.bind.ValidationException;
@@ -67,4 +68,7 @@ public interface UserService extends UserDetailsService {
      * @return
      */
     UserRegistrationResponseDto confirmAccount(UserConfirmCodeDto userConfirmCodeDto) throws ValidationListException;
+
+    UserRegistrationResponseDto resendCode(UserResendCodeDto userResendCodeDto) throws ValidationListException;
 }
+

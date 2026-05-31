@@ -15,6 +15,7 @@ public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
     private final JavaMailSender mailSender;
+    private final String url = "http://localhost:5173";
 
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
@@ -48,7 +49,7 @@ public class EmailService {
         final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\nVoteFlow";
 
         return baseTextPre
-            + "http://localhost:5173/verify?fingerprint="
+            + url + "/verify?fingerprint="
             + voter.getVoterFingerprint()
             + baseTextPost;
     }
@@ -61,10 +62,11 @@ public class EmailService {
         message.setFrom("VoteFlow");
         message.setTo(to);
         message.setSubject("Confirmation mail");
-        message.setText("Hello!\nThanks for joining VoteFlow! To verify your account and start creating an election, " +
-            "please use the confirmation code below:\n\n" +
-            "Confirmation Code: " + code.getCode() +
-            "\n\n" + "Best regards,\nThe VoteFlow Team");
+        message.setText("Hello!\nThanks for joining VoteFlow! To verify your account and start creating an election, "
+            + "please use the confirmation code below:\n\n"
+            + "Confirmation Code: " + code.getCode()
+            + "\nYou may enter the code here: " + url + "/code"
+            + "\n\n" + "Best regards,\nThe VoteFlow Team");
         mailSender.send(message);
     }
 }

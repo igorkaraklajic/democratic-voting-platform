@@ -6,6 +6,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserResendCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.endpoint.ElectionEndpoint;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
@@ -108,7 +109,11 @@ public class CustomUserDetailService implements UserService {
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userLoginDto.getEmail()))
             .orElseThrow(() -> new BadCredentialsException("Username or password is incorrect"));
 
-        if (!isEnabled(applicationUser) || isLocked(applicationUser)) {
+        if (!isEnabled(applicationUser)) {
+            throw new BadCredentialsException("Account has not been confirmed yet");
+        }
+
+        if (isLocked(applicationUser)) {
             throw new BadCredentialsException("Username or password is incorrect");
         }
 
@@ -185,7 +190,7 @@ public class CustomUserDetailService implements UserService {
         if (optionalCodeEntity.isEmpty()) {
             ArrayList<String> list = new ArrayList<>();
             list.add("Code not found");
-            throw new ValidationListException("Validation of code failed", list);
+            throw new ValidationListException("Validation of code failed: Code not found", list);
         }
 
         VerificationCode codeEntity = optionalCodeEntity.get();
@@ -193,14 +198,47 @@ public class CustomUserDetailService implements UserService {
         if (codeEntity.getExpiryDate().isBefore(OffsetDateTime.now())) {
             ArrayList<String> list = new ArrayList<>();
             list.add("Code expired");
-            throw new ValidationListException("Validation of code failed", list);
+            throw new ValidationListException("Validation of code failed: Code expired", list);
         }
 
         ApplicationUser user = userRepository.getReferenceById(codeEntity.getUserId());
 
+        if (user.getEnabled()) {
+            ArrayList<String> list = new ArrayList<>();
+            list.add("User is already verified");
+            throw new ValidationListException("User is already verified", list);
+        }
+
         user.setEnabled(true);
 
         return new UserRegistrationResponseDto(user.getId(), user.getEmail());
+    }
+
+    public UserRegistrationResponseDto resendCode(UserResendCodeDto userResendCodeDto) throws ValidationListException {
+        Optional<ApplicationUser> user = userRepository.findByEmailIgnoreCase(userResendCodeDto.email());
+
+        if (user.isEmpty()) {
+            throw new NotFoundException("User with this email not found");
+        }
+
+        ApplicationUser applicationUser = user.get();
+        if (applicationUser.getEnabled()) {
+            ArrayList<String> list = new ArrayList<>();
+            list.add("Account is already activated");
+            throw new ValidationListException("Account is already activated", list);
+        }
+
+            VerificationCode code = new VerificationCode(generateVerificationCode(), applicationUser.getId(), OffsetDateTime.now().plusHours(1));
+            verificationCodeRepository.save(code);
+        try {
+            emailService.sendAccountConfirmationMail(applicationUser.getEmail(), code);
+        } catch (Exception e) {
+            ArrayList<String> list = new ArrayList<>();
+            list.add("Could not resend email");
+            throw new ValidationListException("Resending Code failed", list);
+        }
+        LOGGER.info("Account confirmation e-mail sent to {}", applicationUser.getEmail());
+        return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail());
     }
 
     private boolean isLocked(ApplicationUser applicationUser) {

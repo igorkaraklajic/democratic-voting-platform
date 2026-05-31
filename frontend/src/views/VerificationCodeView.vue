@@ -27,6 +27,39 @@
 
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
+      <div class="resend-section">
+        <button
+            v-if="!showResendForm"
+            type="button"
+            class="link-btn"
+            @click="showResendForm = true"
+        >
+          {{ t("verification.noEmail", "Didn't receive an email?") }}
+        </button>
+
+        <form v-else class="resend-form" @submit.prevent="handleResendEmail">
+          <div class="field">
+            <label for="resend-email">{{ t("verification.emailLabel", "Email Address") }}</label>
+            <InputText
+                id="resend-email"
+                v-model="resendEmail"
+                type="email"
+                :placeholder="t('verification.emailPlaceholder', 'Enter your email')"
+                required
+            />
+          </div>
+
+          <Button
+              class="btn-primary"
+              type="submit"
+              :label="isResending ? t('verification.resendLoading', 'Sending...') : t('verification.resendSubmit', 'Resend Code')"
+              :loading="isResending"
+          />
+
+          <p v-if="resendSuccessMessage" class="success-message">{{ resendSuccessMessage }}</p>
+        </form>
+      </div>
+
       <div class="footer-links">
         <RouterLink to="/">{{ t("verification.back", "Back") }}</RouterLink>
       </div>
@@ -46,9 +79,16 @@ const { t } = useI18n();
 const router = useRouter();
 const { apiFetch } = useApi();
 
+// States für Code-Verifizierung
 const isLoading = ref(false);
 const errorMessage = ref("");
 const verificationCode = ref("");
+
+// NEU: States für E-Mail-erneut-senden Formular
+const showResendForm = ref(false);
+const resendEmail = ref("");
+const isResending = ref(false);
+const resendSuccessMessage = ref("");
 
 const handleVerify = async () => {
   isLoading.value = true;
@@ -70,6 +110,29 @@ const handleVerify = async () => {
   }
 };
 
+// NEU: Funktion zum erneuten Senden der E-Mail
+const handleResendEmail = async () => {
+  isResending.value = true;
+  errorMessage.value = "";
+  resendSuccessMessage.value = "";
+
+  try {
+    const email = resendEmail.value.trim();
+
+    // Endpunkt hier ggf. an eure API anpassen
+    await apiFetch("/api/v1/authentication/resend-code", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+
+    resendSuccessMessage.value = t("verification.resendSuccess", "Code sent successfully!");
+    resendEmail.value = "";
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : "Failed to resend code";
+  } finally {
+    isResending.value = false;
+  }
+};
 </script>
 
 <style scoped>
@@ -113,6 +176,18 @@ h1 {
   gap: 18px;
   margin-bottom: 18px;
   margin-top: 24px;
+}
+
+/* NEU: Styling für das neue Resend-Formular (analog zur Hauptform) */
+.resend-section {
+  margin-top: 12px;
+  margin-bottom: 18px;
+}
+
+.resend-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 12px;
 }
 
 .field {
@@ -163,10 +238,33 @@ h1 {
   cursor: not-allowed;
 }
 
+/* NEU: Button, der wie der Footer-Link aussieht */
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #1c8bb0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
 .error-message {
   font-size: 0.9rem;
   color: #d32f2f;
   margin-bottom: 18px;
+}
+
+/* NEU: Bestätigung für den User */
+.success-message {
+  font-size: 0.9rem;
+  color: #2e7d32;
+  margin-top: 4px;
 }
 
 .footer-links {
