@@ -228,8 +228,8 @@ public class CustomUserDetailService implements UserService {
             throw new ValidationListException("Account is already activated", list);
         }
 
-            VerificationCode code = new VerificationCode(generateVerificationCode(), applicationUser.getId(), OffsetDateTime.now().plusHours(1));
-            verificationCodeRepository.save(code);
+        VerificationCode code = new VerificationCode(generateVerificationCode(), applicationUser.getId(), OffsetDateTime.now().plusHours(1));
+        verificationCodeRepository.save(code);
         try {
             emailService.sendAccountConfirmationMail(applicationUser.getEmail(), code);
         } catch (Exception e) {

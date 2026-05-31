@@ -64,8 +64,8 @@ public interface UserService extends UserDetailsService {
     /**
      * Confirm a new account.
      *
-     * @param userConfirmCodeDto
-     * @return
+     * @param userConfirmCodeDto dto containing email to resend the code
+     * @return a registration dto to signal it worked
      */
     UserRegistrationResponseDto confirmAccount(UserConfirmCodeDto userConfirmCodeDto) throws ValidationListException;
 
