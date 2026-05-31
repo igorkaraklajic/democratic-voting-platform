@@ -69,12 +69,6 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/review/:id",
-    name: "review",
-    component: ReviewView,
-    meta: { requiresAuth: true },
-  },
-  {
     path: "/verify",
     name: "voter",
     component: VoterView,
@@ -84,7 +78,7 @@ const routes = [
     path: "/thank-you",
     name: "thank-you",
     component: ThankYouView,
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: false },
   },
   {
     path: "/key-display",

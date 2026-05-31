@@ -101,7 +101,7 @@ const submitVote = async () => {
   try {
     loading.value = true;
     const payload = {
-      votingToken: sessionToken.value,
+      voterToken: sessionToken.value,
       electionId: election.value.id,
       questions: election.value.questions.map(q => ({
         questionId: q.id,
@@ -136,8 +136,18 @@ const castEmptyVote = async () => {
   try {
     loading.value = true;
     const payload = {
-      votingToken: sessionToken.value,
-      plaintextBallot: []
+      voterToken: sessionToken.value,
+      electionId: election.value.id,
+      questions: election.value.questions.map((q, qIndex) => ({
+        questionId: q.id,
+        options: q.options.map((o) => ({
+          optionId: o.id,
+          picked:
+              q.type === "SINGLE_CHOICE"
+                  ? answers.value[qIndex] === o.id ? 1 : 0
+                  : answers.value[qIndex]?.includes(o.id) ? 1 : 0,
+        })),
+      })),
     };
 
     await apiFetch("/api/voter/vote", {
@@ -167,7 +177,7 @@ onMounted( async () => {
       body: JSON.stringify({ fingerprint: fingerprint })
     });
 
-    sessionToken.value = response.votingToken;
+    sessionToken.value = response.voterToken;
 
     election.value = {
       id: response.id,
@@ -187,7 +197,7 @@ onMounted( async () => {
   } catch (error) {
     console.error("Validation error:", error);
     errorMessage.value = error.message || "Validation failed.";
-    
+
   } finally {
     loading.value = false;
   }
