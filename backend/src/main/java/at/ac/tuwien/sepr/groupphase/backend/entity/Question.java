@@ -38,7 +38,7 @@ public class Question {
     @JsonBackReference
     private Election election;
 
-    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<Option> options;
 

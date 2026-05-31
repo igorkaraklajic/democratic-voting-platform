@@ -15,13 +15,18 @@ import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepo
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
 import electionguard.ballot.EncryptedBallot;
+import electionguard.ballot.PlaintextBallot;
 import jakarta.validation.ValidationException;
 import kotlin.Pair;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Service
 public class VoterServiceImpl implements VoterService {
@@ -73,7 +78,6 @@ public class VoterServiceImpl implements VoterService {
     @Override
     @Transactional
     public String castBallot(VoterBallotDto toVote) throws ValidationException {
-        /*
         if (toVote.voterToken() == null || toVote.voterToken().isBlank()) {
             throw new ValidationException("Invalid session: No voting token provided.");
         }
@@ -90,53 +94,54 @@ public class VoterServiceImpl implements VoterService {
             throw new ValidationException("Vote has already been cast.");
         }
 
-        java.util.List<electionguard.ballot.PlaintextBallot.Contest> egContests = new java.util.ArrayList<>();
-
-        int contestOrder = 1;
-        for (QuestionBallotDto questionDto : toVote.questions()) {
-            List<electionguard.ballot.PlaintextBallot.Selection> egSelections = new java.util.ArrayList<>();
-
-            int selectionOrder = 1;
-            for (OptionBallotDto optionDto : questionDto.options()) {
-                //1 yes, 2 not selected
-                int voteValue = 1;
-
-                egSelections.add(new electionguard.ballot.PlaintextBallot.Selection(
-                    optionDto.text(),
-                    selectionOrder++,
-                    voteValue
-                ));
-            }
-
-            egContests.add(new electionguard.ballot.PlaintextBallot.Contest(
-                questionDto.text(),
-                contestOrder++,
-                egSelections,
-                java.util.Collections.emptyList()
-            ));
-        }
-
         voter.setStatus(VoterStatus.VOTED);
         voter.setVotingToken(null);
         voter.setTokenExpiry(null);
         voterRepository.save(voter);
 
-        String ballotId = java.util.UUID.randomUUID().toString();
-        String ballotStyleId = "default-style";
-
-        electionguard.ballot.PlaintextBallot officialEgBallot = new electionguard.ballot.PlaintextBallot(
-            ballotId, ballotStyleId, egContests, (Long) null, (String) null
-        );
-
         Election election = voter.getElection();
-        Pair<EncryptedBallot, String> pair = electionGuardService.encrypt(election.getContainer(), officialEgBallot);
 
+        String ballotId = java.util.UUID.randomUUID().toString();
+        String ballotStyleId = election.getContainer().component1().getBallotStyles().getFirst().getBallotStyleId();
+
+        PlaintextBallot officialEgBallot = getPlaintextBallot(toVote, ballotId, ballotStyleId);
+        Pair<EncryptedBallot, String> pair = electionGuardService.encrypt(election.getContainer(), officialEgBallot);
         String copyTrackingBallotForCheckstyle = pair.getSecond();
+
         EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election);
         encryptedBallotEntityRepository.save(encryptedBallotEntity);
-        return copyTrackingBallotForCheckstyle;
 
-         */
-        return "test";
+        return copyTrackingBallotForCheckstyle;
+    }
+
+    private PlaintextBallot getPlaintextBallot(VoterBallotDto toVote, String ballotId, String ballotStyleId) {
+        return new PlaintextBallot(
+            ballotId,
+            ballotStyleId,
+            //same idea as the one in createManifest()
+            //the id's must match the one's in the manifest
+            IntStream.range(0, toVote.questions().size())
+                     .mapToObj(questionIndex -> {
+                         QuestionBallotDto questionBallotDto = toVote.questions().get(questionIndex);
+                         List<PlaintextBallot.Selection> egSelections =
+                             IntStream.range(0, questionBallotDto.options().size())
+                                      .mapToObj(optionIndex -> new PlaintextBallot.Selection(
+                                          "q" + (questionIndex + 1) + "-selection-" + (optionIndex + 1),
+                                          optionIndex + 1,
+                                          questionBallotDto.options().get(optionIndex).picked()
+                                      ))
+                                      .collect(Collectors.toList());
+                         return new PlaintextBallot.Contest(
+                             "question-" + (questionIndex + 1),
+                             questionIndex + 1,
+                             egSelections,
+                             Collections.emptyList()
+                         );
+                     })
+                     .collect(Collectors.toList()),
+            null,
+            null
+        );
     }
 }
+

@@ -53,7 +53,7 @@ public class ElectionServiceImpl implements ElectionService {
                                ElectionValidator electionValidator,
                                ElectionGuardService electionGuardService,
                                VoterRepository voterRepository
-                               ) {
+    ) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
@@ -65,8 +65,8 @@ public class ElectionServiceImpl implements ElectionService {
     @Transactional
     public ElectionContextDto getElectionById(long id) throws NotFoundException {
         return electionRepository.findById(id)
-                .map(electionMapper::toContextDto)
-                .orElseThrow(() -> new NotFoundException("Election not found"));
+            .map(electionMapper::toContextDto)
+            .orElseThrow(() -> new NotFoundException("Election not found"));
     }
 
     @Override
@@ -120,7 +120,6 @@ public class ElectionServiceImpl implements ElectionService {
                 secureRandom.nextBytes(bytes);
                 String fingerprint = HexFormat.of().formatHex(bytes);
                 voter.setVoterFingerprint(fingerprint);
-                voterRepository.save(voter);
             }
         }
     }
@@ -131,7 +130,6 @@ public class ElectionServiceImpl implements ElectionService {
         if (election.getQuestions() != null) {
             for (Question question : election.getQuestions()) {
                 question.setElection(election);
-
                 if (question.getOptions() != null) {
                     for (Option option : question.getOptions()) {
                         option.setQuestion(question);
@@ -151,9 +149,10 @@ public class ElectionServiceImpl implements ElectionService {
 
         setQuestionsAndOptions(election);
         createVotersByElection(election);
-
         election.setStatus(ElectionStatus.SCHEDULED);
-        return getElectionResponseDtoFromElection(toCreate, election);
+
+        Election savedElection = electionRepository.save(election);
+        return getElectionResponseDtoFromElection(toCreate, savedElection);
     }
 
     private ElectionResponseDto getElectionResponseDtoFromElection(ElectionCreateDto toCreate, Election election) {
@@ -163,9 +162,7 @@ public class ElectionServiceImpl implements ElectionService {
         KeyCeremonyTrustee secretKey = result.getSecond();
         election.setContainer(electionContainer);
 
-        Election created = electionRepository.save(election);
-
-        return electionMapper.toResponseDto(created, electionGuardService.createKeyCeremonyTrustee(secretKey));
+        return electionMapper.toResponseDto(election, electionGuardService.createKeyCeremonyTrustee(secretKey));
     }
 
     @Override
@@ -178,8 +175,6 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
          */
-
-
         if (!election.getCreatorId().equals(electionDecryptDto.creatorId())) {
             throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
         }
@@ -197,17 +192,21 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
         DecryptedTallyOrBallot result = electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized());
-        /*
         return new ElectionResultsDto(
             result.getId(),
+            election.getTitle(),
+            election.getDescription(),
+            election.getStartAt(),
+            election.getEndAt(),
             result.getContests().stream().map(c -> new QuestionResultDto(
                 c.getContestId(),
                 c.getContestId(),
+                null,
+                0,
+                0,
                 c.getSelections().stream().map(s -> new OptionResultDto(s.getSelectionId(), s.getSelectionId(), s.getTally())).toList()
             )).toList()
         );
-         */
-        return null;
     }
 
     @Override
