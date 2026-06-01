@@ -86,6 +86,10 @@ const confirmResults = async () => {
   fetchingResultsId.value = election.id;
 
   try {
+    if (inputFromUser.value.length > 5000) {
+      alert("Key is too long");
+      return;
+    }
     const secretKeyObject = JSON.parse(inputFromUser.value);
     await getElectionResults(election, secretKeyObject);
     showModalForElection.value = null;
