@@ -106,8 +106,22 @@
       <button @click="deleteElection" class="btn-danger" v-if="election.status != 'ACTIVE'">
         {{ t("Delete") }}
       </button>
+
+      <!--delete later: for pdf export -->
+      <Button 
+        label="Download Draft PDF" 
+        icon="pi pi-file-pdf" 
+        severity="info" 
+        @click="handlePDFExport" 
+      />
       
     </div>
+
+    <!--delete later: for pdf export -->
+    <ElectionPDFExporter 
+      ref="pdfExporterRef" 
+      :election="election" 
+    />
   </div>
 
   <div v-else class="app-page-layout">
@@ -121,6 +135,8 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useApi } from "@/composables/useApi";
 
+import ElectionPDFExporter from "@/components/pdfExporter.vue"; // todo delete later: for pdf export
+
 const { t } = useI18n();
 const { apiFetch } = useApi();
 const router = useRouter();
@@ -128,6 +144,17 @@ const router = useRouter();
 const route = useRoute()
 const election = ref(null)
 const previewData = ref({})
+
+
+// todo delete later: for pdf export
+const pdfExporterRef = ref(null);
+const handlePDFExport = () => {
+  if (pdfExporterRef.value) {
+    pdfExporterRef.value.triggerDownload();
+  }
+};
+
+
 
 const formatDateTime = (value) => {
     if (!value) return '';

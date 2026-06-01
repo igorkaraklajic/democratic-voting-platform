@@ -178,7 +178,7 @@ h1 {
 
 .error-message {
   font-size: 0.9rem;
-  color: #d32f2rad;
+  color: #d32f2f;
   margin-top: 18px;
 }
 

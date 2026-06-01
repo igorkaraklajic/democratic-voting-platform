@@ -79,12 +79,12 @@ const { t } = useI18n();
 const router = useRouter();
 const { apiFetch } = useApi();
 
-// States für Code-Verifizierung
+// states for code verification form
 const isLoading = ref(false);
 const errorMessage = ref("");
 const verificationCode = ref("");
 
-// NEU: States für E-Mail-erneut-senden Formular
+//States for email resend form
 const showResendForm = ref(false);
 const resendEmail = ref("");
 const isResending = ref(false);
@@ -110,7 +110,7 @@ const handleVerify = async () => {
   }
 };
 
-// NEU: Funktion zum erneuten Senden der E-Mail
+//function to handle resending the verification code via email
 const handleResendEmail = async () => {
   isResending.value = true;
   errorMessage.value = "";
@@ -178,7 +178,7 @@ h1 {
   margin-top: 24px;
 }
 
-/* NEU: Styling für das neue Resend-Formular (analog zur Hauptform) */
+
 .resend-section {
   margin-top: 12px;
   margin-bottom: 18px;
@@ -238,7 +238,7 @@ h1 {
   cursor: not-allowed;
 }
 
-/* NEU: Button, der wie der Footer-Link aussieht */
+
 .link-btn {
   background: none;
   border: none;
@@ -260,7 +260,7 @@ h1 {
   margin-bottom: 18px;
 }
 
-/* NEU: Bestätigung für den User */
+
 .success-message {
   font-size: 0.9rem;
   color: #2e7d32;
