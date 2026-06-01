@@ -1,14 +1,15 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserResendCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.UserService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
-import jakarta.xml.bind.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -50,5 +51,20 @@ public class LoginEndpoint {
     public UserRegistrationResponseDto changePassword(@Valid @RequestBody UserChangePasswordDto userChangePasswordDto) throws ValidationListException {
         log.trace("changePassword for user with mail {}",  userChangePasswordDto.email());
         return userService.changePassword(userChangePasswordDto);
+    }
+
+    @PermitAll
+    @PostMapping("/verify")
+    public UserRegistrationResponseDto confirmAccount(@Valid @RequestBody UserConfirmCodeDto codeDto) throws ValidationListException {
+        log.trace("confirmAccount({})", codeDto);
+        return userService.confirmAccount(codeDto);
+    }
+
+    @PermitAll
+    @PostMapping("/resend-code")
+    public UserRegistrationResponseDto resendCode(@Valid @RequestBody UserResendCodeDto userResendMailDto) throws ValidationListException {
+        log.trace("resendCode({})", userResendMailDto);
+        return userService.resendCode(userResendMailDto);
+
     }
 }

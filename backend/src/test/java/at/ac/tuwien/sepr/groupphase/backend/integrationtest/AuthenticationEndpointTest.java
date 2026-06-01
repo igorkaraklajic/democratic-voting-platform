@@ -82,6 +82,10 @@ public class AuthenticationEndpointTest {
     public void givenRegisteredUser_whenLogin_thenBearerTokenReturned() throws Exception {
         register(EMAIL, PASSWORD);
 
+        ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
+        user.setEnabled(true);
+        userRepository.save(user);
+
         MockHttpServletResponse response = login(EMAIL, PASSWORD);
 
         assertAll(
@@ -93,6 +97,10 @@ public class AuthenticationEndpointTest {
     @Test
     public void givenDuplicateEmail_whenRegister_thenConflict() throws Exception {
         register(EMAIL, PASSWORD);
+
+        ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
+        user.setEnabled(true);
+        userRepository.save(user);
 
         MockHttpServletResponse response = register(EMAIL.toUpperCase(), PASSWORD);
 
@@ -148,6 +156,10 @@ public class AuthenticationEndpointTest {
     public void givenWrongPassword_whenLogin_thenUnauthorizedWithGenericMessage() throws Exception {
         register(EMAIL, PASSWORD);
 
+        ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
+        user.setEnabled(true);
+        userRepository.save(user);
+
         MockHttpServletResponse response = login(EMAIL, "WrongPassword9!");
 
         assertAll(
@@ -159,6 +171,10 @@ public class AuthenticationEndpointTest {
     @Test
     public void givenTooManyWrongPasswords_whenLogin_thenAccountIsLocked() throws Exception {
         register(EMAIL, PASSWORD);
+
+        ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
+        user.setEnabled(true);
+        userRepository.save(user);
 
         login(EMAIL, "WrongPassword9!");
         login(EMAIL, "WrongPassword9!");
@@ -177,6 +193,11 @@ public class AuthenticationEndpointTest {
     @Test
     public void givenFailedAttempt_whenLoginSucceeds_thenFailedAttemptsAreReset() throws Exception {
         register(EMAIL, PASSWORD);
+
+        ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
+        user.setEnabled(true);
+        userRepository.save(user);
+
         login(EMAIL, "WrongPassword9!");
 
         MockHttpServletResponse response = login(EMAIL, PASSWORD);

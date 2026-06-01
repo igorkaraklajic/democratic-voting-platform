@@ -1,9 +1,11 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserResendCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import jakarta.xml.bind.ValidationException;
@@ -59,4 +61,14 @@ public interface UserService extends UserDetailsService {
      */
     UserRegistrationResponseDto changePassword(UserChangePasswordDto changePasswordDto) throws ValidationListException;
 
+    /**
+     * Confirm a new account.
+     *
+     * @param userConfirmCodeDto dto containing email to resend the code
+     * @return a registration dto to signal it worked
+     */
+    UserRegistrationResponseDto confirmAccount(UserConfirmCodeDto userConfirmCodeDto) throws ValidationListException;
+
+    UserRegistrationResponseDto resendCode(UserResendCodeDto userResendCodeDto) throws ValidationListException;
 }
+

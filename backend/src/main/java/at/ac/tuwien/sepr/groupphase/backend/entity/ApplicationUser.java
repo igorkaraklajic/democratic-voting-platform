@@ -34,7 +34,7 @@ public class ApplicationUser {
     private Integer failedLoginAttempts = 0;
 
     @Column(nullable = false)
-    private Boolean enabled = true;
+    private Boolean enabled;
 
     private LocalDateTime lockedUntil;
 
@@ -101,9 +101,6 @@ public class ApplicationUser {
     private void ensureDefaults() {
         if (failedLoginAttempts == null) {
             failedLoginAttempts = 0;
-        }
-        if (enabled == null) {
-            enabled = true;
         }
     }
 }

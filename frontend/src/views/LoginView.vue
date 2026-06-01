@@ -16,8 +16,15 @@
         </div>
 
         <div class="form-meta">
-          <button type="button" class="text-button">{{ t("login.forgotPassword") }}</button>
+          <RouterLink to="/code" class="meta-link">
+            {{ t("login.verifyCodeLink", "Verification Code") }}
+          </RouterLink>
+          <div class="form-meta">
+            <button type="button" class="text-button">{{ t("login.forgotPassword") }}</button>
+          </div>
         </div>
+
+
 
         <Button class="btn-primary" type="submit" :label="isLoading ? t('login.submitLoading') : t('login.submit')" :loading="isLoading" />
       </form>
@@ -161,8 +168,8 @@ h1 {
 }
 
 .form-meta {
+  justify-content: space-between;
   display: flex;
-  justify-content: flex-end;
 }
 
 .text-button {
