@@ -1,0 +1,818 @@
+<template>
+  <!-- Main printing wrapper container -->
+  <div style="display: none;">
+    <div ref="pdfElement" v-if="election" class="pdf-print-window">
+      
+      <!-- ================= PAGE 1: COVER / FRONT PAGE ================= -->
+      <div class="pdf-page page-flex-layout">
+        <!-- Top decorative brand accent line -->
+        <div class="brand-top-bar"></div>
+
+        <div class="cover-body-center">
+          <span class="brand-mini-label">VoteFlow</span>
+          <h1 class="main-doc-title">Election Documentation</h1>
+          <h2 class="election-display-title">{{ election.title }}</h2>
+          <div class="brand-title-divider"></div>
+        </div>
+
+        <!-- Cover page baseline metadata row -->
+        <div class="cover-metadata-footer">
+          <div class="metadata-left-group">
+            <p class="meta-label">Status</p>
+            <p class="meta-value-highlight">Ended Successfully</p>
+          </div>
+          <div class="metadata-right-group">
+            <p class="meta-label">PDF Generated on</p>
+            <p class="meta-value">{{ new Date().toLocaleDateString() }}</p>
+            <p class="meta-value">Start: {{ formatDateTime(election.startAt) }}</p>
+            <p class="meta-value">End: {{ formatDateTime(election.endAt) }}</p>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ================= PAGE 2: INFO PAGE ================= -->
+      <div class="pdf-page page-flex-layout">
+        <!-- Running Header Style matching image_e1dae8.png -->
+        <div class="pdf-running-header">
+          <div class="header-inner-flex">
+            <span class="running-header-left">{{ election.title }}</span>
+            <div class="running-header-right-brand">
+              <span class="brand-logo-text">VoteFlow</span>
+              <span class="brand-sub-institution">student project of TU WIEN</span>
+            </div>
+          </div>
+          <div class="header-rule"></div>
+        </div>
+
+        <!-- Page Core Body Content -->
+        <div class="page-content-body">
+          <div class="status-callout-box">
+            <p class="callout-heading">Your online election</p>
+            <p class="callout-subheading">"{{ election.title }}"</p>
+            <p class="callout-heading">has ended successfully</p>
+          </div>
+
+          <h3 class="section-title">Introduction</h3>
+          <p class="paragraph-text">
+            This document serves as a comprehensive record of the election process, providing an overview of the election details, questions, and options presented to voters. It is intended for auditing purposes and to ensure transparency in the election process.
+          </p>
+
+          <h3 class="section-title">You have questions about the election process or the results?</h3>
+          <p class="paragraph-text">
+            Our knowledgeable VoteFlow team is happy to answer any questions you may have about this document and the results of your election project.
+          </p>
+          
+          <h3 class="section-title">Contact our support</h3>
+          <p class="paragraph-text font-medium">Email: info@voteFlow.at</p>
+        </div>
+
+        <!-- Running Address Footer Style matching image_e1dac4.png -->
+        <div class="pdf-running-footer">
+          <div class="footer-rule"></div>
+          <div class="footer-columns-grid">
+            <div class="footer-col">
+              <p class="footer-bold-org">VoteFlow — TU WIEN Project</p>
+              <p>Karlsplatz 13</p>
+              <p>1040 Wien, Austria</p>
+            </div>
+            <div class="footer-col text-right-align">
+              <p class="footer-bold-org">www.voteflow.at</p>
+              <p>Mail: info@voteflow.at</p>
+              <p class="page-number-counter">Page 2</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ================= PAGE 3: RESULTS / MANIFEST PAGE ================= -->
+      <div class="pdf-page page-flex-layout">
+        <!-- Running Header Style matching image_e1dae8.png -->
+        <div class="pdf-running-header">
+          <div class="header-inner-flex">
+            <span class="running-header-left">{{ election.title }}</span>
+            <div class="running-header-right-brand">
+              <span class="brand-logo-text">VoteFlow</span>
+              <span class="brand-sub-institution">student project of TU WIEN</span>
+            </div>
+          </div>
+          <div class="header-rule"></div>
+        </div>
+
+        <!-- Page Core Body Content -->
+        <div class="page-content-body">
+          <div class="manifest-meta-grid">
+            <div class="meta-box shadow-box">
+              <span class="box-label">Start Time:</span>
+              <span class="box-val">{{ formatDateTime(election.startAt) }}</span>
+            </div>
+            <div class="meta-box shadow-box">
+              <span class="box-label">End Time:</span>
+              <span class="box-val">{{ formatDateTime(election.endAt) }}</span>
+            </div>
+          </div>
+
+          <div class="election-summary-card shadow-box">
+            <h3 class="card-election-title">{{ election.title }}</h3>
+            <p class="card-election-desc">{{ election.description }}</p>
+          </div>
+
+          <!-- Iterative Question Set Vector Boxes -->
+          <div class="questions-wrapper-stack">
+            <div 
+              v-for="(question, qIndex) in election.questions" 
+              :key="qIndex" 
+              class="question-audit-card shadow-box"
+            >
+              <p class="question-title-text">
+                {{ qIndex + 1 }}. {{ question.text }}
+                <span class="question-type-tag">({{ question.type }})</span>
+              </p>
+
+              <div class="options-indent-list">
+                <div 
+                  v-for="(option, oIndex) in question.options" 
+                  :key="oIndex" 
+                  class="option-item-row"
+                >
+                  <span class="option-checkbox-symbol">
+                    {{ question.type === 'MULTIPLE_CHOICE' ? '☐' : '○' }}
+                  </span>
+                  <span class="option-label-text">{{ option.text }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Side-by-Side Counting Grids Style matching image_e2c09f.png -->
+          <div class="table-section-title-wrap">
+            <h1 class="table-main-title">Ballot paper for the election</h1>
+            <h2 class="table-sub-title">Counting</h2>
+          </div>
+
+          <div class="dual-tables-grid-layout">
+            <!-- LEFT GRID: BASE VALUES -->
+            <div>
+              <h3 class="grid-table-header-label">Base Values</h3>
+              <table class="data-vector-table">
+                <tbody>
+                  <tr>
+                    <td class="text-left-align">Allowed to vote</td>
+                    <td class="text-right-align table-val-bold w-24">233</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Cast ballots</td>
+                    <td class="text-right-align table-val-bold">189</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Percentage of participation</td>
+                    <td class="text-right-align table-val-bold">62,59 %</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Valid ballots</td>
+                    <td class="text-right-align table-val-bold">176</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align sub-row-indent">• Empty ballots</td>
+                    <td class="text-right-align table-val-bold">2</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Valid votes</td>
+                    <td class="text-right-align table-val-bold">189</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Invalid ballots</td>
+                    <td class="text-right-align table-val-bold">3</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- RIGHT GRID: you can add second table here -->
+
+          </div>
+        </div>
+
+        <!-- Running Address Footer Style matching image_e1dac4.png -->
+        <div class="pdf-running-footer">
+          <div class="footer-rule"></div>
+          <div class="footer-columns-grid">
+            <div class="footer-col">
+              <p class="footer-bold-org">VoteFlow — TU WIEN Project</p>
+              <p>Karlsplatz 13</p>
+              <p>1040 Wien, Austria</p>
+            </div>
+            <div class="footer-col text-right-align">
+              <p class="footer-bold-org">www.voteflow.at</p>
+              <p>Mail: info@voteflow.at</p>
+              <p class="page-number-counter">Page 3</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ================= PAGE 4: THANK YOU PAGE ================= -->
+      <div class="pdf-page page-flex-layout">
+        <!-- Running Header Style matching image_e1dae8.png -->
+        <div class="pdf-running-header">
+          <div class="header-inner-flex">
+            <span class="running-header-left">{{ election.title }}</span>
+            <div class="running-header-right-brand">
+              <span class="brand-logo-text">VoteFlow</span>
+              <span class="brand-sub-institution">student project of TU WIEN</span>
+            </div>
+          </div>
+          <div class="header-rule"></div>
+        </div>
+
+        <!-- Center dynamic thank you card layout block -->
+        <div class="page-content-body content-center-vertical">
+          <div class="thank-you-checkmark-circle">✓</div>
+          <h2 class="thank-you-title">Thank You!</h2>
+          <p class="thank-you-paragraph">
+            Thank you for utilizing our digital voting framework. This audit document safely concludes the configuration stage of this registry block.
+          </p>
+        </div>
+
+        <!-- Running Address Footer Style matching image_e1dac4.png -->
+        <div class="pdf-running-footer">
+          <div class="footer-rule"></div>
+          <div class="footer-columns-grid">
+            <div class="footer-col">
+              <p class="footer-bold-org">VoteFlow — TU WIEN Project</p>
+              <p>Karlsplatz 13</p>
+              <p>1040 Wien, Austria</p>
+            </div>
+            <div class="footer-col text-right-align">
+              <p class="footer-bold-org">www.voteflow.at</p>
+              <p>Mail: info@voteflow.at</p>
+              <p class="page-number-counter">Page 4</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref } from "vue";
+import html2pdf from "html2pdf.js";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
+const props = defineProps({
+  election: { type: Object, required: true },
+});
+
+//A clean DOM reference target for the engine to grab onto
+const pdfElement = ref(null);
+
+const formatDateTime = (value) => {
+  if (!value) return "";
+  return new Date(value).toLocaleString();
+};
+
+//Directly invoking the core engine chain layout
+const triggerDownload = () => {
+  if (!pdfElement.value) return;
+
+  const options = {
+    margin: 0,
+    filename: `election-results-${props.election?.title?.toLowerCase().replace(/ /g, "-") || "export"}.pdf`,
+    image: { type: "jpeg", quality: 1.0 },
+    html2canvas: { 
+      scale: 4,                   
+      useCORS: true,
+      logging: false,
+      letterRendering: true,    
+      scrollX: 0,            
+      scrollY: 0,              
+      windowWidth: pdfElement.value.scrollWidth, 
+    },
+    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+    pagebreak: { mode: ["css", "legacy"], avoid: ".pdf-question-card" },
+  };
+
+  html2pdf().set(options).from(pdfElement.value).save();
+};
+
+defineExpose({
+  triggerDownload,
+});
+</script>
+
+<style scoped>
+/* A4 Dimensions mapping directly to HTML structures */
+
+@page {
+  size: A4;
+  margin: 0mm !important; /* Overrides browser-added printing offsets */
+}
+
+.pdf-print-window {
+  width: 210mm;
+  max-width: 210mm;
+  margin: 0 !important;    
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  color: #1f2937;
+  background-color: #ffffff;
+  position: relative;            
+}
+
+
+
+
+.pdf-page {
+  width: 210mm !important;
+  height: 297mm !important;
+  padding: 16mm 14mm !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  overflow: hidden !important;
+  page-break-after: always !important;
+  break-after: always !important;
+}
+
+/* Ensure wildcard matching recalculates every nested block element perfectly */
+.pdf-print-window *, 
+.pdf-page * {
+  box-sizing: border-box !important;
+}
+
+/* Flexbox structural fix preventing vertical downward bleed */
+.page-flex-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100% !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.page-content-body {
+  flex-grow: 1;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-top: 6mm !important;  
+  padding-bottom: 6mm !important;
+}
+
+
+
+
+.content-center-vertical {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* coverpage */
+.brand-top-bar {
+  height: 4mm;
+  width: 100%;
+  background-color: #0f5e79; /* Primary Colors request */
+  border-radius: 2px;
+}
+
+.cover-body-center {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  flex-grow: 1;
+}
+
+.brand-mini-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #6b7280;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.main-doc-title {
+  font-size: 20px;
+  font-weight: 400;
+  color: #4b5563;
+  margin: 0;
+}
+
+.election-display-title {
+  font-size: 36px;
+  font-weight: 800;
+  color: #0f5e79; /* Brand Detail Color Request */
+  margin: 8px 0 24px 0;
+}
+
+.brand-title-divider {
+  width: 16mm;
+  height: 1mm;
+  background-color: #0f5e79;
+}
+
+
+
+
+.cover-metadata-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: 100%;
+  padding-top: 6mm;
+  font-size: 12px;
+  border-top: 1px solid #e5e7eb;
+  box-sizing: border-box !important;
+}
+
+.meta-label {
+  color: #9ca3af;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  margin: 0 0 4px 0;
+}
+
+.meta-value-highlight {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f5e79;
+  margin: 0;
+}
+
+.meta-value {
+  color: #374151;
+  font-weight: 500;
+  margin: 2px 0;
+}
+
+.metadata-right-group {
+  text-align: right;
+}
+
+/* header architecture */
+
+
+
+
+.pdf-running-header {
+  display: flex;
+  flex-direction: column;
+  margin-left: -14mm !important;
+  margin-right: -14mm !important;
+  padding-left: 14mm !important;
+  padding-right: 14mm !important;
+  width: calc(100% + 28mm) !important;
+  box-sizing: border-box !important;
+}
+
+.header-inner-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 2mm;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.running-header-left {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.running-header-right-brand {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.brand-logo-text {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f5e79; /* Injected Primary Accent */
+  line-height: 1;
+}
+
+.brand-sub-institution {
+  font-size: 9px;
+  color: #4b5563;
+  margin-top: 4px;
+}
+
+.header-rule {
+  width: 100%;
+  height: 0.3mm;
+  background-color: #0f5e79; /* Line Accent matching image_e1dae8.png */
+}
+
+
+
+
+
+/* address footer */
+.pdf-running-footer {
+  display: flex;
+  flex-direction: column;
+  margin-left: -14mm !important;
+  margin-right: -14mm !important;
+  padding-left: 14mm !important;
+  padding-right: 14mm !important;
+  width: calc(100% + 28mm) !important;
+  box-sizing: border-box !important;
+}
+
+.footer-rule {
+  width: 100%;
+  height: 0.3mm;
+  background-color: #a0aec0;
+}
+
+.footer-columns-grid {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 3mm;
+  font-size: 11px;
+  color: #4b5563;
+  line-height: 1.5;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+
+
+.footer-bold-org {
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.page-number-counter {
+  margin-top: 4px;
+  font-weight: 600;
+  color: #0f5e79;
+}
+
+/* page structural blocks */
+.status-callout-box {
+  background-color: #e2e9ee; /* Boxes Request Background */
+  border-left: 4px solid #0f5e79; /* Side Accent Anchor */
+  padding: 16px;
+  margin-bottom: 24px;
+  border-radius: 0 4px 4px 0;
+}
+
+.callout-heading {
+  font-size: 16px;
+  font-weight: 400;
+  color: #374151;
+  margin: 0;
+}
+
+.callout-subheading {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f5e79;
+  margin: 4px 0;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f5e79;
+  margin: 20px 0 6px 0;
+}
+
+.paragraph-text {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #4b5563;
+  margin: 0 0 12px 0;
+}
+
+/* Metadata Block Grids on Content Pages */
+.manifest-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.shadow-box {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.box-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #9ca3af;
+  font-weight: 600;
+}
+
+.box-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.election-summary-card {
+  margin-bottom: 20px;
+}
+
+.card-election-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f5e79;
+  margin: 0 0 6px 0;
+}
+
+.card-election-desc {
+  font-size: 12px;
+  color: #4b5563;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Iterative Question Auditing Form Configurations */
+.questions-wrapper-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.question-audit-card {
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+
+.question-title-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 8px 0;
+}
+
+.question-type-tag {
+  font-size: 10px;
+  font-weight: 400;
+  color: #6b7280;
+  margin-left: 6px;
+}
+
+.options-indent-list {
+  padding-left: 12px;
+  border-left: 2px solid #e2e9ee;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.option-item-row {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.option-checkbox-symbol {
+  margin-right: 8px;
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+/* summary and details tables */
+.table-section-title-wrap {
+  margin: 24px 0 12px 0;
+  border-top: 1px dashed #e5e7eb;
+  padding-top: 16px;
+}
+
+.table-main-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.table-sub-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4b5563;
+  margin: 2px 0 0 0;
+}
+
+
+.dual-tables-grid-layout {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.grid-table-header-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: #0f5e79;
+  margin: 0 0 8px 0;
+}
+
+.data-vector-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: #374151;
+  background-color: #ffffff;
+}
+
+.data-vector-table td {
+  padding: 7px 10px !important;
+  vertical-align: middle;
+  border: 1px solid #e5e7eb !important;
+}
+
+/* Strip inner double lines look by pulling adjacent row borders up */
+.data-vector-table tr:not(:first-child) td {
+  border-top: 0 !important;
+}
+
+.sub-row-indent {
+  padding-left: 20px !important;
+}
+
+.table-val-bold {
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.text-left-align {
+  text-align: left !important;
+}
+
+.text-right-align {
+  text-align: right !important;
+}
+
+.w-24 {
+  width: 80px !important;
+}
+
+.text-lg-icon {
+  font-size: 14px !important;
+}
+
+/* Thank you card */
+.thank-you-checkmark-circle {
+  width: 16mm;
+  height: 16mm;
+  background-color: #e2e9ee;
+  color: #0f5e79;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.thank-you-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 8px 0;
+}
+
+.thank-you-paragraph {
+  font-size: 13px;
+  color: #6b7280;
+  max-width: 380px;
+  line-height: 1.6;
+  margin: 0;
+}
+</style>
