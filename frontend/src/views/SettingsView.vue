@@ -99,7 +99,12 @@ const toggleTheme = () => {
 };
 
 const changeLanguage = () => {
-  settingsStore.setLocale(currentLanguage.value);
+  const validLocales = ['en', 'de', 'ch'];
+  if (validLocales.includes(currentLanguage.value)) {
+    settingsStore.setLocale(currentLanguage.value);
+  } else {
+    console.error("Invalid language attempted");
+  }
 };
 
 const handleChangePassword = () => {
