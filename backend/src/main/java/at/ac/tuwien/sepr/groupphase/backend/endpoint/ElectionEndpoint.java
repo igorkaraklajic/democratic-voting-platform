@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -39,42 +40,51 @@ public class ElectionEndpoint {
 
     @Secured("ROLE_USER")
     @GetMapping("/{id}")
-    public ElectionContextDto getElectionById(@PathVariable("id") long id) throws NotFoundException {
-        return electionService.getElectionById(id);
+    public ElectionContextDto getElectionById(@PathVariable("id") long id, Principal principal) throws NotFoundException {
+        String creatorEmail = principal.getName();
+        return electionService.getElectionById(id, creatorEmail);
     }
 
     @Secured("ROLE_USER")
     @PutMapping("/{id}")
-    public ElectionResponseDto updateElection(@PathVariable("id") long id, @Valid @RequestBody ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException {
+    public ElectionResponseDto updateElection(@PathVariable("id") long id, @Valid @RequestBody ElectionCreateDto toUpdate, Principal principal) throws NotFoundException, ValidationListException {
         log.trace("updateElection({}, {})", id, toUpdate);
-        return electionService.updateElection(id, toUpdate);
+        String creatorEmail = principal.getName();
+        return electionService.updateElection(id, toUpdate, creatorEmail);
     }
 
     @Secured("ROLE_USER")
     @PostMapping
-    public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate) throws ValidationListException {
-        return electionService.createElection(toCreate);
+    public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate, Principal principal) throws ValidationListException {
+        String creatorEmail = principal.getName();
+
+        return electionService.createElection(toCreate, creatorEmail);
     }
 
     @GetMapping
     @Secured("ROLE_USER")
-    public List<ElectionContextDto> getAllElections() {
-        return electionService.getAllElections();
+    //Spring hands over the verified JWT Token and creates a temporary security object
+    //in memory called Principal. With it the method can easily read the user's name
+    public List<ElectionContextDto> getElectionsByCreator(Principal principal) {
+        String creatorEmail = principal.getName();
+        return electionService.getElectionsByCreator(creatorEmail);
     }
 
 
     @PostMapping("/results")
     @Secured("ROLE_USER")
-    public ElectionResultsDto getElectionResults(@RequestBody @Valid ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
+    public ElectionResultsDto getElectionResults(@RequestBody @Valid ElectionDecryptDto electionDecryptDto, Principal principal) throws NotFoundException, ValidationException {
         log.trace("getElectionResults({})", electionDecryptDto);
-        return electionService.getElectionResults(electionDecryptDto);
+        String creatorEmail = principal.getName();
+        return electionService.getElectionResults(electionDecryptDto, creatorEmail);
     }
 
     @Secured("ROLE_USER")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteElection(@PathVariable("id") long id) throws NotFoundException, ValidationListException {
+    public void deleteElection(@PathVariable("id") long id, Principal principal) throws NotFoundException, ValidationListException {
         log.trace("deleteElection({})", id);
-        electionService.deleteElection(id);
+        String creatorEmail = principal.getName();
+        electionService.deleteElection(id, creatorEmail);
     }
 }

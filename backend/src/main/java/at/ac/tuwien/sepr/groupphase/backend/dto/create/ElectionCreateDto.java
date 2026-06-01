@@ -23,8 +23,6 @@ import java.util.List;
  * @param customMail text that will be sent to all voters
  */
 public record ElectionCreateDto(
-    @NotNull
-    Long creatorId,
     @NotBlank(message = "cannot be empty")
     String title,
     @Size(max = 1023)

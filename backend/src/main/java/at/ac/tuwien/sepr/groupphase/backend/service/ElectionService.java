@@ -18,7 +18,7 @@ public interface ElectionService {
      * @param id identifier of the election
      * @return the corresponding election as DTO
      */
-    ElectionContextDto getElectionById(long id) throws NotFoundException;
+    ElectionContextDto getElectionById(long id, String creatorEmail) throws NotFoundException;
 
     /**
      * Creates an election.
@@ -26,14 +26,14 @@ public interface ElectionService {
      * @param toCreate the content of the election
      * @return the successfully created election
      */
-    ElectionResponseDto createElection(ElectionCreateDto toCreate) throws ValidationListException;
+    ElectionResponseDto createElection(ElectionCreateDto toCreate, String creatorEmail) throws ValidationListException;
 
     /**
-     * Returns a list of all elections.
+     * Returns a list of all elections of one creator.
      *
      * @return a list of all elections
      */
-    List<ElectionContextDto> getAllElections();
+    List<ElectionContextDto> getElectionsByCreator(String creatorEmail);
 
     /**
      * Updates Election with corresponding Id.
@@ -42,7 +42,7 @@ public interface ElectionService {
      * @param toUpdate content of election to update
      * @return the corresponding election as Dto
      */
-    ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException;
+    ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate, String creatorEmail) throws NotFoundException, ValidationListException;
 
     /**
      * Returns the final results.
@@ -50,12 +50,12 @@ public interface ElectionService {
      * @param electionDecryptDto content of the election to be decrypted
      * @return the decrypted tally with results
      */
-    ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException;
+    ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto, String creatorEmail) throws NotFoundException, ValidationException;
 
     /**
      * Deletes an election and all associated data.
      *
      * @param id identifier of the election
      */
-    void deleteElection(long id) throws NotFoundException, ValidationListException;
+    void deleteElection(long id, String creatorEmail) throws NotFoundException, ValidationListException;
 }

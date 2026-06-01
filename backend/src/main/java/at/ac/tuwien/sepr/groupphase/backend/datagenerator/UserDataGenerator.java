@@ -45,14 +45,28 @@ public class UserDataGenerator {
     private void generateUser() {
         if (userRepository.existsByEmailIgnoreCase(generatedUserEmail)) {
             LOGGER.debug("development user already generated");
-            return;
+        } else {
+            passwordValidationService.validatePassword(generatedUserEmail, generatedUserPassword);
+            ApplicationUser applicationUser = new ApplicationUser(generatedUserEmail, passwordEncoder.encode(generatedUserPassword));
+            applicationUser.setEnabled(true);
+            applicationUser.setFailedLoginAttempts(0);
+            userRepository.save(applicationUser);
+            LOGGER.info("generated development user {}", generatedUserEmail);
         }
 
-        passwordValidationService.validatePassword(generatedUserEmail, generatedUserPassword);
-        ApplicationUser applicationUser = new ApplicationUser(generatedUserEmail, passwordEncoder.encode(generatedUserPassword));
-        applicationUser.setEnabled(true);
-        applicationUser.setFailedLoginAttempts(0);
-        userRepository.save(applicationUser);
-        LOGGER.info("generated development user {}", generatedUserEmail);
+        String secondUserEmail = "test@email.com";
+        String secondUserPassword = "VoteFlow9!Safer";
+
+        if (userRepository.existsByEmailIgnoreCase(secondUserEmail)) {
+            LOGGER.debug("second development user already generated");
+        } else {
+            passwordValidationService.validatePassword(secondUserEmail, secondUserPassword);
+            ApplicationUser secondUser = new ApplicationUser(secondUserEmail, passwordEncoder.encode(secondUserPassword));
+            secondUser.setEnabled(true);
+            secondUser.setFailedLoginAttempts(0);
+            userRepository.save(secondUser);
+            LOGGER.info("generated second development user {}", secondUserEmail);
+        }
+
     }
 }

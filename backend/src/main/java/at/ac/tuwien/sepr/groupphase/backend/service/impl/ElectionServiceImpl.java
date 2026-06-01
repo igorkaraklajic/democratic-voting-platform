@@ -5,10 +5,12 @@ import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.OptionResultDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.QuestionResultDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
+import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
@@ -16,10 +18,11 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
-import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
 import electionguard.ballot.DecryptedTallyOrBallot;
 import electionguard.ballot.DecryptedTallyOrBallot.Contest;
@@ -53,30 +56,46 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionMapper electionMapper;
     private final ElectionValidator electionValidator;
     private final ElectionGuardService electionGuardService;
+    private final VoterRepository voterRepository;
+    private final UserRepository userRepository;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
                                ElectionValidator electionValidator,
-                               ElectionGuardService electionGuardService
-    ) {
+                               ElectionGuardService electionGuardService,
+                               VoterRepository voterRepository,
+                               UserRepository userRepository) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
         this.electionGuardService = electionGuardService;
+        this.voterRepository = voterRepository;
+        this.userRepository = userRepository;
     }
 
     @Override
     @Transactional
-    public ElectionContextDto getElectionById(long id) throws NotFoundException {
-        return electionRepository.findById(id)
-            .map(electionMapper::toContextDto)
+    public ElectionContextDto getElectionById(long id, String creatorEmail) throws NotFoundException {
+        ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
+            .orElseThrow(() -> new NotFoundException("creator not found"));
+
+        Election election = electionRepository.findById(id)
             .orElseThrow(() -> new NotFoundException("Election not found"));
+
+        if (!election.getCreatorId().equals(creator.getId())) {
+            throw new ValidationException("Election created by someone else. Permission denied");
+        }
+
+        return electionMapper.toContextDto(election);
     }
 
     @Override
     @Transactional
-    public List<ElectionContextDto> getAllElections() {
-        return electionRepository.findAll()
+    public List<ElectionContextDto> getElectionsByCreator(String creatorEmail) {
+        ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
+            .orElseThrow(() -> new NotFoundException("creator not found"));
+
+        return electionRepository.findByCreatorId(creator.getId())
             .stream()
             .map(electionMapper::toContextDto)
             .toList();
@@ -84,8 +103,12 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate) throws NotFoundException, ValidationListException {
+    public ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate, String creatorEmail) throws NotFoundException, ValidationListException {
         log.trace("updateElection({}, {})", id, toUpdate);
+
+        ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
+            .orElseThrow(() -> new NotFoundException("Creator not found"));
+
 
         if (!electionRepository.existsById(id)) {
             throw new NotFoundException("Election not found");
@@ -94,11 +117,12 @@ public class ElectionServiceImpl implements ElectionService {
 
         ArrayList<String> message = new ArrayList<>();
 
+        if (!old.getCreatorId().equals(creator.getId())) {
+            message.add("Election created by someone else. Permission denied");
+        }
+
         if (!old.getStatus().equals(ElectionStatus.SCHEDULED)) {
             message.add("Election cant be updated after start");
-        }
-        if (!old.getCreatorId().equals(toUpdate.creatorId())) {
-            message.add("User cannot update election of other User.");
         }
         if (!message.isEmpty()) {
             throw new ValidationListException("Validation failed", message);
@@ -107,8 +131,13 @@ public class ElectionServiceImpl implements ElectionService {
         electionValidator.validate(toUpdate);
 
         Election election = electionMapper.toEntity(toUpdate);
+
         election.setId(id);
         election.setStatus(ElectionStatus.SCHEDULED);
+        election.setCreatorId(creator.getId());
+        if (old.getContainer() != null) {
+            election.setContainer(old.getContainer());
+        }
         setQuestionsAndOptions(election);
         createVotersByElection(election);
 
@@ -128,8 +157,10 @@ public class ElectionServiceImpl implements ElectionService {
         }
     }
 
-    //this tells every question what its corresponding election is
-    //and every option what its corresponding question is
+    /**
+    this tells every question what its corresponding election is
+    and every option what its corresponding question is.
+     */
     private void setQuestionsAndOptions(Election election) {
         if (election.getQuestions() != null) {
             for (Question question : election.getQuestions()) {
@@ -145,11 +176,18 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public ElectionResponseDto createElection(ElectionCreateDto toCreate) throws ValidationListException {
+    public ElectionResponseDto createElection(ElectionCreateDto toCreate, String creatorEmail) throws ValidationListException {
         log.trace("createElection({})",  toCreate);
+
+        ApplicationUser currentCreator = userRepository.findByEmailIgnoreCase(creatorEmail)
+                .orElseThrow(() -> new NotFoundException("creator not found"));
+
         electionValidator.validate(toCreate);
 
         Election election = electionMapper.toEntity(toCreate);
+
+        //If user tries to send different creatorId, this overwrites it with real creatorId.
+        election.setCreatorId(currentCreator.getId());
 
         setQuestionsAndOptions(election);
         createVotersByElection(election);
@@ -159,6 +197,15 @@ public class ElectionServiceImpl implements ElectionService {
         return getElectionResponseDtoFromElection(toCreate, savedElection);
     }
 
+
+    /**
+     * Initializes the ElectionGuard cryptographic container, links it to the election.
+     * and saves the finalized entity to the database before mapping it to a response DTO.
+     *
+     * @param toCreate the Data Transfer Object containing the initial setup configuration for the election
+     * @param election the core election database entity being prepared for initialization and storage
+     * @return an ElectionResponseDto containing the saved election data and generated cryptographic trustee details
+     */
     private ElectionResponseDto getElectionResponseDtoFromElection(ElectionCreateDto toCreate, Election election) {
 
         Pair<ElectionContainer, KeyCeremonyTrustee> result = electionGuardService.initializeElection(toCreate);
@@ -171,17 +218,21 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto) throws NotFoundException, ValidationException {
-        Election election = electionRepository.findById(electionDecryptDto.electionId())
-            .orElseThrow(() -> new NotFoundException("Election not found"));
-        /*
-        if (!election.getStatus().equals(ElectionStatus.CLOSED)) {
-            throw new ValidationException("Election has not been closed yet");
+    public ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto, String creatorEmail) throws NotFoundException, ValidationException {
+
+        ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
+            .orElseThrow(() -> new NotFoundException("creator not found"));
+
+
+        Election election =  electionRepository.getReferenceById(electionDecryptDto.electionId());
+
+        if (!election.getCreatorId().equals(creator.getId())) {
+            throw new ValidationException("Election created by someone else. Permission denied");
         }
 
-         */
-        if (!election.getCreatorId().equals(electionDecryptDto.creatorId())) {
-            throw new ValidationException("The provided admin doesn't have the authority to decrypt the tally");
+
+        if (!election.getStatus().equals(ElectionStatus.CLOSED)) {
+            throw new ValidationException("Election has not been closed yet");
         }
 
         List<EncryptedBallotEntity> ballots = election.getEncryptedBallots();
@@ -282,11 +333,17 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public void deleteElection(long id) throws NotFoundException, ValidationListException {
+    public void deleteElection(long id, String creatorEmail) throws NotFoundException, ValidationListException {
         log.trace("deleteElection({})", id);
+        ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
+            .orElseThrow(() -> new NotFoundException("creator not found"));
 
         Election election = electionRepository.findById(id)
             .orElseThrow(() -> new NotFoundException("Election not found"));
+
+        if (!election.getCreatorId().equals(creator.getId())) {
+            throw new ValidationException("Election created by someone else. Permission denied");
+        }
 
         electionValidator.validateDelete(election);
 

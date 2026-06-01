@@ -371,8 +371,6 @@ const saveElection = async () => {
   const method = isEditMode.value ? "PUT" : "POST";
   const url = isEditMode.value ? `/api/elections/${route.params.id}` : "/api/elections";
   const payload = {
-    creatorId: 1, //TODO change later
-
     title: title.value,
     description: description.value,
     startAt: startAt.value,
