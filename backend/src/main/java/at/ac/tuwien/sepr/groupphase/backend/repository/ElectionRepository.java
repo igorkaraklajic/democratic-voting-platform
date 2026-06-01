@@ -20,5 +20,8 @@ public interface ElectionRepository extends JpaRepository<Election, Long> {
         + "AND EXISTS (SELECT v FROM Voter v WHERE v.election = e AND v.status = 'PENDING')")
     List<Election> getActiveElectionsWithPendingVoters();
 
+    // Spring matches "CreatorId" to our private Long creatorId field
+    List<Election> findByCreatorId(Long creatorId);
+
 
 }
