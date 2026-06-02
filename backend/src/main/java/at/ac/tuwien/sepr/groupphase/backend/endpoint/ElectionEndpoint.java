@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import jakarta.validation.ValidationException;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.annotation.Secured;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +29,9 @@ import java.security.Principal;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/elections")
+@RequestMapping(value = "/api/elections",
+    consumes = MediaType.APPLICATION_JSON_VALUE,
+    produces = MediaType.APPLICATION_JSON_VALUE)
 public class ElectionEndpoint {
 
     private static final Logger log = LoggerFactory.getLogger(ElectionEndpoint.class);
@@ -54,7 +57,7 @@ public class ElectionEndpoint {
     }
 
     @Secured("ROLE_USER")
-    @PostMapping
+    @PostMapping()
     public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate, Principal principal) throws ValidationListException {
         String creatorEmail = principal.getName();
 
