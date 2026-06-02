@@ -6,16 +6,13 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponse
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(value = "/api/voter",
-    consumes = MediaType.APPLICATION_JSON_VALUE,
-    produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping("/api/voter")
 public class VoterEndpoint {
 
     private final VoterService voterService;
