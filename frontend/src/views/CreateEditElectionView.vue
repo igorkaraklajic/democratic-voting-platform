@@ -348,7 +348,6 @@ const handleCsvUpload = (event) => {
   const reader = new FileReader();
   reader.onload = (e) => {
     const text = e.target.result;
-    const injectionChars = /^[=+\-@\t\r]/;
 
     const emails = text
       .split(/[,;\n\r]+/)

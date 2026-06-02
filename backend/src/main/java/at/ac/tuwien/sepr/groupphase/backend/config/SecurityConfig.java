@@ -40,12 +40,12 @@ public class SecurityConfig {
             .headers(headers -> headers
                 .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny) // Protects against Clickjacking
                 .contentTypeOptions(withDefaults())  // X-Content-Type-Options: nosniff = strictly respect the Content-Type, which should be JSON between frontend <-> backend
-                //DON'T UNCOMMENT THIS BEFORE WE MOVE TO HTTPS FOR GOOD
-                /*
+            // DON'T UNCOMMENT THIS BEFORE WE MOVE TO HTTPS FOR GOOD
+            /*
                 .httpStrictTransportSecurity(hsts -> hsts
                     .includeSubDomains(true)
                     .maxAgeInSeconds(0))  // Force HTTPS for 1 year = 31536000 later
-                 */
+            */
             )
             .addFilterBefore(jwtAuthorizationFilter, UsernamePasswordAuthenticationFilter.class)
             .build();
