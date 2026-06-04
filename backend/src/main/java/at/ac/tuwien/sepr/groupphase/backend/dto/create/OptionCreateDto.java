@@ -1,6 +1,8 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto.create;
 
+import at.ac.tuwien.sepr.groupphase.backend.validation.NoHtml;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * To create the option of a question.
@@ -9,6 +11,8 @@ import jakarta.validation.constraints.NotBlank;
  */
 public record OptionCreateDto(
     @NotBlank
+    @Size(max = 255, message = "Option text must not exceed 255 characters")
+    @NoHtml
     String text
 ) {
 }

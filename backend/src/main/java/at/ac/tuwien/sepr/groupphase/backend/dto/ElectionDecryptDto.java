@@ -1,6 +1,9 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 /**
  * Dto used to decrypt election in order to get results.
@@ -11,10 +14,13 @@ import jakarta.validation.constraints.NotNull;
  */
 public record ElectionDecryptDto(
     @NotNull
+    @Positive
     Long creatorId,
     @NotNull
+    @Positive
     Long electionId,
-    @NotNull
+    @NotBlank
+    @Size(max = 131072, message = "Secret key must not exceed 131072 characters")
     String secretKey
 ) {
 }

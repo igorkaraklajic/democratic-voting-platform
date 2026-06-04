@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto.create;
 
+import at.ac.tuwien.sepr.groupphase.backend.validation.NoHtml;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.FutureOrPresent;
@@ -24,8 +25,11 @@ import java.util.List;
  */
 public record ElectionCreateDto(
     @NotBlank(message = "cannot be empty")
+    @Size(max = 255, message = "must not exceed 255 characters")
+    @NoHtml
     String title,
-    @Size(max = 1023)
+    @Size(max = 1023, message = "must not exceed 1023 characters")
+    @NoHtml
     String description,
     @NotNull
     @FutureOrPresent
@@ -39,6 +43,8 @@ public record ElectionCreateDto(
     @Valid
     @NotEmpty
     List<VoterCreateDto> voters,
+    @Size(max = 4096, message = "must not exceed 4096 characters")
+    @NoHtml
     String customMail
 
 ) {
