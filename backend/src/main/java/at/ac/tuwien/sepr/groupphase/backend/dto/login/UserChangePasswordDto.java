@@ -11,6 +11,7 @@ public record UserChangePasswordDto(
     String email,
 
     @NotBlank(message = "Field for old Password is empty")
+    @Size(max = 64, message = "Password must not exceed 64 characters")
     String oldPassword,
 
     @NotBlank(message = "Field for new Password is empty")

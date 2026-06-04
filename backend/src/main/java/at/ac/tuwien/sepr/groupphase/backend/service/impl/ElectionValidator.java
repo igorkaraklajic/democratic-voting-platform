@@ -6,17 +6,20 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.safety.Cleaner;
+import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 @Component
 public class ElectionValidator {
 
-    private static final Pattern INVALID_CHARS_PATTERN = Pattern.compile("[<>]");
+    private static final Cleaner cleaner = new Cleaner(Safelist.none());
 
     public void validate(ElectionCreateDto dto) throws ValidationListException {
         List<String> validationErrors = new ArrayList<>();
@@ -25,9 +28,12 @@ public class ElectionValidator {
         }
 
         validateDates(dto, validationErrors);
-        validateContent(dto.title(), "Title", validationErrors);
+        validateContent(dto.title(), "Title", 255, true, validationErrors);
         if (dto.description() != null) {
-            validateContent(dto.description(), "Description", validationErrors);
+            validateContent(dto.description(), "Description", 1023, false, validationErrors);
+        }
+        if (dto.customMail() != null) {
+            validateContent(dto.customMail(), "Custom mail", 4096, false, validationErrors);
         }
 
         for (int i = 0; i < dto.questions().size(); i++) {
@@ -54,7 +60,7 @@ public class ElectionValidator {
 
     private void validateQuestion(QuestionCreateDto question, int index, List<String> validationErrors) {
         String prefix = "Question " + (index) + ": ";
-        validateContent(question.text(), prefix + "Text", validationErrors);
+        validateContent(question.text(), prefix + "Text", 1023, true, validationErrors);
 
         int numOptions = question.options().size();
         if (numOptions < question.minChoices()) {
@@ -72,7 +78,7 @@ public class ElectionValidator {
     }
 
     private void validateOption(OptionCreateDto option, String prefix, List<String> validationErrors) {
-        validateContent(option.text(), prefix + "Text", validationErrors);
+        validateContent(option.text(), prefix + "Text", 255, true, validationErrors);
     }
 
     public void validateDelete(Election election) throws ValidationListException {
@@ -83,9 +89,21 @@ public class ElectionValidator {
         }
     }
 
-    private void validateContent(String content, String fieldName, List<String> validationErrors) {
-        if (INVALID_CHARS_PATTERN.matcher(content).find()) {
-            validationErrors.add(fieldName + " contains invalid characters (< or > are not allowed)");
+    private void validateContent(String content, String fieldName, int maxLength, boolean required, List<String> validationErrors) {
+        if (content == null || content.isBlank()) {
+            if (required) {
+                validationErrors.add(fieldName + " cannot be empty");
+            }
+            return;
+        }
+
+        if (content.length() > maxLength) {
+            validationErrors.add(fieldName + " must not exceed " + maxLength + " characters");
+        }
+
+        Document document = Jsoup.parseBodyFragment(content);
+        if (!cleaner.isValid(document)) {
+            validationErrors.add(fieldName + " must not contain HTML");
         }
     }
 }

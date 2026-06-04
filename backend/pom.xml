@@ -22,6 +22,7 @@
         <jjwt.version>0.13.0</jjwt.version>
         <springdoc-openapi-ui.version>3.0.2</springdoc-openapi-ui.version>
         <passay.version>1.6.6</passay.version>
+        <jsoup.version>1.22.2</jsoup.version>
         <jib-maven-plugin.version>3.5.1</jib-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <checkstyle.version>13.4.0</checkstyle.version>
@@ -75,6 +76,11 @@
             <groupId>org.passay</groupId>
             <artifactId>passay</artifactId>
             <version>${passay.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
