@@ -135,7 +135,7 @@
     "brand": "VoteFlow",
     "title": "Register",
     "emailLabel": "Email",
-    "emailPlaceholder": "name@example.com",
+    "emailPlaceholder": "name{'@'}example.com",
     "passwordLabel": "Password",
     "passwordPlaceholder": "At least 8 characters",
     "confirmPasswordLabel": "Repeat password",
