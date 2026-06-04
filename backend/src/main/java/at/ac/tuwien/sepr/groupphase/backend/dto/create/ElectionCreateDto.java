@@ -13,7 +13,6 @@ import java.util.List;
 /**
  * Dto to create an election.
  *
- * @param creatorId electionId of user that wants to create election
  * @param title title of election
  * @param description corresponding description
  * @param startAt time at which election has to start

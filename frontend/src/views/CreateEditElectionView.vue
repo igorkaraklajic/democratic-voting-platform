@@ -160,8 +160,14 @@
       <div class="button-container">
         <button @click="home" class="btn-primary">back</button>
 
-        <button @click="saveElection" class="btn-primary">
-          {{ isEditMode ? t("createElection.update") : t("createElection.save") }}
+        <!-- Save election Button, checked that can only be pressed once -->
+        <button 
+          @click="saveElection" 
+          class="btn-primary" 
+          :disabled="isSaving"
+          :class="{ 'btn-disabled': isSaving }"
+        >
+          {{ isSaving ? "Saving..." : (isEditMode ? t("createElection.update") : t("createElection.save")) }}
         </button>
       </div>
     </div>
