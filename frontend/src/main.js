@@ -7,6 +7,7 @@ import router from "./router";
 import { i18n } from "./i18n";
 
 import PrimeVue from "primevue/config";
+import ToastService from "primevue/toastservice";
 import { definePreset } from "@primeuix/themes";
 import Aura from "@primeuix/themes/aura";
 import Button from "primevue/button";
@@ -17,6 +18,7 @@ import MultiSelect from "primevue/multiselect";
 import Checkbox from "primevue/checkbox";
 import DatePicker from "primevue/datepicker";
 import Textarea from "primevue/textarea";
+import Toast from "primevue/toast";
 import "primeicons/primeicons.css";
 
 const MyPreset = definePreset(Aura, {
@@ -53,6 +55,7 @@ app.use(PrimeVue, {
     },
   },
 });
+app.use(ToastService);
 app.component("Button", Button);
 app.component("InputText", InputText);
 app.component("InputNumber", InputNumber);
@@ -61,5 +64,6 @@ app.component("MultiSelect", MultiSelect);
 app.component("Checkbox", Checkbox);
 app.component("DatePicker", DatePicker);
 app.component("Textarea", Textarea);
+app.component("Toast", Toast);
 
 app.mount("#app");

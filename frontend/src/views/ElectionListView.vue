@@ -64,9 +64,11 @@
 import {onMounted, ref} from "vue";
 import {useI18n} from "vue-i18n";
 import {useApi} from "@/composables/useApi";
+import { useNotifications } from "@/composables/useNotifications";
 
 const { t } = useI18n();
 const { apiFetch } = useApi();
+const notifications = useNotifications();
 
 const elections = ref([]);
 const loading = ref(true);
@@ -87,14 +89,19 @@ const confirmResults = async () => {
 
   try {
     if (inputFromUser.value.length > 5000) {
-      alert("Key is too long");
+      notifications.warn("Key is too long.");
       return;
     }
     const secretKeyObject = JSON.parse(inputFromUser.value);
     await getElectionResults(election, secretKeyObject);
     showModalForElection.value = null;
-  } catch (e) {
-    alert("Invalid JSON format, please check your key.");
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      notifications.error("Invalid JSON format, please check your key.");
+    } else {
+      console.error("Error while fetching results:", error);
+      notifications.apiError(error, "Could not fetch election results.");
+    }
   } finally {
     fetchingResultsId.value = null;
   }
@@ -105,6 +112,7 @@ onMounted(async () => {
     elections.value = await apiFetch("/api/elections");
   } catch (error) {
     console.error("Network error:", error);
+    notifications.apiError(error, t("createElection.errors.network"));
   } finally {
     loading.value = false;
   }
@@ -125,7 +133,7 @@ const deleteElection = async (election) => {
     elections.value = elections.value.filter(e => e.id !== election.id);
   } catch (error) {
     console.error("Error while deleting election:", error);
-    alert("Election could not be deleted.");
+    notifications.apiError(error, "Election could not be deleted.");
   } finally {
     deletingId.value = null;
   }
@@ -138,23 +146,13 @@ const getElectionResults = async (election, secretKeyObject) => {
     secretKey: JSON.stringify(secretKeyObject)
   };
 
-  fetchingResultsId.value = election.id
-
-  try {
-    return await apiFetch(`/api/elections/results`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(decryptPayload),
-    });
-
-  } catch (error) {
-    console.error("Error while fetching results:", error);
-    alert("Could not fetch election results");
-  } finally {
-    fetchingResultsId.value = null;
-  }
+  return await apiFetch(`/api/elections/results`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(decryptPayload),
+  });
 };
 
 </script>

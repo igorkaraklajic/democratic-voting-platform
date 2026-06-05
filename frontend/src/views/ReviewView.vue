@@ -104,7 +104,7 @@
         {{ t("review.edit") }}
       </router-link>
       <button @click="deleteElection" class="btn-danger" v-if="election.status != 'ACTIVE'">
-        {{ t("Delete") }}
+        Delete
       </button>
 
       <!--delete later: for pdf export -->
@@ -134,11 +134,13 @@ import { ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useApi } from "@/composables/useApi";
+import { useNotifications } from "@/composables/useNotifications";
 
 import ElectionPDFExporter from "@/components/pdfExporter.vue"; // todo delete later: for pdf export
 
 const { t } = useI18n();
 const { apiFetch } = useApi();
+const notifications = useNotifications();
 const router = useRouter();
 
 const route = useRoute()
@@ -166,31 +168,26 @@ const formatDateTime = (value) => {
 };
 
 const deleteElection = async () => {
-    if (confirm(t("delete?"))) {
-        try {
-            await apiFetch(`/api/elections/${election.value.id}`, { method: 'DELETE' });
-            alert(t("deleted"));
-            router.push('/Home');
-        } catch (error) {
-          console.error("Error of button:", error);
-          if (error.backendErrors && error.backendErrors.length > 0) {
-            alert(error.message);
-          } else {
-            alert(t("createElection.errors.network"));
-            globalErrorMessage.value = t("createElection.errors.offline");
-          }
-        }
+  if (window.confirm("Delete this election?")) {
+    try {
+      await apiFetch(`/api/elections/${election.value.id}`, { method: 'DELETE' });
+      notifications.success("Election deleted.");
+      router.push('/Home');
+    } catch (error) {
+      console.error("Error of button:", error);
+      notifications.apiError(error, t("createElection.errors.network"));
     }
+  }
 };
 
 const handleSelection = (question, qIndex) => {
-    if (question.type === 'MULTIPLE_CHOICE') {
-        const selected = previewData.value[qIndex] || [];
-        if (question.maxChoices && selected.length > question.maxChoices) {
-            alert(t("review.maxChoicesExceeded", { maxChoices: question.maxChoices }));
-            previewData.value[qIndex].pop();
-        }
+  if (question.type === 'MULTIPLE_CHOICE') {
+    const selected = previewData.value[qIndex] || [];
+    if (question.maxChoices && selected.length > question.maxChoices) {
+      notifications.warn(t("review.maxChoicesExceeded", { maxChoices: question.maxChoices }));
+      previewData.value[qIndex].pop();
     }
+  }
 };
 
 onMounted(async () => {
@@ -208,6 +205,7 @@ onMounted(async () => {
     }
   } catch (error) {
     console.error("Fehler beim Laden:", error);
+    notifications.apiError(error, t("createElection.errors.network"));
   }
 });
 </script>
