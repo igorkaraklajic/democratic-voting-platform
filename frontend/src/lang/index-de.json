@@ -72,6 +72,7 @@
     "unknownStatus": "Unbekannt",
     "noDescription": "Keine Beschreibung vorhanden.",
     "viewDetails": "Details anzeigen",
+    "viewResults": "Ergebnisse ansehen",
     "samples": {
       "studentCouncil": {
         "title": "Wahl des Studierendenrats",
@@ -90,6 +91,20 @@
         "description": "Freigabeabstimmung für die studentische Budgetverteilung im nächsten Jahr."
       }
     }
+  },
+  "results": {
+    "title": "Wahlergebnisse",
+    "subtitle": "Geben Sie den Secret Key ein, um die finalen Ergebnisse abzurufen.",
+    "secretKeyLabel": "Secret Key",
+    "secretKeyPlaceholder": "Secret Key hier einfügen",
+    "loadButton": "Ergebnisse laden",
+    "fetching": "Ergebnisse werden geladen...",
+    "loading": "Wahl wird geladen...",
+    "loadError": "Wahldaten konnten nicht geladen werden.",
+    "resultHeading": "Backend-Antwort",
+    "noElection": "Wahl nicht gefunden.",
+    "missingKey": "Geben Sie den Secret Key ein, um Ergebnisse zu sehen.",
+    "fetchError": "Ergebnisse konnten nicht abgerufen werden."
   },
   "settings": {
     "title": "Einstellungen",

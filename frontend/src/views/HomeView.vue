@@ -57,6 +57,9 @@
 
           <div class="card-actions">
             <router-link :to="`/review/${election.id}`" class="details-link">{{ t("home.viewDetails") }}</router-link>
+            <router-link v-if="canViewResults(election.status)" :to="`/results/${election.id}`" class="results-link">
+              {{ t("home.viewResults") }}
+            </router-link>
           </div>
         </article>
       </section>
@@ -125,6 +128,10 @@ const statusClass = (status) => {
   }
 
   return "status-unknown";
+};
+
+const canViewResults = (status) => {
+  return String(status ?? "").toUpperCase() === "CLOSED";
 };
 
 const closeUserMenu = () => {
@@ -542,6 +549,22 @@ h1 {
 .details-link:hover {
   color: #0c4b60;
   border-color: #0c4b60;
+}
+
+.results-link {
+  color: #1f61b9;
+  font-weight: 600;
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.results-link:hover {
+  color: #1a4f92;
+  border-color: #1a4f92;
 }
 
 @keyframes shell-in {
