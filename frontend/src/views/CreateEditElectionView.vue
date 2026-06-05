@@ -147,7 +147,7 @@
     </div>
 
     <!-- Display global error message if exists -->
-    <div v-if="globalErrorMessage" class="form-section field-full" style="color: red; border: 1px solid red; padding: 10px; margin-bottom: 20px">
+    <div v-if="globalErrorMessage" class="error-panel form-section field-full" role="alert">
       <h5>{{ globalErrorMessage }}</h5>
       <ul v-if="backendErrors.length > 0">
         <li v-for="(err, index) in backendErrors" :key="index">
@@ -182,9 +182,11 @@ import InputText from "primevue/inputtext";
 import Textarea from "primevue/textarea";
 import DatePicker from "primevue/datepicker";
 import { useApi } from "@/composables/useApi";
+import { useNotifications } from "@/composables/useNotifications";
 
 const { t } = useI18n();
 const { apiFetch } = useApi();
+const notifications = useNotifications();
 
 const isEditMode = computed(() => !!route.params.id);
 const router = useRouter();
@@ -230,6 +232,7 @@ onMounted(async () => {
       }
     } catch (error) {
       console.error("Error while loading election:", error);
+      notifications.apiError(error, t("createElection.errors.network"));
     }
   }
 });
@@ -331,11 +334,11 @@ const addEmail = () => {
 
   if (!email) return;
   if (!email.includes("@")) {
-    alert(t("createElection.errors.invalidEmail"));
+    notifications.warn(t("createElection.errors.invalidEmail"));
     return;
   }
   if (voters.value.includes(email)) {
-    alert(t("createElection.errors.duplicateEmail"));
+    notifications.warn(t("createElection.errors.duplicateEmail"));
     return;
   }
 
@@ -401,12 +404,12 @@ const saveElection = async () => {
     });
 
     if (!isEditMode.value) {
-      alert("Election created successfully!");
-      
+      notifications.success(t("createElection.messages.created"));
+
       console.log("API response after update:", result);
       router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
     } else {
-      alert("Election updated successfully!");
+      notifications.success(t("createElection.messages.updated"));
       router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
     }
   } catch (error) {
@@ -414,11 +417,13 @@ const saveElection = async () => {
     if (error.backendErrors && error.backendErrors.length > 0) {
       globalErrorMessage.value = error.message;
       backendErrors.value = error.backendErrors;
+      notifications.error(error.message || t("createElection.errors.failed"));
     } else if (error.status) {
       globalErrorMessage.value = t("createElection.errors.server", { status: error.status });
+      notifications.error(globalErrorMessage.value);
     } else {
-      alert(t("createElection.errors.network"));
       globalErrorMessage.value = t("createElection.errors.offline");
+      notifications.error(t("createElection.errors.network"));
     }
   }
 };
@@ -717,6 +722,26 @@ h3 {
   gap: 0.75rem;
   align-items: center;
   width: 100%;
+}
+
+.error-panel {
+  background: #fff4f4;
+  border: 1px solid #f2b8b8;
+  border-left: 4px solid #e32733;
+  border-radius: 6px;
+  color: #7f1d1d;
+  margin-bottom: 20px;
+  padding: 1rem;
+}
+
+.error-panel h5 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.error-panel ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
 }
 
 .option-input {

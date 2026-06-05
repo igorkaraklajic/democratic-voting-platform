@@ -2,9 +2,9 @@
   <div class="key-page">
     <div class="key-card">
       <h1>{{ t("keyDisplay: please safe this key to be able to see results in the end") }}</h1>
-      <div class="key-container" v-if="route.query.secretKey">
-        <code class="secret-key">{{ route.query.secretKey.replace(/"/g, '\\"') }}</code>
-        
+      <div class="key-container" v-if="displaySecretKey">
+        <code class="secret-key">{{ displaySecretKey }}</code>
+
         <button @click="copyKey" class="btn-icon" :title="t('copyKey') || 'Kopieren'">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16">
             <path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/>
@@ -25,20 +25,33 @@
 
 
 <script setup>
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import { useNotifications } from "@/composables/useNotifications";
 
 const { t } = useI18n();
 const route = useRoute();
+const notifications = useNotifications();
 
-const copyKey = () => {
-    if(route.query.secretKey) {
-        navigator.clipboard.writeText(route.query.secretKey.replace(/"/g, '\\"'))
-            .then(() => alert(t("keyCopied")))
-            .catch(() => alert(t("copyFailed")));
-        alert(t("keyCopied"));
-    }
-}
+const displaySecretKey = computed(() => {
+  const secretKey = Array.isArray(route.query.secretKey) ? route.query.secretKey[0] : route.query.secretKey;
+  return secretKey ? String(secretKey).replace(/"/g, '\\"') : "";
+});
+
+const copyKey = async () => {
+  if (!displaySecretKey.value) {
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(displaySecretKey.value);
+    notifications.success("Key copied to clipboard.");
+  } catch (error) {
+    console.error("Could not copy key:", error);
+    notifications.error("Key could not be copied.");
+  }
+};
 
 </script>
 

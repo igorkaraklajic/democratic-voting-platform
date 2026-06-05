@@ -27,4 +27,32 @@ button {
   cursor: pointer;
 }
 
+.p-toast .p-toast-message-content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+}
 
+.p-toast .p-toast-message-icon,
+.p-toast .p-toast-message-text,
+.p-toast .p-toast-close-button {
+  align-self: center;
+}
+
+.p-toast .p-toast-message-icon,
+.p-toast .p-toast-close-icon {
+  display: block;
+}
+
+.p-toast .p-toast-summary,
+.p-toast .p-toast-detail {
+  line-height: 1.35;
+}
+
+.p-toast .p-toast-close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
