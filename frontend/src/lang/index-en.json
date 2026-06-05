@@ -98,6 +98,7 @@
     "unknownStatus": "Unknown",
     "noDescription": "No description provided.",
     "viewDetails": "View details",
+    "viewResults": "View results",
     "samples": {
       "studentCouncil": {
         "title": "Student Council Election",
@@ -116,6 +117,20 @@
         "description": "Approval poll for next year's student budget allocation."
       }
     }
+  },
+  "results": {
+    "title": "Election results",
+    "subtitle": "Enter the secret key to fetch the finalized results.",
+    "secretKeyLabel": "Secret key",
+    "secretKeyPlaceholder": "Paste the secret key here",
+    "loadButton": "Load results",
+    "fetching": "Fetching results...",
+    "loading": "Loading election...",
+    "loadError": "Could not load election data.",
+    "resultHeading": "Backend response",
+    "noElection": "Election not found.",
+    "missingKey": "Enter the secret key to view results.",
+    "fetchError": "Could not fetch results."
   },
   "settings": {
     "title": "Settings",

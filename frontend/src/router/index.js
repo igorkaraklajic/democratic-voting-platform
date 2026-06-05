@@ -13,6 +13,7 @@ import ThankYouView from "@/views/ThankYouView.vue";
 import KeyDisplayView from "@/views/KeyDisplayView.vue";
 import ChangePasswordView from "@/views/ChangePasswordView.vue";
 import VerificationCodeView from "@/views/VerificationCodeView.vue";
+import ResultView from "@/views/ResultView.vue";
 
 const routes = [
   {
@@ -46,6 +47,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/results/:id",
+    name: "results",
+    component: ResultView,
+    meta: { requiresAuth: true },
+  },
+  {
     path: "/inputs",
     name: "inputs",
     component: InputsView,
@@ -73,12 +80,6 @@ const routes = [
     path: "/verify",
     name: "voter",
     component: VoterView,
-    meta: { requiresAuth: false }, 
-  },
-  {
-    path: "/code",
-    name: "verification-code",
-    component: VerificationCodeView,
     meta: { requiresAuth: false },
   },
   {

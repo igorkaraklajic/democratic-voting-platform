@@ -71,6 +71,7 @@
     "unknownStatus": "未知",
     "noDescription": "暂无描述。",
     "viewDetails": "查看详情",
+    "viewResults": "查看结果",
     "samples": {
       "studentCouncil": {
         "title": "学生会选举",
@@ -89,6 +90,20 @@
         "description": "下一年学生预算分配的批准投票。"
       }
     }
+  },
+  "results": {
+    "title": "选举结果",
+    "subtitle": "请输入 Secret Key 以获取最终结果。",
+    "secretKeyLabel": "Secret Key",
+    "secretKeyPlaceholder": "在此粘贴 Secret Key",
+    "loadButton": "加载结果",
+    "fetching": "正在加载结果...",
+    "loading": "正在加载选举...",
+    "loadError": "无法加载选举数据。",
+    "resultHeading": "后端响应",
+    "noElection": "未找到选举。",
+    "missingKey": "请输入 Secret Key 以查看结果。",
+    "fetchError": "无法获取结果。"
   },
   "settings": {
     "title": "设置",
