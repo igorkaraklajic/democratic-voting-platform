@@ -29,15 +29,15 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useNotifications } from "@/composables/useNotifications";
+import { useElectionPrivateKeyStore } from '@/stores/useElectionPrivateKeyStore';
+import { onUnmounted } from "vue";
 
+const keyStore = useElectionPrivateKeyStore();
 const { t } = useI18n();
 const route = useRoute();
 const notifications = useNotifications();
 
-const displaySecretKey = computed(() => {
-  const secretKey = Array.isArray(route.query.secretKey) ? route.query.secretKey[0] : route.query.secretKey;
-  return secretKey ? String(secretKey).replace(/"/g, '\\"') : "";
-});
+const displaySecretKey = computed(() => keyStore.privateKey || "");
 
 const copyKey = async () => {
   if (!displaySecretKey.value) {
@@ -53,11 +53,11 @@ const copyKey = async () => {
   }
 };
 
+onUnmounted(() => {
+  keyStore.clearPrivateKey();
+});
+
 </script>
-
-
-
-
 
 <style scoped>
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");

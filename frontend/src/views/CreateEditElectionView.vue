@@ -183,7 +183,11 @@ import Textarea from "primevue/textarea";
 import DatePicker from "primevue/datepicker";
 import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
+import { useCrypto } from "@/composables/useCrypto";
+import { CryptoConstants } from "@/composables/CryptoConstants.js";
+import { useElectionPrivateKeyStore } from '@/stores/ElectionPrivateKeyStore.js';
 
+const keyStore = useElectionPrivateKeyStore();
 const { t } = useI18n();
 const { apiFetch } = useApi();
 const notifications = useNotifications();
@@ -373,7 +377,27 @@ const home = () => {
   router.push("/home");
 };
 
+const createKeyPair = () => {
+  let r = useCrypto.getSecureRandomBigInt(CryptoConstants.Q)
+  let h = useCrypto.Exp(CryptoConstants.G, r, CryptoConstants.P)
+  return {
+    privateKey: r,
+    publicKey: h
+  };
+}
+
 const saveElection = async () => {
+  let publicKey = null;
+  let privateKey = null;
+
+  if (!isEditMode.value) {
+    const keyPair = createKeyPair();
+    publicKey = keyPair.publicKey;
+    privateKey = keyPair.privateKey;
+
+    keyStore.setPrivateKey(privateKey);
+  }
+
   globalErrorMessage.value = "";
   backendErrors.value = [];
   const method = isEditMode.value ? "PUT" : "POST";
@@ -393,7 +417,8 @@ const saveElection = async () => {
     voters: voters.value.map((address) => ({
       email: address,
     })),
-    customMail: customMail.value,
+    ...(publicKey && { publicKey: publicKey }),
+    customMail: customMail.value
   };
   //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
@@ -407,10 +432,9 @@ const saveElection = async () => {
       notifications.success(t("createElection.messages.created"));
 
       console.log("API response after update:", result);
-      router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
+      router.push(`/key-display?electionId=${result.electionId}`);
     } else {
       notifications.success(t("createElection.messages.updated"));
-      router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
     }
   } catch (error) {
     console.error("Error of button:", error);
