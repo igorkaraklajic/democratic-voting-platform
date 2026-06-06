@@ -183,10 +183,11 @@ import Textarea from "primevue/textarea";
 import DatePicker from "primevue/datepicker";
 import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
-import { useCrypto } from "@/composables/useCrypto";
+import { CryptoUtils } from "@/composables/useCrypto";
 import { CryptoConstants } from "@/composables/CryptoConstants.js";
 import { useElectionPrivateKeyStore } from '@/stores/ElectionPrivateKeyStore.js';
 
+const isSaving = ref(false);
 const keyStore = useElectionPrivateKeyStore();
 const { t } = useI18n();
 const { apiFetch } = useApi();
@@ -378,8 +379,8 @@ const home = () => {
 };
 
 const createKeyPair = () => {
-  let r = useCrypto.getSecureRandomBigInt(CryptoConstants.Q)
-  let h = useCrypto.Exp(CryptoConstants.G, r, CryptoConstants.P)
+  let r = CryptoUtils.getSecureRandomBigInt(CryptoConstants.Q)
+  let h = CryptoUtils.Exp(CryptoConstants.G, r, CryptoConstants.P)
   return {
     privateKey: r,
     publicKey: h
@@ -417,7 +418,7 @@ const saveElection = async () => {
     voters: voters.value.map((address) => ({
       email: address,
     })),
-    ...(publicKey && { publicKey: publicKey }),
+    ...(publicKey && { publicKey: publicKey.toString() }),
     customMail: customMail.value
   };
   //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
