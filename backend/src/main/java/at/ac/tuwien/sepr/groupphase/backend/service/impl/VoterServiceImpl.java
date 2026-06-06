@@ -1,6 +1,5 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
@@ -18,7 +17,7 @@ import electionguard.ballot.EncryptedBallot;
 import electionguard.ballot.PlaintextBallot;
 import jakarta.validation.ValidationException;
 import kotlin.Pair;
-import org.jspecify.annotations.NonNull;
+import java.security.SecureRandom;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +29,7 @@ import java.util.stream.IntStream;
 
 @Service
 public class VoterServiceImpl implements VoterService {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final VoterRepository voterRepository;
     private final ElectionGuardService electionGuardService;
 
@@ -94,11 +94,7 @@ public class VoterServiceImpl implements VoterService {
             throw new ValidationException("Vote has already been cast.");
         }
 
-        voter.setStatus(VoterStatus.VOTED);
-        voter.setVotingToken(null);
-        voter.setTokenExpiry(null);
-        voterRepository.save(voter);
-
+        // Do not mark voter as voted until ballot is successfully encrypted and stored.
         Election election = voter.getElection();
 
         String ballotId = java.util.UUID.randomUUID().toString();
@@ -106,11 +102,21 @@ public class VoterServiceImpl implements VoterService {
 
         PlaintextBallot officialEgBallot = getPlaintextBallot(toVote, ballotId, ballotStyleId);
         Pair<EncryptedBallot, String> pair = electionGuardService.encrypt(election.getContainer(), officialEgBallot);
-        String copyTrackingBallotForCheckstyle = pair.getSecond();
 
         EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election);
         encryptedBallotEntityRepository.save(encryptedBallotEntity);
 
+        // Now mark the voter as having voted and overwrite the fingerprint so it cannot be reused.
+        voter.setStatus(VoterStatus.VOTED);
+        byte[] randomBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(randomBytes);
+        String randomFingerprint = java.util.HexFormat.of().formatHex(randomBytes);
+        voter.setVoterFingerprint(randomFingerprint);
+        voter.setVotingToken(null);
+        voter.setTokenExpiry(null);
+        voterRepository.save(voter);
+
+        final String copyTrackingBallotForCheckstyle = pair.getSecond();
         return copyTrackingBallotForCheckstyle;
     }
 
@@ -130,7 +136,7 @@ public class VoterServiceImpl implements VoterService {
                                           optionIndex + 1,
                                           questionBallotDto.options().get(optionIndex).picked()
                                       ))
-                                      .collect(Collectors.toList());
+                                      .toList();
                          return new PlaintextBallot.Contest(
                              "question-" + (questionIndex + 1),
                              questionIndex + 1,
@@ -138,7 +144,7 @@ public class VoterServiceImpl implements VoterService {
                              Collections.emptyList()
                          );
                      })
-                     .collect(Collectors.toList()),
+                     .toList(),
             null,
             null
         );
