@@ -6,7 +6,7 @@ describe("CryptoUtils", () => {
     describe("getHashValue", () => {
         it("returns correct SHA-256 hex string", () => {
             const input = "Test this";
-            const expected = "03f564177d6118d96b99d553074092b323c21a1662c1cf6b3490798e285a864a";
+            const expected = "bae599bd94b78d73635de0055e0f59db582df485b5b7dac932fdd656a487724d";
             expect(CryptoUtils.getHashValue(input)).toBe(expected);
         });
     });

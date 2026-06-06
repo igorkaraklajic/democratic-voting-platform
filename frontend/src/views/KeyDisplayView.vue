@@ -29,7 +29,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useNotifications } from "@/composables/useNotifications";
-import { useElectionPrivateKeyStore } from '@/stores/useElectionPrivateKeyStore';
+import { useElectionPrivateKeyStore } from '@/stores/ElectionPrivateKeyStore';
 import { onUnmounted } from "vue";
 
 const keyStore = useElectionPrivateKeyStore();
@@ -121,5 +121,12 @@ p {
   border-radius: 12px;
   text-decoration: none;
   font-weight: 600;
+}
+
+.secret-key {
+  word-break: break-all;
+  overflow-wrap: break-word;
+  font-family: monospace;
+  white-space: pre-wrap;
 }
 </style>

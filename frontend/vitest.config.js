@@ -15,6 +15,11 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./vitest.setup.js"],
     include: ["src/**/*.{test,spec}.{js,ts}"],
+    server: {
+      deps: {
+        inline: ["@noble/hashes"],
+      },
+    },
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],

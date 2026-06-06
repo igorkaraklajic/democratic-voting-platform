@@ -1,5 +1,5 @@
-import { sha256 } from 'https://esm.sh/@noble/hashes/sha2';
-import { bytesToHex } from 'https://esm.sh/@noble/hashes/utils';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 export class CryptoUtils {
 
     /**
@@ -22,7 +22,7 @@ export class CryptoUtils {
         while (exp > 0n) {
             if (exp % 2n === 1n) {
               res = (res * sqrs) % N;
-              exp = exp - 1
+              exp = exp - 1n
             }
             sqrs = (sqrs * sqrs) % N;
             exp = exp / 2n;
