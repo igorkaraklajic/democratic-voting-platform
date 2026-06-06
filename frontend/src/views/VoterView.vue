@@ -4,6 +4,7 @@
       <p class="eyebrow">{{ t("common.brand") }}</p>
       <h1>{{ election.title }}</h1>
       <p class="subtitle">{{ election.description }}</p>
+      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
       <form class="login-form" @submit.prevent="submitVote">
         <div v-if="election.questions?.length" class="question-list">
@@ -37,21 +38,28 @@
     </div>
 
     <div v-else class="auth-card">
-      <p>{{ t("voter.loading") }}</p>
+      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+      <p v-else>{{ t("voter.loading") }}</p>
     </div>
   </div>
 </template>
 
 <script setup>
+//=================
+// Imports
+//=================
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
-import { useApi } from "@/composables/useApi"
+import { useApi } from "@/composables/useApi";
 import Button from "primevue/button";
 import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
 import RadioButton from "primevue/radiobutton";
 
+//=================
+// Variables
+//=================
 const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
@@ -60,20 +68,35 @@ const { apiFetch } = useApi();
 const election = ref(null);
 const answers = ref({});
 const sessionToken = ref(null);
-const loading = ref(true);
 const errorMessage = ref("");
 
-const formatQuestionType = (type) => {
+//=================
+// Helper Functions
+//=================
+function setErrorMessage(message) {
+  errorMessage.value = message;
+}
+
+function clearErrorMessage() {
+  setErrorMessage("");
+}
+
+//=================
+// Functions
+//=================
+function formatQuestionType(type) {
   if (!type) return t("common.questionTypes.unknown");
   if (type === "SINGLE_CHOICE") return t("common.questionTypes.singleChoice");
   if (type === "MULTIPLE_CHOICE") return t("common.questionTypes.multipleChoice");
   return t("common.questionTypes.unknown");
-};
+}
 
-const hasOptions = (question) => Array.isArray(question.options) && question.options.length > 0;
+function hasOptions(question) {
+  return Array.isArray(question.options) && question.options.length > 0;
+}
 
-const initializeAnswers = (data) => {
-  data.questions?.forEach((question, index) => {
+function initializeAnswers(questions) {
+  questions?.forEach((question, index) => {
     if (hasOptions(question)) {
       answers.value[index] = question.type === "MULTIPLE_CHOICE" ? [] : null;
       return;
@@ -81,9 +104,9 @@ const initializeAnswers = (data) => {
 
     answers.value[index] = "";
   });
-};
+}
 
-const handleSelection = (question, qIndex) => {
+function handleSelection(question, qIndex) {
   if (question.type !== "MULTIPLE_CHOICE" || !question.maxChoices) {
     return;
   }
@@ -93,113 +116,115 @@ const handleSelection = (question, qIndex) => {
     selected.pop();
     answers.value[qIndex] = [...selected];
   }
-};
+}
 
+function getPickedValue(question, optionId, answerValue) {
+  if (question.type === "SINGLE_CHOICE") {
+    return answerValue === optionId ? 1 : 0;
+  }
 
-const submitVote = async () => {
+  return answerValue?.includes(optionId) ? 1 : 0;
+}
+
+function buildQuestionPayload(question, index) {
+  const answerValue = answers.value[index];
+  return {
+    questionId: question.id,
+    options: question.options.map((option) => ({
+      optionId: option.id,
+      picked: getPickedValue(question, option.id, answerValue),
+    })),
+  };
+}
+
+function buildQuestionsPayload(questions) {
+  return questions.map(buildQuestionPayload);
+}
+
+function buildVotePayload() {
+  return {
+    voterToken: sessionToken.value,
+    electionId: election.value.id,
+    questions: buildQuestionsPayload(election.value.questions),
+  };
+}
+
+function postVote(payload) {
+  return apiFetch("/api/voter/vote", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+function navigateToThankYou() {
+  router.push("/thank-you");
+}
+
+function handleRequestError(error, fallbackMessage) {
+  setErrorMessage(error.message || fallbackMessage);
+}
+
+async function submitVote() {
+  clearErrorMessage();
 
   try {
-    loading.value = true;
-    const payload = {
-      voterToken: sessionToken.value,
-      electionId: election.value.id,
-      questions: election.value.questions.map(q => ({
-        questionId: q.id,
-        options: q.options.map(o => ({
-          optionId: o.id,
-          picked: q.type === "SINGLE_CHOICE"
-              ? (answers.value[election.value.questions.indexOf(q)] === o.id) ? 1 : 0
-              : (answers.value[election.value.questions.indexOf(q)]?.includes(o.id)) ? 1 : 0
-        }))
-      }))
-    };
-
-    console.log("hallo", payload)
-    console.log(election.value.id)
-    const trackingCode = await apiFetch(`/api/voter/vote`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-
+    const payload = buildVotePayload();
+    console.log("hallo", payload);
+    console.log(election.value.id);
+    const trackingCode = await postVote(payload);
     console.log("Vote submitted successfully. Tracking code:", trackingCode);
-    router.push("/thank-you");
-
+    navigateToThankYou();
   } catch (error) {
-    errorMessage.value = error.message || "Stimmabgabe fehlgeschlagen.";
-  } finally {
-    loading.value = false;
+    handleRequestError(error, "Stimmabgabe fehlgeschlagen.");
   }
-  
-};
+}
 
-const castEmptyVote = async () => {
+async function castEmptyVote() {
+  clearErrorMessage();
   try {
-    loading.value = true;
-    const payload = {
-      voterToken: sessionToken.value,
-      electionId: election.value.id,
-      questions: election.value.questions.map((q, qIndex) => ({
-        questionId: q.id,
-        options: q.options.map((o) => ({
-          optionId: o.id,
-          picked:
-              q.type === "SINGLE_CHOICE"
-                  ? answers.value[qIndex] === o.id ? 1 : 0
-                  : answers.value[qIndex]?.includes(o.id) ? 1 : 0,
-        })),
-      })),
-    };
-
-    await apiFetch("/api/voter/vote", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    });
-
-    router.push("/thank-you");
+    const payload = buildVotePayload();
+    await postVote(payload);
+    navigateToThankYou();
   } catch (error) {
-    errorMessage.value = error.message || "empty vote failed.";
-  } finally {
-    loading.value = false;
+    handleRequestError(error, "empty vote failed.");
   }
-};
+}
 
-onMounted( async () => {
+//=================
+// Lifecycle
+//=================
+onMounted(async () => {
+  clearErrorMessage();
   const fingerprint = route.query.fingerprint;
-  if(!fingerprint) {
-    errorMessage.value = t("voter.missingFingerprint");
-    loading.value = false;
+  if (!fingerprint) {
+    setErrorMessage(t("voter.missingFingerprint"));
     return;
   }
 
   try {
     const response = await apiFetch("/api/voter/validate", {
       method: "POST",
-      body: JSON.stringify({ fingerprint: fingerprint })
+      body: JSON.stringify({ fingerprint: fingerprint }),
     });
 
     sessionToken.value = response.voterToken;
-
     election.value = {
       id: response.id,
       title: response.title,
       description: response.description,
-      questions: (response.questions || []).map(q => ({
-        id: q.id,
-        text: q.text,
-        type: q.type,
-        minChoices: q.minChoices,
-        maxChoices: q.maxChoices,
-        options: q.options
-      }))
+      questions: (response.questions || []).map((question) => ({
+        id: question.id,
+        text: question.text,
+        type: question.type,
+        minChoices: question.minChoices,
+        maxChoices: question.maxChoices,
+        options: question.options,
+      })),
     };
     initializeAnswers(election.value.questions);
-
   } catch (error) {
     console.error("Validation error:", error);
-    errorMessage.value = error.message || "Validation failed.";
-
-  } finally {
-    loading.value = false;
+    setErrorMessage(error.message || "Validation failed.");
   }
 });
 </script>
@@ -375,6 +400,12 @@ h1 {
 
 .empty-text {
   color: #4f6671;
+}
+
+.error-message {
+  font-size: 1.2rem;
+  color: #ce3e4f;
+  border-radius: 12px;
 }
 
 @media (max-width: 720px) {

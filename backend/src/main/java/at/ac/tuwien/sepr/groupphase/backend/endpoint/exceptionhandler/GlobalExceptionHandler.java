@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -73,6 +74,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, Map.of("errors", List.of(ex.getMessage())), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
+
     /**
      * Handles {@link ValidationListException} by returning a 422 Unprocessable Entity response.
      *
@@ -85,6 +87,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ValidationErrorRestDto handleValidationException(ValidationListException e) {
         LOGGER.warn(e.getMessage(), e, HttpStatus.BAD_REQUEST);
         return new ValidationErrorRestDto(e.summary(), e.errors());
+    }
+
+    @ExceptionHandler(value = {DataIntegrityViolationException.class})
+    protected ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException ex, WebRequest request) {
+        LOGGER.error("Database integrity violation: {}", ex.getMessage());
+        return handleExceptionInternal(ex, Map.of("errors", List.of("Database constraint violation")), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
 
