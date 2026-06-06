@@ -36,34 +36,18 @@ export function useApi() {
         }
         let errorMessage = `Request failed with status ${response.status}`;
 
-        try {
-          const contentType = response.headers.get("content-type");
-          if (contentType && contentType.includes("application/json")) {
-            const errorData = await response.json();
-            if (Array.isArray(errorData)) {
-              const messages = errorData.filter((item) => typeof item === "string");
-              if (messages.length) {
-                errorMessage = messages.join(", ");
-                backendErrors = messages;
-              }
-            } else {
-              if (errorData.message) errorMessage = errorData.message;
-              if (errorData.errors) {
-                backendErrors = errorData.errors;
-                if (Array.isArray(errorData.errors)) {
-                  const messages = errorData.errors.filter((item) => typeof item === "string");
-                  if (messages.length) {
-                    errorMessage = messages.join(", ");
-                  }
-                }
-              }
-            }
-          } else {
-            const textError = await response.text();
-            if (textError) errorMessage = textError;
-          }
-        } catch (e) {
+
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const errorData = await response.json();
+          if (errorData.message) errorMessage = errorData.message;
+          if (errorData.errors) backendErrors = errorData.errors;
+        } else {
+          const textError = await response.text();
+          if (textError) errorMessage = textError;
         }
+
+   
 
         const apiError = new Error(errorMessage);
         apiError.status = response.status;
