@@ -25,6 +25,7 @@ test-frontend:
   script:
     - cd frontend
     - npm ci --legacy-peer-deps
+    - npm test
     - npm run build
   artifacts:
     paths:
