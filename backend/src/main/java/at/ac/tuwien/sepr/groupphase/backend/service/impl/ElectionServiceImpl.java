@@ -141,7 +141,8 @@ public class ElectionServiceImpl implements ElectionService {
         setQuestionsAndOptions(election);
         createVotersByElection(election);
 
-        return getElectionResponseDtoFromElection(toUpdate, election);
+        Election savedElection = electionRepository.save(election);
+        return getElectionResponseDtoFromElection(toUpdate, savedElection);
     }
 
     private void createVotersByElection(Election election) {
