@@ -71,6 +71,7 @@ public class VoterServiceImpl implements VoterService {
             election.getStatus(),
             election.getStartAt(),
             election.getEndAt(),
+            "", /// todo add election.getPublicKey()
             questionDto
         );
     }
@@ -120,6 +121,7 @@ public class VoterServiceImpl implements VoterService {
         return copyTrackingBallotForCheckstyle;
     }
 
+    /// TODO update to use new DTOs
     private PlaintextBallot getPlaintextBallot(VoterBallotDto toVote, String ballotId, String ballotStyleId) {
         return new PlaintextBallot(
             ballotId,
@@ -134,7 +136,10 @@ public class VoterServiceImpl implements VoterService {
                                       .mapToObj(optionIndex -> new PlaintextBallot.Selection(
                                           "q" + (questionIndex + 1) + "-selection-" + (optionIndex + 1),
                                           optionIndex + 1,
-                                          questionBallotDto.options().get(optionIndex).picked()
+                                          /// Todo Implement ElGamal decryption / ZKP verification here
+                                          /// // For now, stubbed to fix compilation after crypto DTO update
+                                          //questionBallotDto.options().get(optionIndex).picked()
+                                          0
                                       ))
                                       .toList();
                          return new PlaintextBallot.Contest(
