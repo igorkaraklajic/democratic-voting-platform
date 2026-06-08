@@ -13,6 +13,9 @@
         <div class="field">
           <label for="password">{{ t("register.passwordLabel") }}</label>
           <InputText id="password" v-model="form.password" type="password" :placeholder="t('register.passwordPlaceholder')" autocomplete="new-password" required />
+          <p v-if="passwordStrength" class="password-strength" :class="passwordStrength.className">
+            {{ t("changePassword.passwordStrength") }}: {{ passwordStrength.label }} ({{ passwordStrength.entropy.toFixed(1) }} bits)
+          </p>
         </div>
 
         <div class="field">
@@ -38,13 +41,17 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
+import zxcvbn from "zxcvbn";
 import { useApi } from "@/composables/useApi";
 
+//=================
+// Variables
+//=================
 const { t } = useI18n();
 const router = useRouter();
 const { apiFetch } = useApi();
@@ -58,37 +65,75 @@ const form = reactive({
   confirmPassword: "",
 });
 
-const handleRegister = async () => {
-  if (isLoading.value) {
-    return;
+const passwordStrength = computed(() => {
+  const password = form.password;
+
+  if (!password) {
+    return null;
   }
 
-  isLoading.value = true;
-  errorMessages.value = [];
+  const result = zxcvbn(password);
+  const entropy = Math.log2(Math.max(Number(result.guesses) || 1, 1));
 
-  const registrationData = validateRegistrationForm();
-  if (!registrationData) {
-    isLoading.value = false;
-    return;
+  if (entropy >= 60) {
+    return {
+      className: "strength-good",
+      label: t("changePassword.strength.good"),
+      entropy,
+    };
   }
 
-  try {
-    await apiFetch("/api/v1/authentication/register", {
-      method: "POST",
-      body: JSON.stringify(registrationData),
-    });
-
-    form.password = "";
-    form.confirmPassword = "";
-    await router.push({ name: "verification-code" });
-  } catch (error) {
-    errorMessages.value = extractErrorMessages(error);
-  } finally {
-    isLoading.value = false;
+  if (entropy >= 40) {
+    return {
+      className: "strength-okay",
+      label: t("changePassword.strength.okay"),
+      entropy,
+    };
   }
-};
 
-const validateRegistrationForm = () => {
+  return {
+    className: "strength-bad",
+    label: t("changePassword.strength.bad"),
+    entropy,
+  };
+});
+
+//=================
+// Functions
+//=================
+function handleRegister() {
+  return (async () => {
+    if (isLoading.value) {
+      return;
+    }
+
+    isLoading.value = true;
+    errorMessages.value = [];
+
+    const registrationData = validateRegistrationForm();
+    if (!registrationData) {
+      isLoading.value = false;
+      return;
+    }
+
+    try {
+      await apiFetch("/api/v1/authentication/register", {
+        method: "POST",
+        body: JSON.stringify(registrationData),
+      });
+
+      form.password = "";
+      form.confirmPassword = "";
+      await router.push({ name: "verification-code" });
+    } catch (error) {
+      errorMessages.value = extractErrorMessages(error);
+    } finally {
+      isLoading.value = false;
+    }
+  })();
+}
+
+function validateRegistrationForm() {
   const errors = [];
 
   if (form.password !== form.confirmPassword) {
@@ -105,9 +150,9 @@ const validateRegistrationForm = () => {
     email: form.email.trim(),
     password: form.password,
   };
-};
+}
 
-const extractErrorMessages = (error) => {
+function extractErrorMessages(error) {
   const backendErrors = Array.isArray(error?.backendErrors) ? error.backendErrors : [];
   const messages = backendErrors.map(formatBackendError).filter(Boolean);
 
@@ -120,9 +165,9 @@ const extractErrorMessages = (error) => {
   }
 
   return [...new Set(messages)];
-};
+}
 
-const formatBackendError = (backendError) => {
+function formatBackendError(backendError) {
   if (typeof backendError === "string") {
     return backendError;
   }
@@ -137,12 +182,12 @@ const formatBackendError = (backendError) => {
     }
 
     return Object.values(backendError)
-        .filter((value) => typeof value === "string")
-        .join(" ");
+      .filter((value) => typeof value === "string")
+      .join(" ");
   }
 
   return String(backendError);
-};
+}
 </script>
 
 <style scoped>
@@ -217,6 +262,24 @@ h1 {
 .field :deep(.p-inputtext:enabled:focus) {
   border-color: #1c8bb0;
   box-shadow: 0 0 0 3px rgba(28, 139, 176, 0.12);
+}
+
+.password-strength {
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-top: -2px;
+}
+
+.strength-good {
+  color: #137333;
+}
+
+.strength-okay {
+  color: #b26a00;
+}
+
+.strength-bad {
+  color: #d32f2f;
 }
 
 .helper-text {

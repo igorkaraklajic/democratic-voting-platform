@@ -1,92 +1,188 @@
 <template>
   <div class="auth-page">
     <div class="auth-card">
-      <p class="eyebrow">Change Password</p>
-      <h1>Change your Password</h1>
+      <p class="eyebrow">{{ t("settings.changePassword") }}</p>
+      <h1>{{ t("changePassword.title") }}</h1>
 
       <form class="change-password-form" @submit.prevent="handleChangePassword">
         <div class="field">
-          <label for="email">Email Adress</label>
-          <InputText id="email" v-model="form.email" type="email" :placeholder="'max@muster.com'" required />
+          <label for="email">{{ t("changePassword.emailLabel") }}</label>
+          <InputText id="email" v-model="form.email" type="email" :placeholder="t('changePassword.emailPlaceholder')" autocomplete="email" required />
         </div>
 
         <div class="field">
-          <label for="oldPassword">Current Password</label>
-          <InputText id="oldPassword" v-model="form.oldPassword" type="password" placeholder="password" required />
+          <label for="oldPassword">{{ t("changePassword.currentPasswordLabel") }}</label>
+          <InputText id="oldPassword" v-model="form.oldPassword" type="password" :placeholder="t('changePassword.currentPasswordPlaceholder')" autocomplete="current-password" required />
         </div>
 
         <div class="field">
-          <label for="newPassword">New Password</label>
-          <InputText id="newPassword" v-model="form.newPassword" type="password" :placeholder="'new password'" required />
+          <label for="newPassword">{{ t("changePassword.newPasswordLabel") }}</label>
+          <InputText id="newPassword" v-model="form.newPassword" type="password" :placeholder="t('changePassword.newPasswordPlaceholder')" autocomplete="new-password" required />
+          <p v-if="passwordStrength" class="password-strength" :class="passwordStrength.className">
+            {{ t("changePassword.passwordStrength") }}: {{ passwordStrength.label }} ({{ passwordStrength.entropy.toFixed(1) }} bits)
+          </p>
         </div>
 
-        <Button class="btn-primary" type="submit" :label="'Submit'" :loading="isLoading" />
+        <div class="field">
+          <label for="confirmPassword">{{ t("changePassword.confirmPasswordLabel") }}</label>
+          <InputText id="confirmPassword" v-model="form.confirmPassword" type="password" :placeholder="t('changePassword.confirmPasswordPlaceholder')" autocomplete="new-password" required />
+        </div>
+
+        <Button class="btn-primary" type="submit" :label="isLoading ? t('changePassword.submitLoading') : t('changePassword.submit')" :loading="isLoading" :disabled="isLoading" />
       </form>
 
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
       <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
 
       <div class="footer-links">
-        <RouterLink to="/settings">Back to Settings</RouterLink>
+        <RouterLink to="/settings">{{ t("changePassword.backToSettings") }}</RouterLink>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
+import zxcvbn from "zxcvbn";
 import { useApi } from "@/composables/useApi";
 
+//=================
+// Variables
+//=================
 const { t } = useI18n();
 const router = useRouter();
 const { apiFetch } = useApi();
 
 const isLoading = ref(false);
 const errorMessage = ref("");
-const successMessage =
-  ref("");
+const successMessage = ref("");
 
 const form = reactive({
   email: "",
   oldPassword: "",
   newPassword: "",
+  confirmPassword: "",
 });
 
-const handleChangePassword = async () => {
-  isLoading.value = true;
-  errorMessage.value = "";
-  successMessage.value = "";
+const passwordStrength = computed(() => {
+  const password = form.newPassword;
 
-  try {
-    await apiFetch("/api/v1/authentication", {
-      method: "PUT",
-      body: JSON.stringify({
-        email: form.email.trim(),
-        oldPassword: form.oldPassword,
-        newPassword: form.newPassword,
-      }),
-    });
+  if (!password) {
+    return null;
+  }
 
-    successMessage.value = "Success";
-    form.email = "";
-    form.oldPassword = "";
-    form.newPassword = "";
+  const result = zxcvbn(password);
+  const entropy = Math.log2(Math.max(Number(result.guesses) || 1, 1));
 
-    window.setTimeout(() => {
-      router.push({ name: "settings" });
-    }, 1500);
-  } catch (error) {
-    errorMessage.value = error.backendErrors && error.backendErrors.length > 0
-      ? error.backendErrors
-      : (error instanceof Error ? error.backendErrors : "Failed to change password");
-  } finally {
-    isLoading.value = false;
+  if (entropy >= 60) {
+    return {
+      className: "strength-good",
+      label: t("changePassword.strength.good"),
+      entropy,
+    };
+  }
+
+  if (entropy >= 40) {
+    return {
+      className: "strength-okay",
+      label: t("changePassword.strength.okay"),
+      entropy,
+    };
+  }
+
+  return {
+    className: "strength-bad",
+    label: t("changePassword.strength.bad"),
+    entropy,
   };
-};
+});
+
+//=================
+// Functions
+//=================
+function handleChangePassword() {
+  return (async () => {
+    if (isLoading.value) {
+      return;
+    }
+
+    isLoading.value = true;
+    errorMessage.value = "";
+    successMessage.value = "";
+
+    if (form.newPassword !== form.confirmPassword) {
+      errorMessage.value = t("changePassword.errors.passwordsMismatch");
+      isLoading.value = false;
+      return;
+    }
+
+    try {
+      await apiFetch("/api/v1/authentication", {
+        method: "PUT",
+        body: JSON.stringify({
+          email: form.email.trim(),
+          oldPassword: form.oldPassword,
+          newPassword: form.newPassword,
+        }),
+      });
+
+      successMessage.value = t("changePassword.messages.success");
+      form.email = "";
+      form.oldPassword = "";
+      form.newPassword = "";
+      form.confirmPassword = "";
+
+      window.setTimeout(() => {
+        router.push({ name: "settings" });
+      }, 1500);
+    } catch (error) {
+      errorMessage.value = extractErrorMessage(error);
+    } finally {
+      isLoading.value = false;
+    }
+  })();
+}
+
+function extractErrorMessage(error) {
+  const backendErrors = Array.isArray(error?.backendErrors) ? error.backendErrors : [];
+  const messages = backendErrors.map(formatBackendError).filter(Boolean);
+
+  if (messages.length > 0) {
+    return messages[0];
+  }
+
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return t("changePassword.errors.failed");
+}
+
+function formatBackendError(backendError) {
+  if (typeof backendError === "string") {
+    return backendError;
+  }
+
+  if (backendError && typeof backendError === "object") {
+    if (typeof backendError.message === "string") {
+      return backendError.message;
+    }
+
+    if (typeof backendError.defaultMessage === "string") {
+      return backendError.defaultMessage;
+    }
+
+    return Object.values(backendError)
+      .filter((value) => typeof value === "string")
+      .join(" ");
+  }
+
+  return String(backendError);
+}
 </script>
 
 <style scoped>
@@ -147,12 +243,32 @@ h1 {
   border-radius: 10px;
   font-size: 0.95rem;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .field :deep(.p-inputtext:enabled:focus) {
   border-color: #1c8bb0;
-  box: 0 0 0 3px rgba(28, 139, 176, 0.12);
+  box-shadow: 0 0 0 3px rgba(28, 139, 176, 0.12);
+}
+
+.password-strength {
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-top: -2px;
+}
+
+.strength-good {
+  color: #137333;
+}
+
+.strength-okay {
+  color: #b26a00;
+}
+
+.strength-bad {
+  color: #d32f2f;
 }
 
 .btn-primary {
