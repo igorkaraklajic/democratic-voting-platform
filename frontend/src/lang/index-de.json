@@ -120,6 +120,33 @@
       "dark": "Dunkel"
     }
   },
+  "changePassword": {
+    "title": "Passwort ändern",
+    "emailLabel": "E-Mail-Adresse",
+    "emailPlaceholder": "max{'@'}beispiel.de",
+    "currentPasswordLabel": "Aktuelles Passwort",
+    "currentPasswordPlaceholder": "Geben Sie Ihr aktuelles Passwort ein",
+    "newPasswordLabel": "Neues Passwort",
+    "newPasswordPlaceholder": "Geben Sie ein neues Passwort ein",
+    "confirmPasswordLabel": "Passwort wiederholen",
+    "confirmPasswordPlaceholder": "Passwort bestätigen",
+    "passwordStrength": "Stärke",
+    "submit": "Absenden",
+    "submitLoading": "Wird gesendet...",
+    "backToSettings": "Zurück zu den Einstellungen",
+    "strength": {
+      "good": "Gut",
+      "okay": "Okay",
+      "bad": "Schwach"
+    },
+    "messages": {
+      "success": "Passwort geändert. Weiterleitung zu den Einstellungen..."
+    },
+    "errors": {
+      "passwordsMismatch": "Die Passwörter stimmen nicht überein.",
+      "failed": "Passwort konnte nicht geändert werden"
+    }
+  },
   "register": {
     "brand": "VoteFlow",
     "title": "Registrieren",
