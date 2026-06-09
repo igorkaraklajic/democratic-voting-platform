@@ -2,26 +2,29 @@ package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionMailPreviewDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import at.ac.tuwien.sepr.groupphase.backend.service.impl.EmailService;
 import jakarta.validation.Valid;
+import jakarta.validation.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import jakarta.validation.ValidationException;
 import org.springframework.security.access.annotation.Secured;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.security.Principal;
@@ -36,6 +39,13 @@ public class ElectionEndpoint {
 
     public ElectionEndpoint(ElectionService electionService) {
         this.electionService = electionService;
+    }
+
+    @Secured("ROLE_USER")
+    @GetMapping("/mail-preview")
+    public ElectionMailPreviewDto getElectionMailPreview(@RequestParam(value = "customMail", required = false) String customMail) {
+        log.trace("getElectionMailPreview()");
+        return electionService.getElectionMailPreview(customMail);
     }
 
     @Secured("ROLE_USER")
@@ -73,15 +83,15 @@ public class ElectionEndpoint {
 
     @PostMapping("/results")
     @Secured("ROLE_USER")
-    public ElectionResultsDto getElectionResults(@RequestBody @Valid ElectionDecryptDto electionDecryptDto, Principal principal) throws NotFoundException, ValidationException {
-        log.trace("getElectionResults({})", electionDecryptDto);
+    public ElectionResultsDto getElectionResults(@RequestBody @Valid ElectionResultsRequestDto electionResultsRequestDto, Principal principal) throws NotFoundException, ValidationException {
+        log.trace("getElectionResults({})", electionResultsRequestDto);
         String creatorEmail = principal.getName();
-        return electionService.getElectionResults(electionDecryptDto, creatorEmail);
+        return electionService.getElectionResults(electionResultsRequestDto, creatorEmail);
     }
 
     @Secured("ROLE_USER")
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    // See if really neccessary: @ResponseStatus(HttpStatus . NO_CONTENT)
     public void deleteElection(@PathVariable("id") long id, Principal principal) throws NotFoundException, ValidationListException {
         log.trace("deleteElection({})", id);
         String creatorEmail = principal.getName();

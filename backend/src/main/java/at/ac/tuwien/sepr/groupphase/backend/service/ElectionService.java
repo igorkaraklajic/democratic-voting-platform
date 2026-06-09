@@ -1,10 +1,11 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionMailPreviewDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import jakarta.validation.ValidationException;
@@ -47,10 +48,10 @@ public interface ElectionService {
     /**
      * Returns the final results.
      *
-     * @param electionDecryptDto content of the election to be decrypted
+     * @param electionResultsRequestDto content of the election to be decrypted
      * @return the decrypted tally with results
      */
-    ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto, String creatorEmail) throws NotFoundException, ValidationException;
+    ElectionResultsDto getElectionResults(ElectionResultsRequestDto electionResultsRequestDto, String creatorEmail) throws NotFoundException, ValidationException;
 
     /**
      * Deletes an election and all associated data.
@@ -58,4 +59,12 @@ public interface ElectionService {
      * @param id identifier of the election
      */
     void deleteElection(long id, String creatorEmail) throws NotFoundException, ValidationListException;
+
+    /**
+     * Get a preview of the Mail that will be sent to the voters.
+     *
+     * @param customMailText The custom Text included in the mail
+     * @return a preview of the Mail
+     */
+    ElectionMailPreviewDto getElectionMailPreview(String customMailText);
 }

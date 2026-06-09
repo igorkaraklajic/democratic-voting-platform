@@ -3,6 +3,7 @@ package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.VoterValidationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
@@ -29,7 +30,7 @@ public class VoterEndpoint {
 
     @PermitAll
     @PostMapping("/vote")
-    public String vote(@Valid @RequestBody VoterBallotDto toVote) {
-        return voterService.castBallot(toVote);
+    public void vote(@Valid @RequestBody VoterBallotDto toVote) throws ValidationListException {
+        voterService.castBallot(toVote);
     }
 }

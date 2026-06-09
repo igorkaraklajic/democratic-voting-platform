@@ -31,7 +31,7 @@
         <p v-else class="empty-text">{{ t("voter.noQuestions") }}</p>
 
         <div class="form-actions">
-          <Button :label="t('voter.submit')" type="submit" class="btn-primary" />
+          <Button :label="t('voter.submit')" type="submit" class="btn-primary" @click="submitVote" />
           <Button :label="t('voter.emptyVote')" type="button" class="btn-secondary" @click="castEmptyVote" />
         </div>
       </form>
@@ -56,6 +56,8 @@ import Button from "primevue/button";
 import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
 import RadioButton from "primevue/radiobutton";
+import { CryptoUtils } from "@/composables/useCrypto.js";
+
 
 //=================
 // Variables
@@ -118,36 +120,7 @@ function handleSelection(question, qIndex) {
   }
 }
 
-function getPickedValue(question, optionId, answerValue) {
-  if (question.type === "SINGLE_CHOICE") {
-    return answerValue === optionId ? 1 : 0;
-  }
 
-  return answerValue?.includes(optionId) ? 1 : 0;
-}
-
-function buildQuestionPayload(question, index) {
-  const answerValue = answers.value[index];
-  return {
-    questionId: question.id,
-    options: question.options.map((option) => ({
-      optionId: option.id,
-      picked: getPickedValue(question, option.id, answerValue),
-    })),
-  };
-}
-
-function buildQuestionsPayload(questions) {
-  return questions.map(buildQuestionPayload);
-}
-
-function buildVotePayload() {
-  return {
-    voterToken: sessionToken.value,
-    electionId: election.value.id,
-    questions: buildQuestionsPayload(election.value.questions),
-  };
-}
 
 function postVote(payload) {
   return apiFetch("/api/voter/vote", {
@@ -164,35 +137,147 @@ function handleRequestError(error, fallbackMessage) {
   setErrorMessage(error.message || fallbackMessage);
 }
 
-async function submitVote() {
-  clearErrorMessage();
 
-  try {
-    const payload = buildVotePayload();
-    console.log("hallo", payload);
-    console.log(election.value.id);
-    const trackingCode = await postVote(payload);
-    console.log("Vote submitted successfully. Tracking code:", trackingCode);
-    navigateToThankYou();
-  } catch (error) {
-    handleRequestError(error, "Stimmabgabe fehlgeschlagen.");
-  }
-}
+/**
+ * Helper function to handle all encryption and ZKP generations for a ballot.
+ * Forces all options to 0 if 'forceEmpty' is true.
+ * @param {Array} questionsList - Vue ref value containing questions and options
+ * @param {string} publicKeyStr - The election public key string
+ * @param {boolean} forceEmpty - If true, treats all selections as 0
+ * @returns {Array} The encrypted and formatted questions payload
+ */
+function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty = false) {
+  const h = BigInt(publicKeyStr);
 
-async function castEmptyVote() {
-  clearErrorMessage();
-  try {
-    const payload = buildVotePayload();
-    await postVote(payload);
-    navigateToThankYou();
-  } catch (error) {
-    handleRequestError(error, "empty vote failed.");
-  }
+  return questionsList.map((q, qIndex) => {
+    const currentAnswer = answersState[qIndex];
+
+    // Encrypt every individual option & generate its individual ZKP
+    const encryptedOptionsData = q.options.map((opt) => {
+      let isSelected = false;
+
+      // If forceEmpty is true, we force the vote to 0n, otherwise read selection
+      if (!forceEmpty && currentAnswer !== undefined && currentAnswer !== null) {
+        if (q.type === "SINGLE_CHOICE") {
+          // Single choice stores a single option ID string
+          isSelected = currentAnswer === opt.id;
+        } else if (q.type === "MULTIPLE_CHOICE" && Array.isArray(currentAnswer)) {
+          // Multiple choice stores an array of option ID strings
+          isSelected = currentAnswer.includes(opt.id);
+        }
+      }
+      const m = isSelected ? 1n : 0n;
+
+      const encryption = CryptoUtils.encryptOption(m, h);
+      const disjunctiveZkp = CryptoUtils.generateDisjunctiveZkp(m, encryption.x, encryption.y, encryption.r, h);
+
+      return {
+        optionId: opt.id, // keep  reference for mapping if needed
+        x: encryption.x.toString(),
+        y: encryption.y.toString(),
+        r: encryption.r, // temporary tracking for overall ZKP calculation
+        disjunctiveZkp
+      };
+    });
+
+    // Generate the overall sum ZKP for this entire question
+    const expectedSum = forceEmpty ? 0n : 1n;
+    const overallZkp = CryptoUtils.generateOverallZkp(encryptedOptionsData, h, expectedSum);
+
+
+    // Format to clean payload (strip out 'r' so it's not leaked to backend!)
+    return {
+      questionId: q.id,
+      options: encryptedOptionsData.map(o => ({
+        optionId: o.optionId,
+        x: o.x,
+        y: o.y,
+        disjunctiveZkp: o.disjunctiveZkp
+      })),
+
+      overallZkp: {
+        overallEvalue: overallZkp.overallEvalue,
+        overallSvalue: overallZkp.overallSvalue,
+        x: overallZkp.x,
+        y: overallZkp.y
+      }
+    };
+  });
 }
 
 //=================
 // Lifecycle
 //=================
+
+
+async function submitVote() {
+  clearErrorMessage();
+
+  if (!election.value?.publicKey) {
+    setErrorMessage("Loading encryption parameters, please wait and try again.");
+    return;
+  }
+
+  try {
+    const encryptedQuestions = encryptBallotData(
+      election.value.questions,
+      answers.value,
+      election.value.publicKey,
+      false
+    );
+
+    const payload = {
+      voterToken: sessionToken.value,
+      electionId: election.value.id,
+      questions: encryptedQuestions
+    };
+
+    console.log("Submitting filled ballot payload:", payload);
+
+    const trackingCode = await postVote(payload);
+    console.log("Vote submitted successfully. Tracking code:", trackingCode);
+
+    navigateToThankYou();
+  } catch (error) {
+    handleRequestError(error, "submit vote failed");
+  }
+}
+
+async function castEmptyVote() {
+  clearErrorMessage();
+
+  if (!election.value?.publicKey) {
+    setErrorMessage("Loading encryption parameters, please wait and try again.");
+    return;
+  }
+
+  try {
+    //Process encryption forcing forceEmpty = true
+    const encryptedQuestions = encryptBallotData(
+      election.value.questions,
+      answers.value,
+      election.value.publicKey,
+      true
+    );
+
+    const payload = {
+      voterToken: sessionToken.value,
+      electionId: election.value.id,
+      questions: encryptedQuestions
+    };
+
+    console.log("Submitting clean empty ballot payload:", payload);
+
+    const trackingCode = await postVote(payload);
+    console.log("Empty vote submitted successfully. Tracking code:", trackingCode);
+
+    navigateToThankYou();
+  } catch (error) {
+    handleRequestError(error, "Failed to submit empty vote.");
+  }
+}
+
+
 onMounted(async () => {
   clearErrorMessage();
   const fingerprint = route.query.fingerprint;
@@ -212,6 +297,7 @@ onMounted(async () => {
       id: response.id,
       title: response.title,
       description: response.description,
+      publicKey: response.publicKey,
       questions: (response.questions || []).map((question) => ({
         id: question.id,
         text: question.text,

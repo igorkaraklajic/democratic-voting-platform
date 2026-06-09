@@ -207,7 +207,10 @@
     "edit": "Edit",
     "home": "Home",
     "loading": "Loading Data...",
-    "maxChoicesExceeded": "Oops! A maximum of {maxChoices} answers is allowed here."
+    "maxChoicesExceeded": "Oops! A maximum of {maxChoices} answers is allowed here.",
+    "mailPreviewTitle": "Invitation email",
+    "mailPreviewLoading": "Loading email preview...",
+    "mailPreviewError": "Email preview could not be loaded."
   },
   "voter": {
     "brand": "VoteFlow",
@@ -267,6 +270,9 @@
     "addQuestion": "Add Another Question",
     "customMailLabel": "Custom mail text",
     "customMailPlaceholder": "Enter custom email text for voters",
+    "mailPreviewTitle": "Email preview",
+    "mailPreviewLoading": "Loading email preview...",
+    "mailPreviewError": "Email preview could not be loaded.",
     "votersLabel": "Voters",
     "voterEmailPlaceholder": "Enter voter email",
     "orUploadCsv": "Or upload CSV",

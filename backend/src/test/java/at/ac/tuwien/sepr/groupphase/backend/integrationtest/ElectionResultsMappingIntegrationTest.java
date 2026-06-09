@@ -1,35 +1,16 @@
 package at.ac.tuwien.sepr.groupphase.backend.integrationtest;
 
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.create.VoterCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.result.QuestionResultDto;
-import at.ac.tuwien.sepr.groupphase.backend.entity.QuestionType;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.time.OffsetDateTime;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

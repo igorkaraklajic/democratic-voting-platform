@@ -109,6 +109,12 @@
       <div class="field field-full">
         <label for="custom-mail">{{ t("createElection.customMailLabel") }}</label>
         <Textarea id="custom-mail" v-model="customMail" autoResize rows="5" :placeholder="t('createElection.customMailPlaceholder')" />
+        <MailPreview
+            :custom-mail="debouncedCustomMail"
+            :title="t('createElection.mailPreviewTitle')"
+            :loading-label="t('createElection.mailPreviewLoading')"
+            :error-label="t('createElection.mailPreviewError')"
+        />
       </div>
       <div class="form-section">
         <div class="form-grid">
@@ -175,15 +181,21 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import InputText from "primevue/inputtext";
 import Textarea from "primevue/textarea";
 import DatePicker from "primevue/datepicker";
+import MailPreview from "@/components/MailPreview.vue";
 import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
+import { CryptoUtils } from "@/composables/useCrypto";
+import { CryptoConstants } from "@/composables/CryptoConstants.js";
+import { useElectionPrivateKeyStore } from '@/stores/ElectionPrivateKeyStore.js';
 
+const isSaving = ref(false);
+const keyStore = useElectionPrivateKeyStore();
 const { t } = useI18n();
 const { apiFetch } = useApi();
 const notifications = useNotifications();
@@ -197,6 +209,8 @@ const globalErrorMessage = ref("");
 const title = ref("");
 const description = ref("");
 const customMail = ref("");
+const debouncedCustomMail = ref("");
+let debounceTimer = null;
 const startAt = ref(null);
 const endAt = ref(null);
 const minDate = ref(new Date());
@@ -373,7 +387,27 @@ const home = () => {
   router.push("/home");
 };
 
+const createKeyPair = () => {
+  let r = CryptoUtils.getSecureRandomBigInt(CryptoConstants.Q)
+  let h = CryptoUtils.Exp(CryptoConstants.G, r, CryptoConstants.P)
+  return {
+    privateKey: r,
+    publicKey: h
+  };
+}
+
 const saveElection = async () => {
+  let publicKey = null;
+  let privateKey = null;
+
+  if (!isEditMode.value) {
+    const keyPair = createKeyPair();
+    publicKey = keyPair.publicKey;
+    privateKey = keyPair.privateKey;
+
+    keyStore.setPrivateKey(privateKey);
+  }
+
   globalErrorMessage.value = "";
   backendErrors.value = [];
   const method = isEditMode.value ? "PUT" : "POST";
@@ -393,7 +427,9 @@ const saveElection = async () => {
     voters: voters.value.map((address) => ({
       email: address,
     })),
+    ...(publicKey && { publicKey: publicKey.toString() }),
     customMail: customMail.value,
+    publicKey: publicKey?.toString()
   };
   //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
@@ -407,10 +443,13 @@ const saveElection = async () => {
       notifications.success(t("createElection.messages.created"));
 
       console.log("API response after update:", result);
-      router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
+      if (result && result.electionId) {
+        router.push(`/key-display?electionId=${result.electionId}`);
+      } else {
+        console.error("electionId konnte nicht ausgelesen werden, obwohl result existiert:", result);
+      }
     } else {
       notifications.success(t("createElection.messages.updated"));
-      router.push(`/key-display?electionId=${result.electionId}&secretKey=${encodeURIComponent(result.secretKey)}`);
     }
   } catch (error) {
     console.error("Error of button:", error);
@@ -447,6 +486,18 @@ const formatErrorMessage = (errorStr) => {
 
   return errorStr;
 };
+
+watch(customMail, (newValue) => {
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    debouncedCustomMail.value = newValue;
+  }, 650);
+});
+
+onUnmounted(() => {
+  if (debounceTimer) clearTimeout(debounceTimer);
+});
+
 </script>
 
 <style scoped>
