@@ -419,7 +419,8 @@ const saveElection = async () => {
       email: address,
     })),
     ...(publicKey && { publicKey: publicKey.toString() }),
-    customMail: customMail.value
+    customMail: customMail.value,
+    publicKey: publicKey?.toString()
   };
   //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
@@ -433,7 +434,11 @@ const saveElection = async () => {
       notifications.success(t("createElection.messages.created"));
 
       console.log("API response after update:", result);
-      router.push(`/key-display?electionId=${result.electionId}`);
+      if (result && result.electionId) {
+        router.push(`/key-display?electionId=${result.electionId}`);
+      } else {
+        console.error("electionId konnte nicht ausgelesen werden, obwohl result existiert:", result);
+      }
     } else {
       notifications.success(t("createElection.messages.updated"));
     }

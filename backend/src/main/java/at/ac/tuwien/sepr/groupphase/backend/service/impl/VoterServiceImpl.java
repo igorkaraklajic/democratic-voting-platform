@@ -1,43 +1,53 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
+import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
-import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
+import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedVoteEntity;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.OptionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
-import electionguard.ballot.EncryptedBallot;
-import electionguard.ballot.PlaintextBallot;
+import at.ac.tuwien.sepr.groupphase.backend.service.ZkpVerificationService;
 import jakarta.validation.ValidationException;
-import kotlin.Pair;
+
+import java.math.BigInteger;
 import java.security.SecureRandom;
+
+import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @Service
 public class VoterServiceImpl implements VoterService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final VoterRepository voterRepository;
-    private final ElectionGuardService electionGuardService;
+    private final ZkpVerificationService zkpVerificationService;
+    private final OptionRepository optionRepository;
 
     private final EncryptedBallotEntityRepository encryptedBallotEntityRepository;
 
-    public VoterServiceImpl(VoterRepository voterRepository, ElectionGuardService electionGuardService,  EncryptedBallotEntityRepository encryptedBallotEntityRepository) {
+    public VoterServiceImpl(
+        VoterRepository voterRepository,
+        EncryptedBallotEntityRepository encryptedBallotEntityRepository,
+        ZkpVerificationService zkpVerificationService,
+        OptionRepository optionRepository) {
+        this.optionRepository = optionRepository;
         this.voterRepository = voterRepository;
-        this.electionGuardService = electionGuardService;
+        this.zkpVerificationService = zkpVerificationService;
         this.encryptedBallotEntityRepository = encryptedBallotEntityRepository;
     }
 
@@ -71,14 +81,19 @@ public class VoterServiceImpl implements VoterService {
             election.getStatus(),
             election.getStartAt(),
             election.getEndAt(),
-            "", /// todo add election.getPublicKey()
+            election.getPublicKey(),
             questionDto
         );
     }
 
     @Override
     @Transactional
-    public String castBallot(VoterBallotDto toVote) throws ValidationException {
+    public void castBallot(VoterBallotDto toVote) throws ValidationException, ValidationListException {
+
+        final BigInteger valP = CryptoConstants.valP;
+
+        //TODO Validate that each question and option in the tovote entity references the election that it should reference according to the voter token
+
         if (toVote.voterToken() == null || toVote.voterToken().isBlank()) {
             throw new ValidationException("Invalid session: No voting token provided.");
         }
@@ -91,68 +106,79 @@ public class VoterServiceImpl implements VoterService {
             throw new ValidationException("Your voting session has expired. Please reload the link from your email.");
         }
 
-        if (voter.getStatus().equals(VoterStatus.VOTED)) {
+        if (!voter.getStatus().equals(VoterStatus.INVITED)) {
             throw new ValidationException("Vote has already been cast.");
         }
 
-        // Do not mark voter as voted until ballot is successfully encrypted and stored.
         Election election = voter.getElection();
+        BigInteger h = new BigInteger(election.getPublicKey());
 
-        String ballotId = java.util.UUID.randomUUID().toString();
-        String ballotStyleId = election.getContainer().component1().getBallotStyles().getFirst().getBallotStyleId();
+        ArrayList<String> errors = new ArrayList<>();
 
-        PlaintextBallot officialEgBallot = getPlaintextBallot(toVote, ballotId, ballotStyleId);
-        Pair<EncryptedBallot, String> pair = electionGuardService.encrypt(election.getContainer(), officialEgBallot);
 
-        EncryptedBallotEntity encryptedBallotEntity = new EncryptedBallotEntity(pair.getFirst(), election);
-        encryptedBallotEntityRepository.save(encryptedBallotEntity);
 
-        // Now mark the voter as having voted and overwrite the fingerprint so it cannot be reused.
+        EncryptedBallotEntity ballotEntity = new EncryptedBallotEntity();
+        ballotEntity.setElection(election);
+
+        List<EncryptedVoteEntity> voteList = new ArrayList<>();
+
+        for (QuestionBallotDto question : toVote.questions()) {
+            BigInteger computedX = BigInteger.ONE;
+            BigInteger computedY = BigInteger.ONE;
+            for (OptionBallotDto option : question.options()) {
+                if (!zkpVerificationService.verifyDisjunctiveZkp(option.x(), option.y(), option.disjunctiveZkp(), h)) {
+                    errors.add("Disjunctive Zero Knowledge Proof could not be verified.");
+                }
+
+                BigInteger optX = new BigInteger(option.x());
+                BigInteger optY = new BigInteger(option.y());
+
+                if (optX.signum() <= 0 || optY.signum() <= 0) {
+                    errors.add("Option ciphertext components must be positive.");
+                    continue;
+                }
+
+                computedX = computedX.multiply(optX.mod(valP)).mod(valP);
+                computedY = computedY.multiply(optY.mod(valP)).mod(valP);
+            }
+
+            BigInteger overallX = new BigInteger(question.overallZkp().x());
+            BigInteger overallY = new BigInteger(question.overallZkp().y());
+
+            if (overallX.signum() <= 0 || overallY.signum() <= 0) {
+                errors.add("Overall ciphertext components must be positive.");
+            } else if (!computedX.equals(overallX) || !computedY.equals(overallY)) {
+                errors.add("Overall Zero Knowledge Proof is not just all options multiplied");
+            }
+
+            //for single choice its 1L
+            if (!zkpVerificationService.verifyOverallZkp(question.overallZkp(), h, 1L)) {
+                errors.add("Overall Zero Knowledge Proof could not be verified.");
+            }
+
+            for (OptionBallotDto option : question.options()) {
+                EncryptedVoteEntity vote = new EncryptedVoteEntity();
+                vote.setBallot(ballotEntity);
+                vote.setOption(optionRepository.getReferenceById(option.optionId()));
+                vote.setCiphertextX(option.x());
+                vote.setCiphertextY(option.y());
+                voteList.add(vote);
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            throw new ValidationListException("Casting the Vote Failed", errors);
+        }
+
+        ballotEntity.setVotes(voteList);
+        ballotEntity.setVoterToken(toVote.voterToken()); //TODO discuss in the team when and how the voter token should be sent
+
         voter.setStatus(VoterStatus.VOTED);
-        byte[] randomBytes = new byte[32];
-        SECURE_RANDOM.nextBytes(randomBytes);
-        String randomFingerprint = java.util.HexFormat.of().formatHex(randomBytes);
-        voter.setVoterFingerprint(randomFingerprint);
         voter.setVotingToken(null);
         voter.setTokenExpiry(null);
         voterRepository.save(voter);
 
-        final String copyTrackingBallotForCheckstyle = pair.getSecond();
-        return copyTrackingBallotForCheckstyle;
-    }
-
-    /// TODO update to use new DTOs
-    private PlaintextBallot getPlaintextBallot(VoterBallotDto toVote, String ballotId, String ballotStyleId) {
-        return new PlaintextBallot(
-            ballotId,
-            ballotStyleId,
-            //same idea as the one in createManifest()
-            //the id's must match the one's in the manifest
-            IntStream.range(0, toVote.questions().size())
-                     .mapToObj(questionIndex -> {
-                         QuestionBallotDto questionBallotDto = toVote.questions().get(questionIndex);
-                         List<PlaintextBallot.Selection> egSelections =
-                             IntStream.range(0, questionBallotDto.options().size())
-                                      .mapToObj(optionIndex -> new PlaintextBallot.Selection(
-                                          "q" + (questionIndex + 1) + "-selection-" + (optionIndex + 1),
-                                          optionIndex + 1,
-                                          /// Todo Implement ElGamal decryption / ZKP verification here
-                                          /// // For now, stubbed to fix compilation after crypto DTO update
-                                          //questionBallotDto.options().get(optionIndex).picked()
-                                          0
-                                      ))
-                                      .toList();
-                         return new PlaintextBallot.Contest(
-                             "question-" + (questionIndex + 1),
-                             questionIndex + 1,
-                             egSelections,
-                             Collections.emptyList()
-                         );
-                     })
-                     .toList(),
-            null,
-            null
-        );
+        encryptedBallotEntityRepository.save(ballotEntity);
     }
 }
 

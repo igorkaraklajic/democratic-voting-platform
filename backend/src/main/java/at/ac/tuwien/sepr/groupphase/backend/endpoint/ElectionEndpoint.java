@@ -3,7 +3,7 @@ package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
@@ -73,10 +73,10 @@ public class ElectionEndpoint {
 
     @PostMapping("/results")
     @Secured("ROLE_USER")
-    public ElectionResultsDto getElectionResults(@RequestBody @Valid ElectionDecryptDto electionDecryptDto, Principal principal) throws NotFoundException, ValidationException {
-        log.trace("getElectionResults({})", electionDecryptDto);
+    public ElectionResultsDto getElectionResults(@RequestBody @Valid ElectionResultsRequestDto electionResultsRequestDto, Principal principal) throws NotFoundException, ValidationException {
+        log.trace("getElectionResults({})", electionResultsRequestDto);
         String creatorEmail = principal.getName();
-        return electionService.getElectionResults(electionDecryptDto, creatorEmail);
+        return electionService.getElectionResults(electionResultsRequestDto, creatorEmail);
     }
 
     @Secured("ROLE_USER")

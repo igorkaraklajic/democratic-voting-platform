@@ -16,5 +16,5 @@ public record QuestionResultDto(
     QuestionType type,
     int minChoices,
     int maxChoices,
-    List<OptionResultDto> options
+    List<OptionEncryptedResultDto> options
 ) {}

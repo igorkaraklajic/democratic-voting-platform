@@ -1,8 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.entity;
 
-import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
-import at.ac.tuwien.sepr.groupphase.backend.converter.ElectionContainerConverter;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
@@ -13,7 +11,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.Convert;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
@@ -51,12 +48,14 @@ public class Election {
     private List<Voter> voters;
     @Column(columnDefinition = "TEXT")
     private String customMail;
-    @Convert(converter = ElectionContainerConverter.class)
-    @Column(columnDefinition = "TEXT")
-    private ElectionContainer container;
     @OneToMany(mappedBy = "election", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<EncryptedBallotEntity> encryptedBallots = new ArrayList<>();
+    @NotNull
+    @Column(columnDefinition = "TEXT")
+    private String publicKey;
+
+
 
     //constructors
     public Election() {
@@ -64,8 +63,8 @@ public class Election {
 
     public Election(Long id, Long creatorId, String title,
                     String description, ElectionStatus status, OffsetDateTime startAt,
-                    OffsetDateTime endAt, List<Question> questions, List<Voter> voters, ElectionContainer container,
-                    String customMail) {
+                    OffsetDateTime endAt, List<Question> questions, List<Voter> voters,
+                    String customMail, String publicKey) {
         this.id = id;
         this.creatorId = creatorId;
         this.title = title;
@@ -75,8 +74,8 @@ public class Election {
         this.endAt = endAt;
         this.questions = questions != null ? questions : new ArrayList<>();
         this.voters = voters != null ? voters : new ArrayList<>();
-        this.container = container;
         this.customMail = customMail;
+        this.publicKey = publicKey;
     }
 
     //getters and setters
@@ -161,14 +160,6 @@ public class Election {
         this.customMail = customMail;
     }
 
-    public ElectionContainer getContainer() {
-        return container;
-    }
-
-    public void setContainer(ElectionContainer container) {
-        this.container = container;
-    }
-
     public List<EncryptedBallotEntity> getEncryptedBallots() {
         return encryptedBallots;
     }
@@ -176,4 +167,13 @@ public class Election {
     public void setEncryptedBallots(List<EncryptedBallotEntity> encryptedBallots) {
         this.encryptedBallots = encryptedBallots;
     }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    public void setPublicKey(String publicKey) {
+        this.publicKey = publicKey;
+    }
+
 }

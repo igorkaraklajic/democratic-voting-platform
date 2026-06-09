@@ -2,6 +2,7 @@ package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 
 public interface VoterService {
 
@@ -17,7 +18,6 @@ public interface VoterService {
      * Casts a ballot for a voter.
      *
      * @param toVote the ballot to be cast
-     * @return a DTO with all the necessary information for the voter
      */
-    String castBallot(VoterBallotDto toVote);
+    void castBallot(VoterBallotDto toVote) throws ValidationListException;
 }

@@ -1,15 +1,15 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.ElectionContainer;
-import at.ac.tuwien.sepr.groupphase.backend.ElectionGuardService;
+import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.result.OptionResultDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.result.OptionEncryptedResultDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.QuestionResultDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
+import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedVoteEntity;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
@@ -24,27 +24,19 @@ import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
-import electionguard.ballot.DecryptedTallyOrBallot;
-import electionguard.ballot.DecryptedTallyOrBallot.Contest;
-import electionguard.ballot.DecryptedTallyOrBallot.Selection;
-import electionguard.ballot.Manifest;
-import electionguard.keyceremony.KeyCeremonyTrustee;
-import electionguard.tally.AccumulateTally;
-import electionguard.util.ErrorMessages;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ValidationException;
-import kotlin.Pair;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -55,20 +47,17 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionRepository electionRepository;
     private final ElectionMapper electionMapper;
     private final ElectionValidator electionValidator;
-    private final ElectionGuardService electionGuardService;
     private final VoterRepository voterRepository;
     private final UserRepository userRepository;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
                                ElectionValidator electionValidator,
-                               ElectionGuardService electionGuardService,
                                VoterRepository voterRepository,
                                UserRepository userRepository) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
-        this.electionGuardService = electionGuardService;
         this.voterRepository = voterRepository;
         this.userRepository = userRepository;
     }
@@ -135,13 +124,10 @@ public class ElectionServiceImpl implements ElectionService {
         election.setId(id);
         election.setStatus(ElectionStatus.SCHEDULED);
         election.setCreatorId(creator.getId());
-        if (old.getContainer() != null) {
-            election.setContainer(old.getContainer());
-        }
         setQuestionsAndOptions(election);
         createVotersByElection(election);
 
-        return getElectionResponseDtoFromElection(toUpdate, election);
+        return null; //TODO
     }
 
     private void createVotersByElection(Election election) {
@@ -192,39 +178,24 @@ public class ElectionServiceImpl implements ElectionService {
         setQuestionsAndOptions(election);
         createVotersByElection(election);
         election.setStatus(ElectionStatus.SCHEDULED);
+        election.setPublicKey(toCreate.publicKey());
 
         Election savedElection = electionRepository.save(election);
-        return getElectionResponseDtoFromElection(toCreate, savedElection);
+
+        return new ElectionResponseDto(savedElection.getId());
+
     }
 
-
-    /**
-     * Initializes the ElectionGuard cryptographic container, links it to the election.
-     * and saves the finalized entity to the database before mapping it to a response DTO.
-     *
-     * @param toCreate the Data Transfer Object containing the initial setup configuration for the election
-     * @param election the core election database entity being prepared for initialization and storage
-     * @return an ElectionResponseDto containing the saved election data and generated cryptographic trustee details
-     */
-    private ElectionResponseDto getElectionResponseDtoFromElection(ElectionCreateDto toCreate, Election election) {
-
-        Pair<ElectionContainer, KeyCeremonyTrustee> result = electionGuardService.initializeElection(toCreate);
-        ElectionContainer electionContainer = result.getFirst();
-        KeyCeremonyTrustee secretKey = result.getSecond();
-        election.setContainer(electionContainer);
-
-        return electionMapper.toResponseDto(election, electionGuardService.createKeyCeremonyTrustee(secretKey));
-    }
 
     @Override
     @Transactional
-    public ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto, String creatorEmail) throws NotFoundException, ValidationException {
+    public ElectionResultsDto getElectionResults(ElectionResultsRequestDto electionResultsRequestDto, String creatorEmail) throws NotFoundException, ValidationException {
 
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
 
 
-        Election election =  electionRepository.getReferenceById(electionDecryptDto.electionId());
+        Election election =  electionRepository.getReferenceById(electionResultsRequestDto.electionId());
 
         if (!election.getCreatorId().equals(creator.getId())) {
             throw new ValidationException("Election created by someone else. Permission denied");
@@ -236,99 +207,46 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
         List<EncryptedBallotEntity> ballots = election.getEncryptedBallots();
-        AccumulateTally accumulateTally = electionGuardService.createTally(election.getContainer());
 
-        for (EncryptedBallotEntity entity : ballots) {
-            ErrorMessages tallyErrors = new ErrorMessages("TallyError", 1);
-            boolean success = accumulateTally.addCastBallot(entity.getEncryptedBallot(), tallyErrors);
+        // This code creates a mapping where each key is an Option ID
+        // and the value is a list of all votes cast for that specific option across all ballots.
+        Map<Long, List<EncryptedVoteEntity>> votesByOption = ballots.stream()
+            .flatMap(ballot -> ballot.getVotes().stream())
+            .collect(Collectors.groupingBy(vote -> vote.getOption().getId()));
 
-            if (!success) {
-                throw new RuntimeException("Failed to add ballot: " + tallyErrors);
+        BigInteger p = CryptoConstants.valP;
+
+        ArrayList<QuestionResultDto> questionResults = new ArrayList<>();
+
+        // this big loop multiplies all ballots for each option and creates the dto.
+        for (Question question : election.getQuestions()) {
+            ArrayList<OptionEncryptedResultDto> optionResults = new ArrayList<>();
+
+            for (Option option : question.getOptions()) {
+                long optionId = option.getId();
+
+                List<EncryptedVoteEntity> votesForSpecificOption = votesByOption.get(optionId);
+
+                BigInteger aggregatedX = BigInteger.ONE;
+                BigInteger aggregatedY = BigInteger.ONE;
+
+                for (EncryptedVoteEntity vote : votesForSpecificOption) {
+                    aggregatedX = aggregatedX.multiply(new BigInteger(vote.getCiphertextX())).mod(p);
+                    aggregatedY = aggregatedY.multiply(new BigInteger(vote.getCiphertextY())).mod(p);
+                }
+
+                optionResults.add(new OptionEncryptedResultDto(
+                    option.getId(), option.getText(), aggregatedX.toString(), aggregatedY.toString()));
             }
+
+            questionResults.add(new QuestionResultDto(question.getId(), question.getText(), question.getType(),
+                question.getMinChoices(), question.getMaxChoices(), optionResults));
         }
 
-        DecryptedTallyOrBallot result = electionGuardService.decrypt(accumulateTally, electionDecryptDto.secretKey(), election.getContainer().getInitialized());
-        if (result == null) {
-            throw new ValidationException("Could not decrypt the tally with the provided secret key");
-        }
+        ElectionResultsDto resultDto = new ElectionResultsDto(election.getId(), election.getTitle(),
+            election.getDescription(), election.getStartAt(), election.getEndAt(), questionResults);
 
-        return new ElectionResultsDto(
-            election.getId(),
-            election.getTitle(),
-            election.getDescription(),
-            election.getStartAt(),
-            election.getEndAt(),
-            mapQuestionResults(election, result)
-        );
-    }
-
-    private List<QuestionResultDto> mapQuestionResults(Election election, DecryptedTallyOrBallot result) {
-        // ElectionGuard returns only its own IDs. The persisted manifest sequence is the bridge back to DB rows.
-        List<Question> questionsByManifestOrder = election.getQuestions().stream()
-            .sorted(Comparator.comparing(Question::getId, Comparator.nullsLast(Comparator.naturalOrder())))
-            .toList();
-        Map<String, Manifest.ContestDescription> manifestContestsById = election.getContainer().getManifest().getContests().stream()
-            .collect(Collectors.toMap(Manifest.ContestDescription::getContestId, Function.identity()));
-
-        return result.getContests().stream()
-            .map(contest -> mapQuestionResult(contest, questionsByManifestOrder, manifestContestsById))
-            .toList();
-    }
-
-    private QuestionResultDto mapQuestionResult(Contest contest, List<Question> questionsByManifestOrder,
-                                                Map<String, Manifest.ContestDescription> manifestContestsById) {
-        Manifest.ContestDescription manifestContest = manifestContestsById.get(contest.getContestId());
-        if (manifestContest == null) {
-            throw new IllegalStateException("No manifest contest found for ElectionGuard id " + contest.getContestId());
-        }
-
-        Question question = getByManifestSequence(questionsByManifestOrder, manifestContest.getSequenceOrder(), "question", contest.getContestId());
-
-        return new QuestionResultDto(
-            question.getId(),
-            question.getText(),
-            question.getType(),
-            question.getMinChoices(),
-            question.getMaxChoices(),
-            mapOptionResults(contest, manifestContest, question)
-        );
-    }
-
-    private List<OptionResultDto> mapOptionResults(Contest contest, Manifest.ContestDescription manifestContest, Question question) {
-        List<Option> optionsByManifestOrder = question.getOptions().stream()
-            .sorted(Comparator.comparing(Option::getId, Comparator.nullsLast(Comparator.naturalOrder())))
-            .toList();
-        Map<String, Manifest.SelectionDescription> manifestSelectionsById = manifestContest.getSelections().stream()
-            .collect(Collectors.toMap(Manifest.SelectionDescription::getSelectionId, Function.identity()));
-
-        return contest.getSelections().stream()
-            .map(selection -> mapOptionResult(selection, optionsByManifestOrder, manifestSelectionsById))
-            .toList();
-    }
-
-    private OptionResultDto mapOptionResult(Selection selection, List<Option> optionsByManifestOrder,
-                                            Map<String, Manifest.SelectionDescription> manifestSelectionsById) {
-        Manifest.SelectionDescription manifestSelection = manifestSelectionsById.get(selection.getSelectionId());
-        if (manifestSelection == null) {
-            throw new IllegalStateException("No manifest selection found for ElectionGuard id " + selection.getSelectionId());
-        }
-
-        Option option = getByManifestSequence(optionsByManifestOrder, manifestSelection.getSequenceOrder(), "option", selection.getSelectionId());
-
-        return new OptionResultDto(
-            option.getId(),
-            option.getText(),
-            selection.getTally()
-        );
-    }
-
-    private <T> T getByManifestSequence(List<T> databaseEntities, int sequenceOrder, String entityName, String electionGuardId) {
-        if (sequenceOrder < 1 || sequenceOrder > databaseEntities.size()) {
-            throw new IllegalStateException(
-                "Cannot map ElectionGuard " + entityName + " id " + electionGuardId + " with sequence " + sequenceOrder + " to a database " + entityName
-            );
-        }
-        return databaseEntities.get(sequenceOrder - 1);
+        return resultDto;
     }
 
     @Override
