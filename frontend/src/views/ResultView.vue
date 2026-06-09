@@ -96,6 +96,8 @@ import { onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useApi } from "@/composables/useApi";
+import { CryptoConstants } from "@/composables/CryptoConstants.js";
+import { useElectionPrivateKeyStore } from "@/stores/ElectionPrivateKeyStore.js";
 
 //=================
 // Variables
@@ -103,6 +105,7 @@ import { useApi } from "@/composables/useApi";
 const { t } = useI18n();
 const { apiFetch } = useApi();
 const route = useRoute();
+const keyStore = useElectionPrivateKeyStore();
 
 const election = ref(null);
 const loading = ref(true);
@@ -128,6 +131,172 @@ function formatDateTime(value) {
     minute: "2-digit",
     hour12: false,
   }).format(date);
+}
+
+function toBigInt(value) {
+  if (typeof value === "bigint") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return BigInt(value);
+  if (typeof value === "string" && value.trim() !== "") return BigInt(value.trim());
+  return null;
+}
+
+function modPow(base, exponent, modulus) {
+  if (modulus === 1n) return 0n;
+
+  let result = 1n;
+  let currentBase = ((base % modulus) + modulus) % modulus;
+  let currentExponent = exponent;
+
+  while (currentExponent > 0n) {
+    if (currentExponent % 2n === 1n) {
+      result = (result * currentBase) % modulus;
+    }
+
+    currentExponent /= 2n;
+    currentBase = (currentBase * currentBase) % modulus;
+  }
+
+  return result;
+}
+
+function parseSecretKeyInput(value) {
+  const trimmedValue = value.trim();
+
+  if (!trimmedValue) {
+    return null;
+  }
+
+  if (!trimmedValue.startsWith("{") && !trimmedValue.startsWith("[") && !trimmedValue.startsWith('"')) {
+    return trimmedValue;
+  }
+
+  try {
+    return JSON.parse(trimmedValue);
+  } catch {
+    return trimmedValue;
+  }
+}
+
+function serializeSecretKeyInput(value) {
+  const parsedValue = parseSecretKeyInput(value);
+  if (parsedValue === null) {
+    return null;
+  }
+
+  if (typeof parsedValue === "string") {
+    return parsedValue;
+  }
+
+  return JSON.stringify(parsedValue);
+}
+
+function getPrivateKeyFromSecret(secretKey) {
+  if (secretKey == null) {
+    return null;
+  }
+
+  if (typeof secretKey === "bigint") {
+    return secretKey;
+  }
+
+  if (typeof secretKey === "number" && Number.isFinite(secretKey)) {
+    return BigInt(secretKey);
+  }
+
+  if (typeof secretKey === "string") {
+    const trimmedValue = secretKey.trim();
+    if (!trimmedValue) {
+      return null;
+    }
+
+    if (/^0x[0-9a-f]+$/i.test(trimmedValue) || /^-?[0-9]+$/.test(trimmedValue)) {
+      return BigInt(trimmedValue);
+    }
+
+    return null;
+  }
+
+  if (typeof secretKey === "object") {
+    const candidateKey = secretKey.privateKey ?? secretKey.secretKey ?? secretKey.key_share ?? secretKey.x_coordinate;
+    return getPrivateKeyFromSecret(candidateKey);
+  }
+
+  return null;
+}
+
+function getQuestionId(question) {
+  return question.questionId ?? question.id ?? question.question_id;
+}
+
+function getOptionId(option) {
+  return option.optionId ?? option.id ?? option.option_id;
+}
+
+function getOptionCiphertext(option) {
+  const c1 = option.c1 ?? option.cypherX ?? option.x ?? option.C1 ?? option.ciphertext?.c1 ?? option.ciphertext?.x;
+  const c2 = option.c2 ?? option.cypherY ?? option.y ?? option.C2 ?? option.ciphertext?.c2 ?? option.ciphertext?.y;
+
+  return {
+    c1: toBigInt(c1),
+    c2: toBigInt(c2),
+  };
+}
+
+function decryptTallyValue(option, privateKey, fallbackLimit) {
+  if (option.numOfVotes !== undefined && option.numOfVotes !== null && Number.isFinite(Number(option.numOfVotes))) {
+    return Number(option.numOfVotes);
+  }
+
+  const { c1, c2 } = getOptionCiphertext(option);
+
+  if (c1 === null || c2 === null || privateKey === null) {
+    return option.numOfVotes ?? null;
+  }
+
+  const p = CryptoConstants.P;
+  const generator = CryptoConstants.G;
+  const encryptedMessage = (c2 * modPow(modPow(c1, privateKey, p), p - 2n, p)) % p;
+  const searchLimit = Number.isFinite(fallbackLimit) && fallbackLimit >= 0 ? fallbackLimit : 1000;
+
+  let currentValue = 1n;
+  for (let votes = 0; votes <= searchLimit; votes += 1) {
+    if (currentValue === encryptedMessage) {
+      return votes;
+    }
+
+    currentValue = (currentValue * generator) % p;
+  }
+
+  return null;
+}
+
+function normalizeResultQuestion(question, privateKey, fallbackLimit) {
+  const options = Array.isArray(question.options)
+    ? question.options.map((option) => {
+        const decryptedVotes = decryptTallyValue(option, privateKey, fallbackLimit);
+
+        return {
+          ...option,
+          optionId: getOptionId(option),
+          numOfVotes: decryptedVotes,
+        };
+      })
+    : [];
+
+  return {
+    ...question,
+    questionId: getQuestionId(question),
+    options,
+  };
+}
+
+function normalizeResultsPayload(payload, privateKey, fallbackLimit) {
+  const questions = Array.isArray(payload?.questions) ? payload.questions.map((question) => normalizeResultQuestion(question, privateKey, fallbackLimit)) : [];
+
+  return {
+    ...payload,
+    questions,
+  };
 }
 
 async function loadElection() {
@@ -158,6 +327,7 @@ async function fetchResults() {
   resultError.value = "";
   resultText.value = "";
   resultData.value = null;
+  showRawData.value = false;
 
   if (!secretKeyText.value.trim()) {
     resultError.value = t("results.missingKey");
@@ -172,10 +342,13 @@ async function fetchResults() {
   isSubmitting.value = true;
 
   try {
+    const secretKeyPayload = serializeSecretKeyInput(secretKeyText.value);
+    const privateKey = getPrivateKeyFromSecret(parseSecretKeyInput(secretKeyText.value)) ?? getPrivateKeyFromSecret(keyStore.privateKey);
+
     const payload = {
       creatorId: election.value.creatorId,
       electionId: election.value.id,
-      secretKey: secretKeyText.value.trim(),
+      secretKey: secretKeyPayload,
     };
 
     const data = await apiFetch("/api/elections/results", {
@@ -186,8 +359,11 @@ async function fetchResults() {
       body: JSON.stringify(payload),
     });
 
-    resultText.value = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-    resultData.value = typeof data === "string" ? JSON.parse(data) : data;
+    const parsedData = typeof data === "string" ? JSON.parse(data) : data;
+    const fallbackLimit = Number(election.value.voterCount ?? election.value.voters?.length ?? election.value.maxVotes ?? 1000);
+
+    resultText.value = JSON.stringify(parsedData, null, 2);
+    resultData.value = normalizeResultsPayload(parsedData, privateKey, fallbackLimit);
   } catch (error) {
     console.error("Error while fetching results:", error);
     resultError.value = t("results.fetchError");
@@ -213,7 +389,13 @@ function toggleRawView() {
 //=================
 // Vue
 //=================
-onMounted(loadElection);
+onMounted(() => {
+  if (keyStore.privateKey !== null && keyStore.privateKey !== undefined) {
+    secretKeyText.value = String(keyStore.privateKey);
+  }
+
+  loadElection();
+});
 </script>
 
 <style scoped>
@@ -294,6 +476,7 @@ h1 {
   border-radius: 18px;
   padding: 20px 22px;
   box-shadow: 0 14px 26px rgba(15, 32, 44, 0.06);
+  max-width: 100vh;
 }
 
 .results-card {
@@ -556,6 +739,11 @@ textarea:focus {
 
 .raw-data-section {
   margin-top: 20px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .raw-data-section h3 {
@@ -566,11 +754,19 @@ textarea:focus {
 }
 
 pre {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
   background: #0d2d3a;
   color: #f1f5f7;
   border-radius: 12px;
   padding: 16px;
   overflow-x: auto;
+  overflow-y: hidden;
+  white-space: pre;
+  word-break: normal;
   font-size: 0.9rem;
 }
 
