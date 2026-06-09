@@ -194,7 +194,16 @@ export class CryptoUtils {
             b0 = this.Exp(h, w, P);
 
             // Master Challenge (real + fake)
-            const E = this.hashToBigIntModQ('DISJUNCTIVE', [x, y, a0, b0, a1, b1]);
+            const E = this.hashToBigIntModQ('DISJUNCTIVE', [
+                BigInt(G),
+                BigInt(h),
+                BigInt(x),
+                BigInt(y),
+                BigInt(a0),
+                BigInt(b0),
+                BigInt(a1),
+                BigInt(b1)
+            ]);
 
             //  Finalize Proof
             e0 = (E - e1 + Q) % Q;
@@ -213,8 +222,16 @@ export class CryptoUtils {
             b1 = this.Exp(h, w, P);
 
             // Master Challenge
-            const E = this.hashToBigIntModQ('DISJUNCTIVE', [x, y, a0, b0, a1, b1]);
-
+            const E = this.hashToBigIntModQ('DISJUNCTIVE', [
+                BigInt(G),
+                BigInt(h),
+                BigInt(x),
+                BigInt(y),
+                BigInt(a0),
+                BigInt(b0),
+                BigInt(a1),
+                BigInt(b1)
+            ]);
             //  Finalize Proof
             e1 = (E - e0 + Q) % Q;
             s1 = (w + r * e1) % Q;
@@ -274,10 +291,10 @@ export class CryptoUtils {
         // Response overall_s_value
         const overall_s_value = (w + (overall_e_value * R_total)) % Q;
         return {
-            overallEValue: overall_e_value.toString(),
-            overallSValue: overall_s_value.toString(),
-            X: X.toString(),
-            Y: Y.toString()
+            overallEvalue: overall_e_value.toString(),
+            overallSvalue: overall_s_value.toString(),
+            x: X.toString(),
+            y: Y.toString()
         };
     }
 }

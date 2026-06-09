@@ -44,7 +44,9 @@ public record ElectionCreateDto(
     List<VoterCreateDto> voters,
     @Size(max = 4096, message = "must not exceed 4096 characters")
     @NoHtml
-    String customMail
+    String customMail,
+    @NotEmpty
+    String publicKey
 
 ) {
 }

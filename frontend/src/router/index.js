@@ -41,6 +41,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/code",
+    name: "verification-code",
+    component: VerificationCodeView,
+    meta: { requiresAuth: false },
+  },
+  {
     path: "/review/:id",
     name: "review",
     component: ReviewView,

@@ -4,7 +4,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionDecryptDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import jakarta.validation.ValidationException;
@@ -47,10 +47,10 @@ public interface ElectionService {
     /**
      * Returns the final results.
      *
-     * @param electionDecryptDto content of the election to be decrypted
+     * @param electionResultsRequestDto content of the election to be decrypted
      * @return the decrypted tally with results
      */
-    ElectionResultsDto getElectionResults(ElectionDecryptDto electionDecryptDto, String creatorEmail) throws NotFoundException, ValidationException;
+    ElectionResultsDto getElectionResults(ElectionResultsRequestDto electionResultsRequestDto, String creatorEmail) throws NotFoundException, ValidationException;
 
     /**
      * Deletes an election and all associated data.

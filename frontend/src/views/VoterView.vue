@@ -167,7 +167,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
         }
       }
       const m = isSelected ? 1n : 0n;
-      
+
       const encryption = CryptoUtils.encryptOption(m, h);
       const disjunctiveZkp = CryptoUtils.generateDisjunctiveZkp(m, encryption.x, encryption.y, encryption.r, h);
 
@@ -183,7 +183,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
     // Generate the overall sum ZKP for this entire question
     const expectedSum = forceEmpty ? 0n : 1n;
     const overallZkp = CryptoUtils.generateOverallZkp(encryptedOptionsData, h, expectedSum);
-    
+
 
     // Format to clean payload (strip out 'r' so it's not leaked to backend!)
     return {
@@ -194,7 +194,13 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
         y: o.y,
         disjunctiveZkp: o.disjunctiveZkp
       })),
-      overallZkp: overallZkp
+
+      overallZkp: {
+        overallEvalue: overallZkp.overallEvalue,
+        overallSvalue: overallZkp.overallSvalue,
+        x: overallZkp.x,
+        y: overallZkp.y
+      }
     };
   });
 }
@@ -214,12 +220,12 @@ async function submitVote() {
 
   try {
     const encryptedQuestions = encryptBallotData(
-      election.value.questions, 
-      answers.value, 
-      election.value.publicKey, 
+      election.value.questions,
+      answers.value,
+      election.value.publicKey,
       false
     );
-    
+
     const payload = {
       voterToken: sessionToken.value,
       electionId: election.value.id,
@@ -230,7 +236,7 @@ async function submitVote() {
 
     const trackingCode = await postVote(payload);
     console.log("Vote submitted successfully. Tracking code:", trackingCode);
-    
+
     navigateToThankYou();
   } catch (error) {
     handleRequestError(error, "submit vote failed");
@@ -244,16 +250,16 @@ async function castEmptyVote() {
     setErrorMessage("Loading encryption parameters, please wait and try again.");
     return;
   }
-  
+
   try {
     //Process encryption forcing forceEmpty = true
     const encryptedQuestions = encryptBallotData(
-      election.value.questions, 
-      answers.value, 
-      election.value.publicKey, 
+      election.value.questions,
+      answers.value,
+      election.value.publicKey,
       true
     );
-    
+
     const payload = {
       voterToken: sessionToken.value,
       electionId: election.value.id,
@@ -264,7 +270,7 @@ async function castEmptyVote() {
 
     const trackingCode = await postVote(payload);
     console.log("Empty vote submitted successfully. Tracking code:", trackingCode);
-    
+
     navigateToThankYou();
   } catch (error) {
     handleRequestError(error, "Failed to submit empty vote.");
