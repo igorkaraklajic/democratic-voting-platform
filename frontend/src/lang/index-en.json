@@ -127,7 +127,7 @@
     "fetching": "Fetching results...",
     "loading": "Loading election...",
     "loadError": "Could not load election data.",
-    "resultHeading": "Backend response",
+    "resultHeading": "Decrypted results",
     "noElection": "Election not found.",
     "missingKey": "Enter the secret key to view results.",
     "fetchError": "Could not fetch results."

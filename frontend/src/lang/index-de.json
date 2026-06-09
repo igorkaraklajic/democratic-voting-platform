@@ -101,7 +101,7 @@
     "fetching": "Ergebnisse werden geladen...",
     "loading": "Wahl wird geladen...",
     "loadError": "Wahldaten konnten nicht geladen werden.",
-    "resultHeading": "Backend-Antwort",
+    "resultHeading": "Entschlüsselte Ergebnisse",
     "noElection": "Wahl nicht gefunden.",
     "missingKey": "Geben Sie den Secret Key ein, um Ergebnisse zu sehen.",
     "fetchError": "Ergebnisse konnten nicht abgerufen werden."
