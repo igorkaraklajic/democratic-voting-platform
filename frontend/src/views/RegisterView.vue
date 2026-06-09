@@ -12,19 +12,25 @@
 
         <div class="field">
           <label for="password">{{ t("register.passwordLabel") }}</label>
-          <InputText id="password" v-model="form.password" type="password" :placeholder="t('register.passwordPlaceholder')" autocomplete="new-password" minlength="8" required />
+          <InputText id="password" v-model="form.password" type="password" :placeholder="t('register.passwordPlaceholder')" autocomplete="new-password" required />
+          <p v-if="passwordStrength" class="password-strength" :class="passwordStrength.className">
+            {{ t("changePassword.passwordStrength") }}: {{ passwordStrength.label }} ({{ passwordStrength.entropy.toFixed(1) }} bits)
+          </p>
         </div>
 
         <div class="field">
           <label for="confirmPassword">{{ t("register.confirmPasswordLabel") }}</label>
-          <InputText id="confirmPassword" v-model="form.confirmPassword" type="password" :placeholder="t('register.confirmPasswordPlaceholder')" autocomplete="new-password" minlength="8" required />
+          <InputText id="confirmPassword" v-model="form.confirmPassword" type="password" :placeholder="t('register.confirmPasswordPlaceholder')" autocomplete="new-password" required />
         </div>
 
-        <Button class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" />
+        <Button class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" :disabled="isLoading" />
       </form>
 
-      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-      <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
+      <div v-if="errorMessages.length" class="error-message" role="alert">
+        <ul class="error-list">
+          <li v-for="message in errorMessages" :key="message">{{ message }}</li>
+        </ul>
+      </div>
 
       <div class="footer-links">
         <span>{{ t("register.alreadyRegistered") }}</span>
@@ -35,17 +41,23 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
+import zxcvbn from "zxcvbn";
+import { useApi } from "@/composables/useApi";
 
+//=================
+// Variables
+//=================
 const { t } = useI18n();
 const router = useRouter();
+const { apiFetch } = useApi();
+
 const isLoading = ref(false);
-const errorMessage = ref("");
-const successMessage = ref("");
+const errorMessages = ref([]);
 
 const form = reactive({
   email: "",
@@ -53,92 +65,129 @@ const form = reactive({
   confirmPassword: "",
 });
 
-const loadRegisteredAccounts = () => {
-  try {
-    return JSON.parse(localStorage.getItem("voteflow_registered_users") ?? "[]");
-  } catch {
-    return [];
-  }
-};
+const passwordStrength = computed(() => {
+  const password = form.password;
 
-const saveRegisteredAccount = async (account) => {
-  // Replace the saveRegisteredAccount call with this:
-  try {
-    const response = await fetch('/api/v1/authentication/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email: form.email,
-        password: form.password,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || 'Registration failed');
-    }
-
-    const data = await response.json();
-    successMessage.value = t("register.messages.success");
-  } catch (error) {
-    errorMessage.value = error.message;
+  if (!password) {
+    return null;
   }
 
-};
+  const result = zxcvbn(password);
+  const entropy = Math.log2(Math.max(Number(result.guesses) || 1, 1));
 
-const isDemoAccountEmail = (email) => email.toLowerCase() === "admin@voteflow.com";
-
-const handleRegister = async () => {
-  isLoading.value = true;
-  errorMessage.value = "";
-  successMessage.value = "";
-
-  try {
-    await new Promise((resolve) => window.setTimeout(resolve, 300));
-
-    const email = form.email.trim();
-
-    if (form.password !== form.confirmPassword) {
-      throw new Error(t("register.errors.passwordsMismatch"));
-    }
-
-    if (form.password.length < 8) {
-      throw new Error(t("register.errors.passwordTooShort"));
-    }
-
-    if (isDemoAccountEmail(email)) {
-      throw new Error(t("register.errors.emailTaken"));
-    }
-
-    const existingAccounts = loadRegisteredAccounts();
-    const alreadyRegistered = existingAccounts.some((storedAccount) => storedAccount.email.toLowerCase() === email.toLowerCase());
-
-    if (alreadyRegistered) {
-      throw new Error(t("register.errors.emailTaken"));
-    }
-
-    saveRegisteredAccount({
-      email,
-      password: form.password,
-    });
-
-    successMessage.value = t("register.messages.success");
-
-    form.email = "";
-    form.password = "";
-    form.confirmPassword = "";
-
-    window.setTimeout(() => {
-      router.push({ name: "login" });
-    }, 900);
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : t("register.errors.failed");
-  } finally {
-    isLoading.value = false;
+  if (entropy >= 60) {
+    return {
+      className: "strength-good",
+      label: t("changePassword.strength.good"),
+      entropy,
+    };
   }
-};
+
+  if (entropy >= 40) {
+    return {
+      className: "strength-okay",
+      label: t("changePassword.strength.okay"),
+      entropy,
+    };
+  }
+
+  return {
+    className: "strength-bad",
+    label: t("changePassword.strength.bad"),
+    entropy,
+  };
+});
+
+//=================
+// Functions
+//=================
+function handleRegister() {
+  return (async () => {
+    if (isLoading.value) {
+      return;
+    }
+
+    isLoading.value = true;
+    errorMessages.value = [];
+
+    const registrationData = validateRegistrationForm();
+    if (!registrationData) {
+      isLoading.value = false;
+      return;
+    }
+
+    try {
+      await apiFetch("/api/v1/authentication/register", {
+        method: "POST",
+        body: JSON.stringify(registrationData),
+      });
+
+      form.password = "";
+      form.confirmPassword = "";
+      await router.push({ name: "verification-code" });
+    } catch (error) {
+      errorMessages.value = extractErrorMessages(error);
+    } finally {
+      isLoading.value = false;
+    }
+  })();
+}
+
+function validateRegistrationForm() {
+  const errors = [];
+
+  if (form.password !== form.confirmPassword) {
+    errors.push(t("register.errors.passwordsMismatch"));
+  }
+
+  if (errors.length > 0) {
+    errorMessages.value = errors;
+    return null;
+  }
+
+  // The backend owns the full password policy. This keeps frontend and backend rules from drifting apart.
+  return {
+    email: form.email.trim(),
+    password: form.password,
+  };
+}
+
+function extractErrorMessages(error) {
+  const backendErrors = Array.isArray(error?.backendErrors) ? error.backendErrors : [];
+  const messages = backendErrors.map(formatBackendError).filter(Boolean);
+
+  if (messages.length === 0 && error instanceof Error && error.message) {
+    messages.push(error.message);
+  }
+
+  if (messages.length === 0) {
+    messages.push(t("register.errors.failed"));
+  }
+
+  return [...new Set(messages)];
+}
+
+function formatBackendError(backendError) {
+  if (typeof backendError === "string") {
+    return backendError;
+  }
+
+  if (backendError && typeof backendError === "object") {
+    if (typeof backendError.message === "string") {
+      return backendError.message;
+    }
+
+    if (typeof backendError.defaultMessage === "string") {
+      return backendError.defaultMessage;
+    }
+
+    return Object.values(backendError)
+      .filter((value) => typeof value === "string")
+      .join(" ");
+  }
+
+  return String(backendError);
+}
 </script>
 
 <style scoped>
@@ -215,6 +264,24 @@ h1 {
   box-shadow: 0 0 0 3px rgba(28, 139, 176, 0.12);
 }
 
+.password-strength {
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-top: -2px;
+}
+
+.strength-good {
+  color: #137333;
+}
+
+.strength-okay {
+  color: #b26a00;
+}
+
+.strength-bad {
+  color: #d32f2f;
+}
+
 .helper-text {
   font-size: 0.85rem;
   color: #5f7680;
@@ -247,6 +314,15 @@ h1 {
   font-size: 0.9rem;
   color: #d32f2f;
   margin-top: 18px;
+}
+
+.error-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.error-list li + li {
+  margin-top: 6px;
 }
 
 .success-message {

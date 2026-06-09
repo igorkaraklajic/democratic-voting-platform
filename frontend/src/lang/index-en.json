@@ -146,6 +146,33 @@
       "dark": "Dark"
     }
   },
+  "changePassword": {
+    "title": "Change your password",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "max{'@'}example.com",
+    "currentPasswordLabel": "Current password",
+    "currentPasswordPlaceholder": "Enter your current password",
+    "newPasswordLabel": "New password",
+    "newPasswordPlaceholder": "Enter a new password",
+    "confirmPasswordLabel": "Repeat password",
+    "confirmPasswordPlaceholder": "Confirm password",
+    "passwordStrength": "Strength",
+    "submit": "Submit",
+    "submitLoading": "Submitting...",
+    "backToSettings": "Back to Settings",
+    "strength": {
+      "good": "Good",
+      "okay": "Okay",
+      "bad": "Bad"
+    },
+    "messages": {
+      "success": "Password changed. Redirecting to settings..."
+    },
+    "errors": {
+      "passwordsMismatch": "Passwords do not match.",
+      "failed": "Failed to change password"
+    }
+  },
   "register": {
     "brand": "VoteFlow",
     "title": "Register",

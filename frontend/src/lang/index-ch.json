@@ -119,6 +119,33 @@
       "dark": "深色"
     }
   },
+  "changePassword": {
+    "title": "更改密码",
+    "emailLabel": "电子邮箱",
+    "emailPlaceholder": "max{'@'}example.com",
+    "currentPasswordLabel": "当前密码",
+    "currentPasswordPlaceholder": "请输入当前密码",
+    "newPasswordLabel": "新密码",
+    "newPasswordPlaceholder": "请输入新密码",
+    "confirmPasswordLabel": "重复密码",
+    "confirmPasswordPlaceholder": "确认密码",
+    "passwordStrength": "强度",
+    "submit": "提交",
+    "submitLoading": "正在提交...",
+    "backToSettings": "返回设置",
+    "strength": {
+      "good": "良好",
+      "okay": "一般",
+      "bad": "较弱"
+    },
+    "messages": {
+      "success": "密码已更改。正在跳转到设置..."
+    },
+    "errors": {
+      "passwordsMismatch": "两次密码不一致。",
+      "failed": "无法更改密码"
+    }
+  },
   "register": {
     "brand": "VoteFlow",
     "title": "注册",
