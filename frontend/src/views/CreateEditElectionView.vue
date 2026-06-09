@@ -109,6 +109,12 @@
       <div class="field field-full">
         <label for="custom-mail">{{ t("createElection.customMailLabel") }}</label>
         <Textarea id="custom-mail" v-model="customMail" autoResize rows="5" :placeholder="t('createElection.customMailPlaceholder')" />
+        <MailPreview
+            :custom-mail="debouncedCustomMail"
+            :title="t('createElection.mailPreviewTitle')"
+            :loading-label="t('createElection.mailPreviewLoading')"
+            :error-label="t('createElection.mailPreviewError')"
+        />
       </div>
       <div class="form-section">
         <div class="form-grid">
@@ -175,12 +181,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import InputText from "primevue/inputtext";
 import Textarea from "primevue/textarea";
 import DatePicker from "primevue/datepicker";
+import MailPreview from "@/components/MailPreview.vue";
 import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
 import { CryptoUtils } from "@/composables/useCrypto";
@@ -202,6 +209,8 @@ const globalErrorMessage = ref("");
 const title = ref("");
 const description = ref("");
 const customMail = ref("");
+const debouncedCustomMail = ref("");
+let debounceTimer = null;
 const startAt = ref(null);
 const endAt = ref(null);
 const minDate = ref(new Date());
@@ -477,6 +486,18 @@ const formatErrorMessage = (errorStr) => {
 
   return errorStr;
 };
+
+watch(customMail, (newValue) => {
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    debouncedCustomMail.value = newValue;
+  }, 650);
+});
+
+onUnmounted(() => {
+  if (debounceTimer) clearTimeout(debounceTimer);
+});
+
 </script>
 
 <style scoped>

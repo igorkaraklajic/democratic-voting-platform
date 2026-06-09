@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionMailPreviewDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
@@ -58,4 +59,12 @@ public interface ElectionService {
      * @param id identifier of the election
      */
     void deleteElection(long id, String creatorEmail) throws NotFoundException, ValidationListException;
+
+    /**
+     * Get a preview of the Mail that will be sent to the voters.
+     *
+     * @param customMailText The custom Text included in the mail
+     * @return a preview of the Mail
+     */
+    ElectionMailPreviewDto getElectionMailPreview(String customMailText);
 }

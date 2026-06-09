@@ -154,7 +154,10 @@
     "edit": "Bearbeiten",
     "home": "Startseite",
     "loading": "Daten werden geladen...",
-    "maxChoicesExceeded": "Ups! Hier sind maximal {maxChoices} Antworten erlaubt."
+    "maxChoicesExceeded": "Ups! Hier sind maximal {maxChoices} Antworten erlaubt.",
+    "mailPreviewTitle": "Einladungs-E-Mail",
+    "mailPreviewLoading": "E-Mail-Vorschau wird geladen...",
+    "mailPreviewError": "E-Mail-Vorschau konnte nicht geladen werden."
   },
   "voter": {
     "brand": "VoteFlow",
@@ -214,6 +217,9 @@
     "addQuestion": "Weitere Frage hinzufügen",
     "customMailLabel": "Eigener Mailtext",
     "customMailPlaceholder": "Benutzerdefinierten E-Mail-Text für Wähler eingeben",
+    "mailPreviewTitle": "E-Mail-Vorschau",
+    "mailPreviewLoading": "E-Mail-Vorschau wird geladen...",
+    "mailPreviewError": "E-Mail-Vorschau konnte nicht geladen werden.",
     "votersLabel": "Wähler",
     "voterEmailPlaceholder": "Wähler-E-Mail eingeben",
     "orUploadCsv": "Oder CSV hochladen",

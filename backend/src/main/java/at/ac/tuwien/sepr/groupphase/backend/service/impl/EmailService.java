@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+    private static final String PREVIEW_FINGERPRINT = "preview-voter-fingerprint";
     private final JavaMailSender mailSender;
     private final String url = "http://localhost:5173";
 
@@ -35,22 +36,35 @@ public class EmailService {
         message.setFrom("VoteFlow");
         message.setTo(voter.getEmail());
         message.setSubject(subject);
-        if (customBody != null &&  !customBody.isBlank()) {
-            message.setText(customBody + "\n\n" + baseText(voter));
-        } else {
-            message.setText(baseText(voter));
-        }
+        message.setText(buildElectionInvitationText(customBody, voter.getVoterFingerprint()));
         mailSender.send(message);
         voter.setStatus(VoterStatus.INVITED);
     }
 
-    private final String baseText(Voter voter) {
+    /**
+     * Builds the final invitation text shown in the admin preview.
+     *
+     * @param customBody custom text entered by the election administrator
+     * @return complete mail body with a non-functional preview fingerprint
+     */
+    public String buildElectionInvitationPreviewText(String customBody) {
+        return buildElectionInvitationText(customBody, PREVIEW_FINGERPRINT);
+    }
+
+    private String buildElectionInvitationText(String customBody, String voterFingerprint) {
+        if (customBody != null && !customBody.isBlank()) {
+            return customBody + "\n\n" + baseText(voterFingerprint);
+        }
+        return baseText(voterFingerprint);
+    }
+
+    private String baseText(String voterFingerprint) {
         final String baseTextPre = "Click on this Link to Vote:\n";
         final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\nVoteFlow";
 
         return baseTextPre
             + url + "/verify?fingerprint="
-            + voter.getVoterFingerprint()
+            + voterFingerprint
             + baseTextPost;
     }
 
