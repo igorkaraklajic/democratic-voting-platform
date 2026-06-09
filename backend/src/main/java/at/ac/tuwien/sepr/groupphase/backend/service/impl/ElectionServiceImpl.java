@@ -4,6 +4,7 @@ import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionMailPreviewDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.OptionEncryptedResultDto;
@@ -49,17 +50,20 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionValidator electionValidator;
     private final VoterRepository voterRepository;
     private final UserRepository userRepository;
+    private final EmailService emailService;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
                                ElectionValidator electionValidator,
                                VoterRepository voterRepository,
-                               UserRepository userRepository) {
+                               UserRepository userRepository,
+                               EmailService emailService) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
         this.voterRepository = voterRepository;
         this.userRepository = userRepository;
+        this.emailService = emailService;
     }
 
     @Override
@@ -267,4 +271,12 @@ public class ElectionServiceImpl implements ElectionService {
 
         electionRepository.delete(election);
     }
+
+    @Override
+    public ElectionMailPreviewDto getElectionMailPreview(String customMail) {
+        log.trace("getElectionMailPreview()");
+        ElectionMailPreviewDto preview = new ElectionMailPreviewDto(emailService.buildElectionInvitationPreviewText(customMail));
+        return preview;
+    }
+
 }
