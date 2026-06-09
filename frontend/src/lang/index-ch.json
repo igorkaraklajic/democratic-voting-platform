@@ -180,7 +180,10 @@
     "edit": "编辑",
     "home": "首页",
     "loading": "正在加载数据...",
-    "maxChoicesExceeded": "糟糕！此处最多允许 {maxChoices} 个回答。"
+    "maxChoicesExceeded": "糟糕！此处最多允许 {maxChoices} 个回答。",
+    "mailPreviewTitle": "邀请邮件",
+    "mailPreviewLoading": "正在加载邮件预览...",
+    "mailPreviewError": "无法加载邮件预览。"
   },
   "voter": {
     "brand": "VoteFlow",
@@ -240,6 +243,9 @@
     "addQuestion": "添加另一个问题",
     "customMailLabel": "自定义邮件文本",
     "customMailPlaceholder": "为选民输入自定义电子邮件文本",
+    "mailPreviewTitle": "邮件预览",
+    "mailPreviewLoading": "正在加载邮件预览...",
+    "mailPreviewError": "无法加载邮件预览。",
     "votersLabel": "选民",
     "voterEmailPlaceholder": "输入选民电子邮件",
     "orUploadCsv": "或者上传 CSV",

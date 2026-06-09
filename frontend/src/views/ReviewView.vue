@@ -63,14 +63,15 @@
         </div>
       </div>
 
-      <div class="form-section" v-if="election.customMail">
+      <div class="form-section">
         <div class="form-grid">
           <div class="field field-full">
-            <h3>Einladungstext (E-Mail)</h3>
-            <!-- white-space: pre-wrap sorgt dafür, dass Zeilenumbrüche aus der Textarea erhalten bleiben -->
-            <div class="container" style="white-space: pre-wrap; margin-top: 10px; background-color: var(--surface-variant, #f5f5f5); padding: 15px; border-radius: 4px;">
-              {{ election.customMail }}
-            </div>
+            <MailPreview
+                :custom-mail="election.customMail || ''"
+                :title="t('review.mailPreviewTitle')"
+                :loading-label="t('review.mailPreviewLoading')"
+                :error-label="t('review.mailPreviewError')"
+            />
           </div>
         </div>
       </div>
@@ -135,6 +136,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
+import MailPreview from "@/components/MailPreview.vue";
 
 import ElectionPDFExporter from "@/components/pdfExporter.vue"; // todo delete later: for pdf export
 
