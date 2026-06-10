@@ -134,7 +134,7 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Manage your account preferences, appearance, and language settings.",
+    "subtitle": "Manage your account settings.",
     "profile": "Profile",
     "profileName": "Max Mustermann",
     "changeUsername": "Change Username",

@@ -19,9 +19,10 @@
           <RouterLink to="/code" class="meta-link">
             {{ t("login.verifyCodeLink", "Verification Code") }}
           </RouterLink>
+          <!--
           <div class="form-meta">
             <button type="button" class="text-button">{{ t("login.forgotPassword") }}</button>
-          </div>
+          </div> -->
         </div>
 
 
