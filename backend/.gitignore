@@ -54,3 +54,6 @@ buildNumber.properties
 
 ### Mac ###
 .DS_Store
+
+### External Libraries ###
+libs/
