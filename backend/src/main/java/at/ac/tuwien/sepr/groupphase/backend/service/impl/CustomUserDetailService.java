@@ -176,7 +176,6 @@ public class CustomUserDetailService implements UserService {
         passwordValidationService.validatePassword(changePwDto.email(), changePwDto.newPassword());
 
         applicationUser.setPassword(passwordEncoder.encode(changePwDto.newPassword()));
-        System.out.println(applicationUser.getPassword());
         return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail());
     }
 
@@ -195,7 +194,9 @@ public class CustomUserDetailService implements UserService {
 
         VerificationCode codeEntity = optionalCodeEntity.get();
 
-        if (codeEntity.getExpiryDate().isBefore(OffsetDateTime.now())) {
+        OffsetDateTime now = OffsetDateTime.now();
+        if (codeEntity.getExpiryDate().isBefore(now)) {
+            verificationCodeRepository.deleteByExpiryDateBefore(now);
             ArrayList<String> list = new ArrayList<>();
             list.add("Code expired");
             throw new ValidationListException("Validation of code failed: Code expired", list);
@@ -203,17 +204,20 @@ public class CustomUserDetailService implements UserService {
 
         ApplicationUser user = userRepository.getReferenceById(codeEntity.getUserId());
 
-        if (user.getEnabled()) {
+        if (isEnabled(user)) {
+            verificationCodeRepository.deleteByUserId(user.getId());
             ArrayList<String> list = new ArrayList<>();
             list.add("User is already verified");
             throw new ValidationListException("User is already verified", list);
         }
 
         user.setEnabled(true);
+        verificationCodeRepository.deleteByUserId(user.getId());
 
         return new UserRegistrationResponseDto(user.getId(), user.getEmail());
     }
 
+    @Transactional
     public UserRegistrationResponseDto resendCode(UserResendCodeDto userResendCodeDto) throws ValidationListException {
         Optional<ApplicationUser> user = userRepository.findByEmailIgnoreCase(userResendCodeDto.email());
 
@@ -222,12 +226,14 @@ public class CustomUserDetailService implements UserService {
         }
 
         ApplicationUser applicationUser = user.get();
-        if (applicationUser.getEnabled()) {
+        if (isEnabled(applicationUser)) {
+            verificationCodeRepository.deleteByUserId(applicationUser.getId());
             ArrayList<String> list = new ArrayList<>();
             list.add("Account is already activated");
             throw new ValidationListException("Account is already activated", list);
         }
 
+        verificationCodeRepository.deleteByUserId(applicationUser.getId());
         VerificationCode code = new VerificationCode(generateVerificationCode(), applicationUser.getId(), OffsetDateTime.now().plusHours(1));
         verificationCodeRepository.save(code);
         try {
