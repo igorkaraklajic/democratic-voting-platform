@@ -260,11 +260,21 @@
     },
     "errors": {
       "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+      "invalidTransfer": "Eine Übertragung der eigenen Stimme an sich selbst ist nicht möglich.",
       "duplicateEmail": "Diese E-Mail ist bereits in der Liste.",
+      "duplicateTransfer": "Eine der E-Mail-Adressen ist bereits in einer Übertragung vorhanden.",
+      "emailIsNotInTheVoterList": "Die E-Mail-Adresse ist nicht in der Wählerliste enthalten.",
       "server": "Serverfehler ({status}): Die Wahl konnte nicht gespeichert werden.",
       "network": "Netzwerkfehler: Das Backend war nicht erreichbar. Bitte später erneut versuchen.",
       "offline": "Das Backend ist offline oder nicht erreichbar. Bitte später erneut versuchen.",
       "failed": "Die Wahl konnte nicht gespeichert werden."
-    }
+    },
+    "transfersLabel": "Stimmen übertragen",
+    "transferFromEmailPlaceholder": "Übertragen von",
+    "transferToEmailEmailPlaceholder": "Übertragen an",
+    "totalTransfers": "Gesamt: {count} Übertragungen",
+    "privacyFinePrintTitle": "Datenschutzhinweis: ",
+    "privacyFinePrint": "Mit dem Absenden dieser Stimmenübertragung nehmen Sie zur Kenntnis, dass sowohl Sie als auch der Empfänger eine Benachrichtigung erhalten, die die E-Mail-Adresse des jeweils anderen enthält, um die Transparenz dieser Übertragung zu gewährleisten. Mit dem Fortfahren bestätigen Sie, dass Sie die erforderliche Zustimmung der betroffenen Parteien eingeholt haben, um diese personenbezogenen Daten gemäß der DSGVO zu verarbeiten und weiterzugeben.",
+    "noTransfers": "Noch keine Übertragungen hinzugefügt."
   }
 }

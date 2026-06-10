@@ -46,7 +46,8 @@ public record ElectionCreateDto(
     @NoHtml
     String customMail,
     @NotEmpty
-    String publicKey
-
+    String publicKey,
+    @Valid
+    List<TransferCreateDto> transfers
 ) {
 }

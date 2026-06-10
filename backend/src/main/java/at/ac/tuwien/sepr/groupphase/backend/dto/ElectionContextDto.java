@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.TransferCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.VoterCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
@@ -31,5 +32,6 @@ public record ElectionContextDto(
     OffsetDateTime endAt,
     List<QuestionResponseDto> questions,
     List<VoterCreateDto> voters,
-    String customMail
+    String customMail,
+    List<TransferCreateDto> transfers
 ) {}

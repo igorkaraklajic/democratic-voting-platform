@@ -131,24 +131,56 @@
         </div>
       </div>
 
-      <!-- CSV Upload -->
       <div class="form-section">
-        <label for="csv-upload">{{ t("createElection.orUploadCsv") }}</label>
-        <div class="field">
-          <label for="csv-upload" class="btn-secondary btn-small add-option-btn"> <i class="pi pi-upload"></i> {{ t("common.actions.upload") }} </label>
+        <div class="form-grid">
+          <div class="field">
+            <!-- CSV Upload -->
+            <label for="csv-upload">{{ t("createElection.orUploadCsv") }}</label>
+            <div class="field">
+              <label for="csv-upload" class="btn-secondary btn-small add-option-btn"> <i class="pi pi-upload"></i> {{ t("common.actions.upload") }} </label>
+              <input id="csv-upload" type="file" accept=".csv" @change="handleCsvUpload" class="hidden-input" />
+            </div>
 
-          <input id="csv-upload" type="file" accept=".csv" @change="handleCsvUpload" class="hidden-input" />
-        </div>
-
-        <!-- List of voters -->
-        <div class="email-list" v-if="voters.length > 0">
-          <div v-for="(email, index) in voters" :key="index" class="email-item">
-            <span>{{ email }}</span>
-            <button @click="removeEmail(index)" class="btn-remove">×</button>
+            <!-- List of voters -->
+            <div class="email-list" v-if="voters.length > 0">
+              <div v-for="(email, index) in voters" :key="index" class="email-item">
+                <span>{{ email }}</span>
+                <button @click="removeEmail(index)" class="btn-remove">×</button>
+              </div>
+              <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalVoters", { count: voters.length }) }}</p>
+            </div>
+            <p v-else style="color: #999; font-style: italic">{{ t("createElection.noVoters") }}</p>
           </div>
-          <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalVoters", { count: voters.length }) }}</p>
+
+          <div class="field">
+            <label for="new-voter-email">{{ t("createElection.transfersLabel") }}</label>
+
+            <div class="input-group">
+              <InputText id="new-voter-email" v-model="transferFrom" :placeholder="t('createElection.transferFromEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
+              <span>➔</span>
+              <InputText id="new-voter-email" v-model="transferTo" :placeholder="t('createElection.transferToEmailEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
+              <button type="button" @click="addTransfer" class="btn-primary btn-inline">
+                {{ t("common.actions.add") }}
+              </button>
+            </div>
+
+            <div v-if="transfers.length > 1">
+              <div v-for="(item, index) in visibleTransfers" :key="index" class="email-row">
+                <div class="email-pill">{{ item.from }}</div>
+                <span>➔</span>
+                <div class="email-pill">{{ item.to }}</div>
+                <button @click="removeTransfer(item)" class="btn-remove">×</button>
+                <div class="spacer"></div>
+              </div>
+              <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalTransfers", { count: transfers.length - 1 }) }}</p>
+              <p style="margin-top: 1em">
+                <strong>{{t("createElection.privacyFinePrintTitle")}}</strong>
+                {{t("createElection.privacyFinePrint")}}
+              </p>
+            </div>
+            <p v-else style="color: #999; font-style: italic">{{ t("createElection.noTransfers") }}</p>
+          </div>
         </div>
-        <p v-else style="color: #999; font-style: italic">{{ t("createElection.noVoters") }}</p>
       </div>
     </div>
 
@@ -217,6 +249,9 @@ const minDate = ref(new Date());
 
 const voters = ref([]);
 const newEmail = ref("");
+const transfers = ref([{ from: "", to: ""}]);
+const transferFrom = ref("");
+const transferTo = ref("");
 
 onMounted(async () => {
   const id = route.params.id;
@@ -364,6 +399,50 @@ const removeEmail = (index) => {
   voters.value.splice(index, 1);
 };
 
+const visibleTransfers = computed(() => {
+  return transfers.value.filter(item => item.from !== "" && item.to !== "");
+});
+const addTransfer = () => {
+  const fromEmail = transferFrom.value.trim().toLowerCase();
+  const toEmail = transferTo.value.trim().toLowerCase();
+
+  if (!fromEmail || !toEmail) return;
+
+  if (!fromEmail.includes("@") || !toEmail.includes("@")) {
+    notifications.warn(t("createElection.errors.invalidEmail"));
+    return;
+  }
+
+  if(fromEmail === toEmail) {
+    notifications.warn(t("createElection.errors.invalidTransfer"));
+    return;
+  }
+
+  if (!voters.value.includes(fromEmail) || !voters.value.includes(toEmail)) {
+    notifications.warn(t("createElection.errors.emailIsNotInTheVoterList"));
+    return;
+  }
+
+  const isDuplicateToFromSide = transfers.value.some(t => t.to === fromEmail);
+  const isDuplicateFromFromSide = transfers.value.some(t => t.from === fromEmail);
+
+  if (isDuplicateToFromSide || isDuplicateFromFromSide) {
+    notifications.warn(t("createElection.errors.duplicateTransfer"));
+    return;
+  }
+
+  transfers.value.push({from: fromEmail, to: toEmail});
+  transferFrom.value = "";
+  transferTo.value = "";
+};
+
+const removeTransfer = (itemToRemove) => {
+  const index = transfers.value.indexOf(itemToRemove);
+  if (index !== -1) {
+    transfers.value.splice(index, 1);
+  }
+};
+
 const handleCsvUpload = (event) => {
   const file = event.target.files[0];
   if (!file) return;
@@ -412,6 +491,7 @@ const saveElection = async () => {
   backendErrors.value = [];
   const method = isEditMode.value ? "PUT" : "POST";
   const url = isEditMode.value ? `/api/elections/${route.params.id}` : "/api/elections";
+  const cleanTransfer = transfers.value.filter(t => t.from !== "" && t.to !== "");
   const payload = {
     title: title.value,
     description: description.value,
@@ -427,9 +507,9 @@ const saveElection = async () => {
     voters: voters.value.map((address) => ({
       email: address,
     })),
-    ...(publicKey && { publicKey: publicKey.toString() }),
     customMail: customMail.value,
-    publicKey: publicKey?.toString()
+    publicKey: publicKey?.toString(),
+    transfers: cleanTransfer
   };
   //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
@@ -442,7 +522,7 @@ const saveElection = async () => {
     if (!isEditMode.value) {
       notifications.success(t("createElection.messages.created"));
 
-      console.log("API response after update:", result);
+      //console.log("API response after update:", result);
       if (result && result.electionId) {
         router.push(`/key-display?electionId=${result.electionId}`);
       } else {
@@ -525,6 +605,30 @@ onUnmounted(() => {
     auto;
   color: #0d2d3a;
   font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+.email-pill {
+  flex: 0 1 170px;
+  min-width: 0;
+  background: var(--p-surface-0);
+  border: 1px solid var(--p-surface-300);
+  border-radius: 6px;
+  padding: 0.5rem 0.45rem;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow-x: auto;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.email-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0.4em;
+  width: 100%;
 }
 
 .create-election-page {
@@ -737,14 +841,29 @@ h3 {
   border: 1px solid #ddd;
   border-radius: 4px;
   background: #f9f9f9;
+  width: 100%;
+  white-space: nowrap;
+  gap: 10px;
+}
+
+.email-item span {
+  flex: 1;
+  white-space: nowrap;
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.spacer {
+  flex: 1;
 }
 
 .btn-remove {
   background: none;
   border: none;
   color: #e32733;
-  font-size: 1.2em;
+  font-size: 1.9em;
   cursor: pointer;
+  margin-top: -0.3em;
 }
 
 /* Input styles */
@@ -774,7 +893,6 @@ h3 {
   align-items: center;
   width: 100%;
 }
-
 .error-panel {
   background: #fff4f4;
   border: 1px solid #f2b8b8;

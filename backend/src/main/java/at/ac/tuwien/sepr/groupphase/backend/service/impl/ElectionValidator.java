@@ -3,6 +3,7 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.TransferCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Component
@@ -29,6 +31,8 @@ public class ElectionValidator {
 
         validateDates(dto, validationErrors);
         validateContent(dto.title(), "Title", 255, true, validationErrors);
+        validateTransfers(dto.transfers(), validationErrors);
+
         if (dto.description() != null) {
             validateContent(dto.description(), "Description", 1023, false, validationErrors);
         }
@@ -104,6 +108,21 @@ public class ElectionValidator {
         Document document = Jsoup.parseBodyFragment(content);
         if (!cleaner.isValid(document)) {
             validationErrors.add(fieldName + " must not contain HTML");
+        }
+    }
+
+    private void validateTransfers(List<TransferCreateDto> transfers, List<String> validationErrors) {
+        List<String> fromEmails = transfers.stream()
+                                           .map(TransferCreateDto::from)
+                                           .toList();
+
+        List<String> toEmails = transfers.stream()
+                                         .map(TransferCreateDto::to)
+                                         .toList();
+
+        boolean hasNoOverlap = Collections.disjoint(fromEmails, toEmails);
+        if (!hasNoOverlap) {
+            validationErrors.add("Election has transitive transfers present");
         }
     }
 }
