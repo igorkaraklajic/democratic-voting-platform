@@ -83,6 +83,19 @@
           <h3>Raw JSON Data</h3>
           <pre>{{ resultText }}</pre>
         </div>
+
+        <Button 
+          label="Download Draft PDF" 
+          icon="pi pi-file-pdf" 
+          severity="info" 
+          @click="handlePDFExport" 
+        />
+
+        <ElectionPDFExporter 
+          ref="pdfExporterRef" 
+          :election="election"  
+          :resultData="resultData"
+        />
       </section>
     </div>
   </div>
@@ -98,6 +111,7 @@ import { useI18n } from "vue-i18n";
 import { useApi } from "@/composables/useApi";
 import { CryptoConstants } from "@/composables/CryptoConstants.js";
 import { useElectionPrivateKeyStore } from "@/stores/ElectionPrivateKeyStore.js";
+import ElectionPDFExporter from "@/components/pdfExporter.vue";
 
 //=================
 // Variables
@@ -132,6 +146,13 @@ function formatDateTime(value) {
     hour12: false,
   }).format(date);
 }
+
+const pdfExporterRef = ref(null);
+const handlePDFExport = () => {
+  if (pdfExporterRef.value) {
+    pdfExporterRef.value.triggerDownload();
+  }
+};
 
 function toBigInt(value) {
   if (typeof value === "bigint") return value;

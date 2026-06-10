@@ -108,21 +108,8 @@
         Delete
       </button>
 
-      <!--delete later: for pdf export -->
-      <Button 
-        label="Download Draft PDF" 
-        icon="pi pi-file-pdf" 
-        severity="info" 
-        @click="handlePDFExport" 
-      />
-      
     </div>
 
-    <!--delete later: for pdf export -->
-    <ElectionPDFExporter 
-      ref="pdfExporterRef" 
-      :election="election" 
-    />
   </div>
 
   <div v-else class="app-page-layout">
@@ -138,7 +125,7 @@ import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
 import MailPreview from "@/components/MailPreview.vue";
 
-import ElectionPDFExporter from "@/components/pdfExporter.vue"; // todo delete later: for pdf export
+
 
 const { t } = useI18n();
 const { apiFetch } = useApi();
@@ -150,13 +137,7 @@ const election = ref(null)
 const previewData = ref({})
 
 
-// todo delete later: for pdf export
-const pdfExporterRef = ref(null);
-const handlePDFExport = () => {
-  if (pdfExporterRef.value) {
-    pdfExporterRef.value.triggerDownload();
-  }
-};
+
 
 
 

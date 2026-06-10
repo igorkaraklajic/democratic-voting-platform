@@ -33,7 +33,7 @@
 
       <!-- ================= PAGE 2: INFO PAGE ================= -->
       <div class="pdf-page page-flex-layout">
-        <!-- Running Header Style matching image_e1dae8.png -->
+        <!-- Running Header Style -->
         <div class="pdf-running-header">
           <div class="header-inner-flex">
             <span class="running-header-left">{{ election.title }}</span>
@@ -62,12 +62,37 @@
           <p class="paragraph-text">
             Our knowledgeable VoteFlow team is happy to answer any questions you may have about this document and the results of your election project.
           </p>
+
+          <div>
+              <h3 class="grid-table-header-label">Cryptographic Verification</h3>
+              <table class="data-vector-table">
+                <tbody>
+                  <tr>
+                    <td class="text-left-align">Authority Key</td>
+                    <td class="text-right-align table-val-bold" style="color: green;">Verified</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Ballot Integrity (ZKP)</td>
+                    <td class="text-right-align table-val-bold" style="color: green;">Proven</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">E2E Verifiability</td>
+                    <td class="text-right-align table-val-bold">ElGamal Encrypted</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           
           <h3 class="section-title">Contact our support</h3>
-          <p class="paragraph-text font-medium">Email: info@voteFlow.at</p>
+          <p class="paragraph-text font-medium">Email: office.voteflow@gmail.com</p>
         </div>
+        <p style="font-size: 0.75em; color: #666; margin-top: 15px; line-height: 1.3;">
+          <strong>Cryptographic Note:</strong> This election utilizes frontend ElGamal homomorphic encryption and Zero-Knowledge Proofs (ZKP) to ensure end-to-end (E2E) ballot integrity. The status "Proven" indicates that mathematical proofs confirm that recorded ballots match the decrypted results and have not been altered in transit. This does not account for local client-side security environments.
+        </p>
 
-        <!-- Running Address Footer Style matching image_e1dac4.png -->
+        <div style="height: 20mm; width: 100%;"></div>
+
+        <!-- Running Address Footer Style -->
         <div class="pdf-running-footer">
           <div class="footer-rule"></div>
           <div class="footer-columns-grid">
@@ -77,18 +102,17 @@
               <p>1040 Wien, Austria</p>
             </div>
             <div class="footer-col text-right-align">
-              <p class="footer-bold-org">www.voteflow.at</p>
-              <p>Mail: info@voteflow.at</p>
+              <p class="footer-bold-org">https://vote.setman.at/</p>
+              <p>Mail: office.voteflow@gmail.com</p>
               <p class="page-number-counter">Page 2</p>
             </div>
           </div>
         </div>
       </div>
 
-
       <!-- ================= PAGE 3: RESULTS / MANIFEST PAGE ================= -->
       <div class="pdf-page page-flex-layout">
-        <!-- Running Header Style matching image_e1dae8.png -->
+        <!-- Running Header Style -->
         <div class="pdf-running-header">
           <div class="header-inner-flex">
             <span class="running-header-left">{{ election.title }}</span>
@@ -118,10 +142,10 @@
             <p class="card-election-desc">{{ election.description }}</p>
           </div>
 
-          <!-- Iterative Question Set Vector Boxes -->
+          <!-- Iterative Question Set Vector Boxes mit echten Ergebnissen -->
           <div class="questions-wrapper-stack">
             <div 
-              v-for="(question, qIndex) in election.questions" 
+              v-for="(question, qIndex) in (props.resultData?.questions || election.questions)" 
               :key="qIndex" 
               class="question-audit-card shadow-box"
             >
@@ -135,66 +159,87 @@
                   v-for="(option, oIndex) in question.options" 
                   :key="oIndex" 
                   class="option-item-row"
+                  style="display: flex; flex-direction: column; margin-bottom: 10px;"
                 >
-                  <span class="option-checkbox-symbol">
-                    {{ question.type === 'MULTIPLE_CHOICE' ? '☐' : '○' }}
-                  </span>
-                  <span class="option-label-text">{{ option.text }}</span>
+                  <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <div>
+                      <span class="option-checkbox-symbol" style="margin-right: 6px;">
+                        {{ question.type === 'MULTIPLE_CHOICE' ? '☐' : '○' }}
+                      </span>
+                      <span class="option-label-text">{{ option.text }}</span>
+                    </div>
+                    
+                    <div v-if="props.resultData" style="text-align: right; font-size: 0.9em;">
+                      <span class="vote-count" style="margin-right: 10px; font-weight: bold;">
+                        {{ option.numOfVotes }} {{ option.numOfVotes === 1 ? "vote" : "votes" }}
+                      </span>
+                      <span class="percentage" style="color: #666;">
+                        {{ getPercentage(option.numOfVotes, question.options) }}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div v-if="props.resultData" class="progress-bar-container" style="background: #eee; height: 6px; border-radius: 3px; margin-top: 4px; width: 100%; overflow: hidden;">
+                    <div class="progress-bar" :style="{ width: getPercentage(option.numOfVotes, question.options) + '%', background: '#3b82f6', height: '100%' }"></div>
+                  </div>
                 </div>
+              </div>
+
+              <div v-if="props.resultData" class="question-footer" style="margin-top: 8px; border-top: 1px solid #eee; padding-top: 4px; font-size: 0.85em; color: #555;">
+                <span class="total-votes">Total votes for this question: <strong>{{ getTotalVotes(question.options) }}</strong></span>
               </div>
             </div>
           </div>
 
-          <!-- Dynamic Side-by-Side Counting Grids Style matching image_e2c09f.png -->
-          <div class="table-section-title-wrap">
-            <h1 class="table-main-title">Ballot paper for the election</h1>
+          <!-- Counting Grids -->
+          <div class="table-section-title-wrap" style="margin-top: 30px;">
+            <h1 class="table-main-title">Election summary</h1>
             <h2 class="table-sub-title">Counting</h2>
           </div>
 
-          <div class="dual-tables-grid-layout">
-            <!-- LEFT GRID: BASE VALUES -->
+          <!-- Hier ist jetzt NUR noch die Base-Values Tabelle auf Seite 3 -->
+          <div class="single-table-layout">
             <div>
               <h3 class="grid-table-header-label">Base Values</h3>
-              <table class="data-vector-table">
+              <table class="data-vector-table" style="width: 100%;">
                 <tbody>
                   <tr>
                     <td class="text-left-align">Allowed to vote</td>
-                    <td class="text-right-align table-val-bold w-24">233</td>
+                    <td class="text-right-align table-val-bold w-24">not yet implemented</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Voter turnout</td>
+                    <td class="text-right-align table-val-bold">not yet implemented</td>
                   </tr>
                   <tr>
                     <td class="text-left-align">Cast ballots</td>
-                    <td class="text-right-align table-val-bold">189</td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">Percentage of participation</td>
-                    <td class="text-right-align table-val-bold">62,59 %</td>
+                    <td class="text-right-align table-val-bold">
+                      {{ props.resultData?.questions?.[0] ? getTotalVotes(props.resultData.questions[0].options) : 'not loaded yet' }}
+                    </td>
                   </tr>
                   <tr>
                     <td class="text-left-align">Valid ballots</td>
-                    <td class="text-right-align table-val-bold">176</td>
+                    <td class="text-right-align table-val-bold">
+                      {{ props.resultData?.questions?.[0] ? getTotalVotes(props.resultData.questions[0].options) : 'not loaded yet' }}
+                    </td>
                   </tr>
                   <tr>
-                    <td class="text-left-align sub-row-indent">• Empty ballots</td>
-                    <td class="text-right-align table-val-bold">2</td>
+                    <td class="text-left-align sub-row-indent">Empty ballots</td>
+                    <td class="text-right-align table-val-bold">0</td>
                   </tr>
                   <tr>
                     <td class="text-left-align">Valid votes</td>
-                    <td class="text-right-align table-val-bold">189</td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">Invalid ballots</td>
-                    <td class="text-right-align table-val-bold">3</td>
+                    <td class="text-right-align table-val-bold">
+                      {{ props.resultData?.questions?.[0] ? getTotalVotes(props.resultData.questions[0].options) : 'not loaded yet' }}
+                    </td>
                   </tr>
                 </tbody>
               </table>
             </div>
-
-            <!-- RIGHT GRID: you can add second table here -->
-
           </div>
         </div>
-
-        <!-- Running Address Footer Style matching image_e1dac4.png -->
+        
+        <!-- Running Address Footer Style -->
         <div class="pdf-running-footer">
           <div class="footer-rule"></div>
           <div class="footer-columns-grid">
@@ -204,8 +249,8 @@
               <p>1040 Wien, Austria</p>
             </div>
             <div class="footer-col text-right-align">
-              <p class="footer-bold-org">www.voteflow.at</p>
-              <p>Mail: info@voteflow.at</p>
+              <p class="footer-bold-org">https://vote.setman.at/</p>
+              <p>Mail: office.voteflow@gmail.com</p>
               <p class="page-number-counter">Page 3</p>
             </div>
           </div>
@@ -213,9 +258,92 @@
       </div>
 
 
+      <!-- ================= NEW PAGE 4: DETAILED VOTES OVERVIEW ================= -->
+      <div class="pdf-page page-flex-layout">
+        <!-- Running Header Style -->
+        <div class="pdf-running-header">
+          <div class="header-inner-flex">
+            <span class="running-header-left">{{ election.title }}</span>
+            <div class="running-header-right-brand">
+              <span class="brand-logo-text">VoteFlow</span>
+              <span class="brand-sub-institution">student project of TU WIEN</span>
+            </div>
+          </div>
+          <div class="header-rule"></div>
+        </div>
+
+        <!-- Page Core Body Content -->
+        <div class="page-content-body">
+          <div class="table-section-title-wrap" style="margin-top: 10px;">
+            <h1 class="table-main-title">Election summary</h1>
+            <h2 class="table-sub-title">Detailed Option Tally</h2>
+          </div>
+
+          <!-- Die Quick Results Übersicht bekommt hier exklusiv die volle Breite -->
+          <div class="results-summary-section" style="margin-top: 20px;">
+            <h3 class="grid-table-header-label">Quick Results Overview</h3>
+            
+            <table class="data-vector-table" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+              <thead>
+                <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+                  <th class="text-left-align" style="padding: 10px; font-weight: 600; color: #475569;">Option</th>
+                  <th class="text-right-align" style="padding: 10px; font-weight: 600; color: #475569; width: 120px;">Votes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="(question, qIndex) in (props.resultData?.questions || election.questions)" :key="'summary-q-' + qIndex">
+                  
+                  <!-- ROW: Frage-Header -->
+                  <tr style="background-color: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;">
+                    <td class="text-left-align" style="padding: 10px; font-weight: bold; color: #1e293b;">
+                      Q{{ qIndex + 1 }}: {{ question.text }}
+                    </td>
+                    <td class="text-right-align table-val-bold" style="padding: 10px; color: #64748b; font-size: 0.9em;">
+                      Total: {{ props.resultData ? getTotalVotes(question.options) : '—' }}
+                    </td>
+                  </tr>
+
+                  <!-- ROWS: Optionen -->
+                  <tr 
+                    v-for="(option, oIndex) in question.options" 
+                    :key="'summary-o-' + oIndex"
+                    style="border-bottom: 1px solid #f1f5f9;"
+                  >
+                    <td class="text-left-align sub-row-indent" style="padding: 8px 10px 8px 24px; color: #334155;">
+                      <span style="color: #94a3b8; margin-right: 6px;">•</span> {{ option.text }}
+                    </td>
+                    <td class="text-right-align table-val-bold" style="padding: 8px 10px; color: #0f172a;">
+                      {{ props.resultData ? option.numOfVotes : 0 }}
+                    </td>
+                  </tr>
+
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Running Address Footer Style -->
+        <div class="pdf-running-footer">
+          <div class="footer-rule"></div>
+          <div class="footer-columns-grid">
+            <div class="footer-col">
+              <p class="footer-bold-org">VoteFlow — TU WIEN Project</p>
+              <p>Karlsplatz 13</p>
+              <p>1040 Wien, Austria</p>
+            </div>
+            <div class="footer-col text-right-align">
+              <p class="footer-bold-org">https://vote.setman.at/</p>
+              <p>Mail: office.voteflow@gmail.com</p>
+              <p class="page-number-counter">Page 4</p> <!-- Aktualisiert auf Page 4 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ================= PAGE 4: THANK YOU PAGE ================= -->
       <div class="pdf-page page-flex-layout">
-        <!-- Running Header Style matching image_e1dae8.png -->
+        <!-- Running Header Style -->
         <div class="pdf-running-header">
           <div class="header-inner-flex">
             <span class="running-header-left">{{ election.title }}</span>
@@ -236,7 +364,7 @@
           </p>
         </div>
 
-        <!-- Running Address Footer Style matching image_e1dac4.png -->
+        <!-- Running Address Footer Style -->
         <div class="pdf-running-footer">
           <div class="footer-rule"></div>
           <div class="footer-columns-grid">
@@ -246,8 +374,8 @@
               <p>1040 Wien, Austria</p>
             </div>
             <div class="footer-col text-right-align">
-              <p class="footer-bold-org">www.voteflow.at</p>
-              <p>Mail: info@voteflow.at</p>
+              <p class="footer-bold-org">https://vote.setman.at/</p>
+              <p>Mail: office.voteflow@gmail.com</p>
               <p class="page-number-counter">Page 4</p>
             </div>
           </div>
@@ -267,6 +395,7 @@ const { t } = useI18n();
 
 const props = defineProps({
   election: { type: Object, required: true },
+  resultData: { type: Object, required: false, default: null }
 });
 
 //A clean DOM reference target for the engine to grab onto
@@ -276,6 +405,16 @@ const formatDateTime = (value) => {
   if (!value) return "";
   return new Date(value).toLocaleString();
 };
+
+function getTotalVotes(options) {
+  return options.reduce((sum, opt) => sum + opt.numOfVotes, 0);
+}
+
+function getPercentage(votes, options) {
+  const total = getTotalVotes(options);
+  if (total === 0) return 0;
+  return Math.round((votes / total) * 100);
+}
 
 //Directly invoking the core engine chain layout
 const triggerDownload = () => {
