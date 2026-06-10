@@ -286,11 +286,21 @@
     },
     "errors": {
       "invalidEmail": "Please enter a valid email address.",
+      "invalidTransfer": "One cannot transfer their vote to themselves",
+      "duplicateTransfer": "One of the emails is already present in a tranfer",
       "duplicateEmail": "This email is already in the list.",
+      "emailIsNotInTheVoterList": "Email is not present in the voters list",
       "server": "Server error ({status}): Election could not be saved.",
       "network": "Network error: Could not reach the backend. Please try again later.",
       "offline": "Backend is offline or unreachable. Please try again later.",
       "failed": "Election could not be saved."
-    }
+    },
+    "transfersLabel": "Transfer votes",
+    "transferFromEmailPlaceholder": "Transfer from",
+    "transferToEmailEmailPlaceholder": "Transfer to",
+    "totalTransfers": "Total: {count} transfers",
+    "privacyFinePrintTitle": "Data Privacy Notice: ",
+    "privacyFinePrint": "By submitting this vote transfer, you acknowledge that both you and the recipient will receive a notification containing each other's email addresses to facilitate the transparency of this transfer. By proceeding, you confirm that you have obtained the necessary consent from the involved parties to process and share this personal data in accordance with GDPR regulations.",
+    "noTransfers": "No transfers added yet."
   }
 }

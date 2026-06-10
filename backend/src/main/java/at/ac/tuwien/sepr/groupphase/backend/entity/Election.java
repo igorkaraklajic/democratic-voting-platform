@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.entity;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.TransferCreateDto;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -13,6 +14,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.CascadeType;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 
 import java.time.OffsetDateTime;
@@ -54,6 +57,8 @@ public class Election {
     @NotNull
     @Column(columnDefinition = "TEXT")
     private String publicKey;
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<TransferCreateDto> transfers;
 
 
 
@@ -64,7 +69,7 @@ public class Election {
     public Election(Long id, Long creatorId, String title,
                     String description, ElectionStatus status, OffsetDateTime startAt,
                     OffsetDateTime endAt, List<Question> questions, List<Voter> voters,
-                    String customMail, String publicKey) {
+                    String customMail, String publicKey, List<TransferCreateDto> transfers) {
         this.id = id;
         this.creatorId = creatorId;
         this.title = title;
@@ -76,6 +81,7 @@ public class Election {
         this.voters = voters != null ? voters : new ArrayList<>();
         this.customMail = customMail;
         this.publicKey = publicKey;
+        this.transfers = transfers;
     }
 
     //getters and setters
@@ -176,4 +182,11 @@ public class Election {
         this.publicKey = publicKey;
     }
 
+    public List<TransferCreateDto> getTransfers() {
+        return transfers;
+    }
+
+    public void setTransfers(List<TransferCreateDto> transfers) {
+        this.transfers = transfers;
+    }
 }

@@ -3,12 +3,13 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
-import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class EmailService {
@@ -30,13 +31,17 @@ public class EmailService {
      * @param customBody the custom message of the mail
      */
     //This method should not be transactional, because sent emails can't be rolled back, so to prevent the sending of the same email multiple times
-    public void sendCustomEmail(Voter voter, String subject, String customBody) {
+    public void sendCustomEmail(Voter voter, String subject, String customBody, List<Voter> transferredEmails, Boolean hasTransferredVote) {
         SimpleMailMessage message = new SimpleMailMessage();
 
         message.setFrom("VoteFlow");
         message.setTo(voter.getEmail());
         message.setSubject(subject);
-        message.setText(buildElectionInvitationText(customBody, voter.getVoterFingerprint()));
+        if (!hasTransferredVote) {
+            message.setText(buildElectionInvitationText(customBody, voter.getVoterFingerprint(), transferredEmails));
+        } else {
+            message.setText(baseTextTransfer(transferredEmails.getFirst()));
+        }
         mailSender.send(message);
         voter.setStatus(VoterStatus.INVITED);
     }
@@ -48,24 +53,36 @@ public class EmailService {
      * @return complete mail body with a non-functional preview fingerprint
      */
     public String buildElectionInvitationPreviewText(String customBody) {
-        return buildElectionInvitationText(customBody, PREVIEW_FINGERPRINT);
+        return buildElectionInvitationText(customBody, PREVIEW_FINGERPRINT, List.of());
     }
 
-    private String buildElectionInvitationText(String customBody, String voterFingerprint) {
+    private String buildElectionInvitationText(String customBody, String voterFingerprint, List<Voter> transferredEmails) {
         if (customBody != null && !customBody.isBlank()) {
-            return customBody + "\n\n" + baseText(voterFingerprint);
+            return customBody + "\n\n" + baseTextInvitation(voterFingerprint, transferredEmails);
         }
-        return baseText(voterFingerprint);
+        return baseTextInvitation(voterFingerprint, transferredEmails);
     }
 
-    private String baseText(String voterFingerprint) {
+    private String baseTextInvitation(String voterFingerprint, List<Voter> transferredEmails) {
         final String baseTextPre = "Click on this Link to Vote:\n";
         final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\nVoteFlow";
 
-        return baseTextPre
-            + url + "/verify?fingerprint="
-            + voterFingerprint
-            + baseTextPost;
+        StringBuilder baseString = new StringBuilder(baseTextPre + url + "/verify?fingerprint=" + voterFingerprint + "\n\n");
+        if (transferredEmails != null && !transferredEmails.isEmpty()) {
+            for (Voter voter : transferredEmails) {
+                baseString.append(voter.getEmail())
+                          .append(" has transferred their vote to you. Please vote here on their behalf: ")
+                          .append(url)
+                          .append("/verify?fingerprint=")
+                          .append(voter.getVoterFingerprint())
+                          .append("\n\n");
+            }
+        }
+        return baseString + baseTextPost;
+    }
+
+    private String baseTextTransfer(Voter voter) {
+        return "Your vote has been transferred to " + voter.getEmail() + "\n\n" + "In case of a mistake please contact the administrator of the election" + "\n\n" + "Do not forward this email to others. \\n\\n Best regards,\\nVoteFlow\"";
     }
 
     public void sendAccountConfirmationMail(String to, VerificationCode code) {

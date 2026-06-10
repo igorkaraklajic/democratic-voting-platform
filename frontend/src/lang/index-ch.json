@@ -259,11 +259,21 @@
     },
     "errors": {
       "invalidEmail": "请输入有效的电子邮箱地址。",
+      "invalidTransfer": "无法将选票转移给自己。",
       "duplicateEmail": "该电子邮箱已在列表中。",
+      "duplicateTransfer": "其中一个邮箱已存在于另一个转移中。",
+      "emailIsNotInTheVoterList": "邮箱不在选民名单中。",
       "server": "服务器错误（{status}）：无法保存选举。",
       "network": "网络错误：后端无法访问。请稍后重试。",
       "offline": "后端离线或无法访问。请稍后重试。",
       "failed": "无法保存选举。"
-    }
+    },
+    "transfersLabel": "投票转移",
+    "transferFromEmailPlaceholder": "转出邮箱",
+    "transferToEmailEmailPlaceholder": "转入邮箱",
+    "totalTransfers": "总计: {count} 次转移",
+    "privacyFinePrintTitle": "数据隐私声明: ",
+    "privacyFinePrint": "提交此投票转移即表示您知晓：为了确保转移过程的透明度，您和接收方都将收到包含对方电子邮箱地址的通知。在继续操作前，您确认已获得相关方的必要授权，以便根据《通用数据保护条例》(GDPR) 处理并共享此个人数据。",
+    "noTransfers": "暂无转移记录。"
   }
 }

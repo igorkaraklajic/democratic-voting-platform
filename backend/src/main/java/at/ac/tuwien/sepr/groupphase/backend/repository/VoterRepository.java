@@ -12,6 +12,8 @@ public interface VoterRepository extends JpaRepository<Voter, Long> {
 
     Optional<Voter> findByVotingToken(String votingToken);
 
+    Optional<Voter> findVoterByEmail(String email);
+
     @Query("SELECT voter.email FROM Voter voter WHERE voter.election.id = :electionId")
     Set<String> findEmailsByElectionId(Long electionId);
 }
