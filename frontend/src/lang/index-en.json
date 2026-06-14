@@ -139,6 +139,10 @@
     "profileName": "Max Mustermann",
     "changeUsername": "Change Username",
     "changePassword": "Change Password",
+    "deleteAccount": "Delete Account",
+    "deleteAccountLoading": "Deleting account...",
+    "deleteAccountConfirm": "Do you really want to permanently delete your account? This action cannot be undone.",
+    "deleteAccountError": "Account could not be deleted.",
     "appearance": "Appearance",
     "language": "Language",
     "theme": {

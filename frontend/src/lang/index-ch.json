@@ -112,6 +112,10 @@
     "profileName": "张伟",
     "changeUsername": "更改用户名",
     "changePassword": "更改密码",
+    "deleteAccount": "删除账户",
+    "deleteAccountLoading": "正在删除账户...",
+    "deleteAccountConfirm": "您确定要永久删除您的账户吗？此操作无法撤销。",
+    "deleteAccountError": "无法删除账户。",
     "appearance": "外观",
     "language": "语言",
     "theme": {

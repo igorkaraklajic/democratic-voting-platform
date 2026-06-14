@@ -14,12 +14,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.annotation.Secured;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.security.Principal;
 
 @RestController
 @RequestMapping(value = "/api/v1/authentication")
@@ -51,6 +54,14 @@ public class LoginEndpoint {
     public UserRegistrationResponseDto changePassword(@Valid @RequestBody UserChangePasswordDto userChangePasswordDto) throws ValidationListException {
         log.trace("changePassword for user with mail {}",  userChangePasswordDto.email());
         return userService.changePassword(userChangePasswordDto);
+    }
+
+    @Secured("ROLE_USER")
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAccount(Principal principal) {
+        log.trace("deleteAccount for user with mail {}", principal.getName());
+        userService.deleteAccount(principal.getName());
     }
 
     @PermitAll
