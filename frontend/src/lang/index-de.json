@@ -54,6 +54,21 @@
     "empty": "Keine Wahlen gefunden.",
     "details": "Details anzeigen"
   },
+  "keyDisplay": {
+    "title": "Secret Key speichern",
+    "subtitle": "Dieser Schlüssel wird benötigt, um die Ergebnisse nach dem Ende der Wahl zu entschlüsseln und anzusehen.",
+    "secretKeyLabel": "Secret Key",
+    "copyButton": "Key kopieren",
+    "downloadButton": "Key herunterladen",
+    "acknowledgement": "Ich verstehe, dass dies die einzige Gelegenheit ist, diesen Key zu erhalten, und dass ich die Ergebnisse nach der Wahl nicht ansehen kann, wenn ich ihn nicht gespeichert habe.",
+    "continueToReview": "Weiter zur Prüfung",
+    "missingKey": "Der Secret Key ist in dieser Browser-Sitzung nicht mehr verfügbar. Erstellen Sie die Wahl erneut, wenn Sie ihn nicht gespeichert haben.",
+    "copySuccess": "Key wurde in die Zwischenablage kopiert.",
+    "copyError": "Key konnte nicht kopiert werden.",
+    "downloadSuccess": "Key wurde heruntergeladen.",
+    "downloadError": "Key konnte nicht heruntergeladen werden.",
+    "confirmBeforeContinue": "Bestätigen Sie vor dem Fortfahren, dass Sie den Key gespeichert haben."
+  },
 
   "home": {
     "title": "Homepage",
@@ -113,6 +128,10 @@
     "profileName": "Max Mustermann",
     "changeUsername": "Benutzernamen ändern",
     "changePassword": "Passwort ändern",
+    "deleteAccount": "Konto löschen",
+    "deleteAccountLoading": "Konto wird gelöscht...",
+    "deleteAccountConfirm": "Möchten Sie Ihr Konto wirklich endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "deleteAccountError": "Konto konnte nicht gelöscht werden.",
     "appearance": "Darstellung",
     "language": "Sprache",
     "theme": {

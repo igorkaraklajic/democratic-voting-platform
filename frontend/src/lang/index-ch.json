@@ -54,6 +54,21 @@
     "empty": "未找到选举。",
     "details": "查看详情"
   },
+  "keyDisplay": {
+    "title": "保存选举密钥",
+    "subtitle": "选举结束后，您需要使用此密钥解密并查看结果。",
+    "secretKeyLabel": "Secret Key",
+    "copyButton": "复制密钥",
+    "downloadButton": "下载密钥",
+    "acknowledgement": "我明白这是我唯一一次获取此密钥的机会；如果我没有保存它，选举结束后将无法查看结果。",
+    "continueToReview": "继续检查",
+    "missingKey": "此浏览器会话中已无法获取 Secret Key。如果您尚未保存它，请重新创建选举。",
+    "copySuccess": "密钥已复制到剪贴板。",
+    "copyError": "无法复制密钥。",
+    "downloadSuccess": "密钥已下载。",
+    "downloadError": "无法下载密钥。",
+    "confirmBeforeContinue": "继续前请确认您已保存密钥。"
+  },
   "home": {
     "title": "Homepage",
     "subtitle": "浏览现有选举，查看当前状态，或创建新的选举。",
@@ -112,6 +127,10 @@
     "profileName": "张伟",
     "changeUsername": "更改用户名",
     "changePassword": "更改密码",
+    "deleteAccount": "删除账户",
+    "deleteAccountLoading": "正在删除账户...",
+    "deleteAccountConfirm": "您确定要永久删除您的账户吗？此操作无法撤销。",
+    "deleteAccountError": "无法删除账户。",
     "appearance": "外观",
     "language": "语言",
     "theme": {

@@ -54,6 +54,21 @@
     "empty": "No elections found.",
     "details": "View Details"
   },
+  "keyDisplay": {
+    "title": "Save your election key",
+    "subtitle": "This key is required to decrypt and view the results after the election has closed.",
+    "secretKeyLabel": "Secret key",
+    "copyButton": "Copy key",
+    "downloadButton": "Download key",
+    "acknowledgement": "I understand that this will be the only time I can get this key and that I cannot see the results after the election if I did not save it.",
+    "continueToReview": "Continue to review",
+    "missingKey": "The secret key is no longer available in this browser session. Create a new election again if you have not saved it.",
+    "copySuccess": "Key copied to clipboard.",
+    "copyError": "Key could not be copied.",
+    "downloadSuccess": "Key downloaded.",
+    "downloadError": "Key could not be downloaded.",
+    "confirmBeforeContinue": "Confirm that you saved the key before continuing."
+  },
   "inputs": {
     "title": "Input Components Showcase",
     "selectLabel": "Select:",
@@ -139,6 +154,10 @@
     "profileName": "Max Mustermann",
     "changeUsername": "Change Username",
     "changePassword": "Change Password",
+    "deleteAccount": "Delete Account",
+    "deleteAccountLoading": "Deleting account...",
+    "deleteAccountConfirm": "Do you really want to permanently delete your account? This action cannot be undone.",
+    "deleteAccountError": "Account could not be deleted.",
     "appearance": "Appearance",
     "language": "Language",
     "theme": {
