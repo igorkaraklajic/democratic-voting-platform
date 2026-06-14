@@ -193,6 +193,7 @@
     "yourAnswer": "Ihre Antwort",
     "noQuestions": "Für diese Wahl sind keine Fragen verfügbar.",
     "submit": "Absenden",
+    "submitLoading": "Wird gesendet...",
     "emptyVote": "Leere Stimme abgeben",
     "loading": "Daten werden geladen...",
     "chooseUpTo": "Wählen Sie bis zu {maxChoices} Optionen aus.",
