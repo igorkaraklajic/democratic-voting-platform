@@ -2,6 +2,7 @@ package at.ac.tuwien.sepr.groupphase.backend.config;
 
 import at.ac.tuwien.sepr.groupphase.backend.security.JwtAuthorizationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -24,10 +25,13 @@ import static org.springframework.security.config.Customizer.withDefaults;
 public class SecurityConfig {
 
     private final JwtAuthorizationFilter jwtAuthorizationFilter;
+    private final String frontendUrl;
 
     @Autowired
-    public SecurityConfig(JwtAuthorizationFilter jwtAuthorizationFilter) {
+    public SecurityConfig(JwtAuthorizationFilter jwtAuthorizationFilter,
+                          @Value("${app.frontend-url}") String frontendUrl) {
         this.jwtAuthorizationFilter = jwtAuthorizationFilter;
+        this.frontendUrl = frontendUrl;
     }
 
     @Bean
@@ -54,8 +58,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.addAllowedOriginPattern("http://localhost:5173");
-        configuration.addAllowedOriginPattern("https://*.apps.student.inso-w.at");
+        configuration.addAllowedOriginPattern(frontendUrl);
         configuration.addAllowedHeader("*");
         configuration.addAllowedMethod("*");
 
