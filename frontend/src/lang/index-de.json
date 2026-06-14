@@ -179,6 +179,7 @@
     "selected": "Gewählt",
     "max": "Max",
     "edit": "Bearbeiten",
+    "results": "Ergebnisse",
     "home": "Startseite",
     "loading": "Daten werden geladen...",
     "maxChoicesExceeded": "Ups! Hier sind maximal {maxChoices} Antworten erlaubt.",

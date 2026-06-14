@@ -178,6 +178,7 @@
     "selected": "已选择",
     "max": "最大值",
     "edit": "编辑",
+    "results": "查看结果",
     "home": "首页",
     "loading": "正在加载数据...",
     "maxChoicesExceeded": "糟糕！此处最多允许 {maxChoices} 个回答。",
