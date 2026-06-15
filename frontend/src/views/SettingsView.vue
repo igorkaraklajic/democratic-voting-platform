@@ -34,7 +34,15 @@
             {{ t("settings.changePassword") }}
           </router-link>
         </div>
+
+        <div class="field">
+          <button class="btn-danger" type="button" :disabled="isDeletingAccount" @click="handleDeleteAccount">
+            {{ isDeletingAccount ? t("settings.deleteAccountLoading") : t("settings.deleteAccount") }}
+          </button>
+        </div>
       </div>
+
+      <p v-if="deleteAccountError" class="error-message">{{ deleteAccountError }}</p>
 
       <!-- Section 2: App Preferences (Theme & Language) - AUSKOMMENTIERT BEIBEHALTEN -->
       <!-- 
@@ -81,14 +89,22 @@
 <script setup>
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 import SelectButton from "primevue/selectbutton";
+import { useApi } from "@/composables/useApi";
+import { useAuthStore } from "@/stores/AuthStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
 
 const { t } = useI18n();
+const router = useRouter();
+const authStore = useAuthStore();
 const settingsStore = useSettingsStore();
+const { apiFetch } = useApi();
 const profileName = computed(() => t("settings.profileName"));
 const isDarkMode = ref("light");
 const currentLanguage = ref(settingsStore.locale);
+const isDeletingAccount = ref(false);
+const deleteAccountError = ref("");
 
 const themeOptions = computed(() => [
   { label: t("settings.theme.light"), value: "light", icon: "pi pi-sun" },
@@ -119,6 +135,35 @@ const handleChangePassword = () => {
 };
 const handleChangeUsername = () => {
   console.log("Username change triggered");
+};
+
+const handleDeleteAccount = async () => {
+  if (isDeletingAccount.value) {
+    return;
+  }
+
+  const confirmed = window.confirm(t("settings.deleteAccountConfirm"));
+  if (!confirmed) {
+    return;
+  }
+
+  isDeletingAccount.value = true;
+  deleteAccountError.value = "";
+
+  try {
+    await apiFetch("/api/v1/authentication", {
+      method: "DELETE",
+    });
+
+    authStore.logout();
+    await router.replace({ name: "login" });
+  } catch (error) {
+    deleteAccountError.value = error instanceof Error && error.message
+        ? error.message
+        : t("settings.deleteAccountError");
+  } finally {
+    isDeletingAccount.value = false;
+  }
 };
 
 
@@ -199,6 +244,34 @@ h1 {
 
 .btn-primary:hover:not(:disabled) {
   background: #145d78;
+}
+
+.btn-danger {
+  padding: 12px 16px;
+  background: #d32f2f;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #a42121;
+}
+
+.btn-primary:disabled,
+.btn-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.error-message {
+  color: #d32f2f;
+  font-size: 0.9rem;
+  margin-top: 14px;
 }
 
 .footer-links {

@@ -62,6 +62,13 @@ public interface UserService extends UserDetailsService {
     UserRegistrationResponseDto changePassword(UserChangePasswordDto changePasswordDto) throws ValidationListException;
 
     /**
+     * Delete the account belonging to the authenticated user.
+     *
+     * @param email the authenticated user's email address
+     */
+    void deleteAccount(String email);
+
+    /**
      * Confirm a new account.
      *
      * @param userConfirmCodeDto dto containing email to resend the code

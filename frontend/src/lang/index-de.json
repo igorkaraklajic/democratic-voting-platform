@@ -113,6 +113,10 @@
     "profileName": "Max Mustermann",
     "changeUsername": "Benutzernamen ändern",
     "changePassword": "Passwort ändern",
+    "deleteAccount": "Konto löschen",
+    "deleteAccountLoading": "Konto wird gelöscht...",
+    "deleteAccountConfirm": "Möchten Sie Ihr Konto wirklich endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "deleteAccountError": "Konto konnte nicht gelöscht werden.",
     "appearance": "Darstellung",
     "language": "Sprache",
     "theme": {

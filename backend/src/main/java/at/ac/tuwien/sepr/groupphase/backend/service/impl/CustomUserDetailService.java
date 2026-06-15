@@ -181,6 +181,15 @@ public class CustomUserDetailService implements UserService {
 
     @Override
     @Transactional
+    public void deleteAccount(String email) {
+        ApplicationUser applicationUser = findApplicationUserByEmail(email);
+
+        verificationCodeRepository.deleteByUserId(applicationUser.getId());
+        userRepository.delete(applicationUser);
+    }
+
+    @Override
+    @Transactional
     public UserRegistrationResponseDto confirmAccount(UserConfirmCodeDto userConfirmCodeDto) throws ValidationListException {
         log.warn("confirmAccount({})", userConfirmCodeDto); //TODO change to trace
         Optional<VerificationCode> optionalCodeEntity = verificationCodeRepository.findByCode(userConfirmCodeDto.code());
