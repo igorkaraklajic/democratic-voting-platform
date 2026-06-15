@@ -224,6 +224,7 @@
     "yourAnswer": "Your answer",
     "noQuestions": "No questions available for this election.",
     "submit": "Submit",
+    "submitLoading": "Submitting...",
     "emptyVote": "Cast empty vote",
     "loading": "Loading Data...",
     "chooseUpTo": "Choose up to {maxChoices} options.",

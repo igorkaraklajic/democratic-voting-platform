@@ -476,44 +476,50 @@ const createKeyPair = () => {
 }
 
 const saveElection = async () => {
+  if (isSaving.value) {
+    return;
+  }
+
+  isSaving.value = true;
+
   let publicKey = null;
   let privateKey = null;
 
-  if (!isEditMode.value) {
-    const keyPair = createKeyPair();
-    publicKey = keyPair.publicKey;
-    privateKey = keyPair.privateKey;
-
-    keyStore.setPrivateKey(privateKey);
-  }
-
-  globalErrorMessage.value = "";
-  backendErrors.value = [];
-  const method = isEditMode.value ? "PUT" : "POST";
-  const url = isEditMode.value ? `/api/elections/${route.params.id}` : "/api/elections";
-  const cleanTransfer = transfers.value.filter(t => t.from !== "" && t.to !== "");
-  const payload = {
-    title: title.value,
-    description: description.value,
-    startAt: startAt.value,
-    endAt: endAt.value,
-    questions: questions.value.map((q) => ({
-      text: q.text,
-      type: q.type,
-      minChoices: Number(q.minChoices),
-      maxChoices: Number(q.maxChoices),
-      options: q.options.filter((opt) => opt.text.trim() !== "").map((opt) => ({ text: opt.text })),
-    })),
-    voters: voters.value.map((address) => ({
-      email: address,
-    })),
-    customMail: customMail.value,
-    publicKey: publicKey?.toString(),
-    transfers: cleanTransfer
-  };
-  //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
-
   try {
+    if (!isEditMode.value) {
+      const keyPair = createKeyPair();
+      publicKey = keyPair.publicKey;
+      privateKey = keyPair.privateKey;
+
+      keyStore.setPrivateKey(privateKey);
+    }
+
+    globalErrorMessage.value = "";
+    backendErrors.value = [];
+    const method = isEditMode.value ? "PUT" : "POST";
+    const url = isEditMode.value ? `/api/elections/${route.params.id}` : "/api/elections";
+    const cleanTransfer = transfers.value.filter(t => t.from !== "" && t.to !== "");
+    const payload = {
+      title: title.value,
+      description: description.value,
+      startAt: startAt.value,
+      endAt: endAt.value,
+      questions: questions.value.map((q) => ({
+        text: q.text,
+        type: q.type,
+        minChoices: Number(q.minChoices),
+        maxChoices: Number(q.maxChoices),
+        options: q.options.filter((opt) => opt.text.trim() !== "").map((opt) => ({ text: opt.text })),
+      })),
+      voters: voters.value.map((address) => ({
+        email: address,
+      })),
+      customMail: customMail.value,
+      publicKey: publicKey?.toString(),
+      transfers: cleanTransfer
+    };
+    //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
+
     const result = await apiFetch(url, {
       method: method,
       body: JSON.stringify(payload),
@@ -544,6 +550,8 @@ const saveElection = async () => {
       globalErrorMessage.value = t("createElection.errors.offline");
       notifications.error(t("createElection.errors.network"));
     }
+  } finally {
+    isSaving.value = false;
   }
 };
 const formatErrorMessage = (errorStr) => {

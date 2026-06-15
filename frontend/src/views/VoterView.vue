@@ -31,8 +31,8 @@
         <p v-else class="empty-text">{{ t("voter.noQuestions") }}</p>
 
         <div class="form-actions">
-          <Button :label="t('voter.submit')" type="submit" class="btn-primary" @click="submitVote" />
-          <Button :label="t('voter.emptyVote')" type="button" class="btn-secondary" @click="castEmptyVote" />
+          <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.submit')" type="submit" class="btn-primary" :loading="isSubmitting" :disabled="isSubmitting" />
+          <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.emptyVote')" type="button" class="btn-secondary" :loading="isSubmitting" :disabled="isSubmitting" @click="castEmptyVote" />
         </div>
       </form>
     </div>
@@ -71,6 +71,7 @@ const election = ref(null);
 const answers = ref({});
 const sessionToken = ref(null);
 const errorMessage = ref("");
+const isSubmitting = ref(false);
 
 //=================
 // Helper Functions
@@ -211,10 +212,16 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
 
 
 async function submitVote() {
+  if (isSubmitting.value) {
+    return;
+  }
+
+  isSubmitting.value = true;
   clearErrorMessage();
 
   if (!election.value?.publicKey) {
     setErrorMessage("Loading encryption parameters, please wait and try again.");
+    isSubmitting.value = false;
     return;
   }
 
@@ -240,14 +247,22 @@ async function submitVote() {
     navigateToThankYou();
   } catch (error) {
     handleRequestError(error, "submit vote failed");
+  } finally {
+    isSubmitting.value = false;
   }
 }
 
 async function castEmptyVote() {
+  if (isSubmitting.value) {
+    return;
+  }
+
+  isSubmitting.value = true;
   clearErrorMessage();
 
   if (!election.value?.publicKey) {
     setErrorMessage("Loading encryption parameters, please wait and try again.");
+    isSubmitting.value = false;
     return;
   }
 
@@ -274,6 +289,8 @@ async function castEmptyVote() {
     navigateToThankYou();
   } catch (error) {
     handleRequestError(error, "Failed to submit empty vote.");
+  } finally {
+    isSubmitting.value = false;
   }
 }
 
