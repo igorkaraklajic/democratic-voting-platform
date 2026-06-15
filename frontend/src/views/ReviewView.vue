@@ -33,6 +33,32 @@
       <div class="field">
         <p>{{ election.status }}</p>
       </div>
+
+      <div class="turnout-card container">
+        <div class="turnout-header">
+          <h3>Live voter turnout</h3>
+          <span class="turnout-value">{{ formatVoterTurnout(election.voterTurnout) }}</span>
+        </div>
+
+        <div
+            class="turnout-progress"
+            role="progressbar"
+            :aria-label="`Live voter turnout ${formatVoterTurnout(election.voterTurnout)}`"
+            :aria-valuenow="getVoterTurnoutPercentage(election.voterTurnout)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+        >
+          <div
+              class="turnout-progress-fill"
+              :style="{ width: `${getVoterTurnoutPercentage(election.voterTurnout)}%` }"
+          ></div>
+        </div>
+
+        <div class="turnout-scale">
+          <span>0%</span>
+          <span>100%</span>
+        </div>
+      </div>
     </div>
 
 
@@ -151,6 +177,26 @@ const formatDateTime = (value) => {
         day: '2-digit', month: '2-digit', year: 'numeric',
         hour: '2-digit', minute: '2-digit', hour12: false
     }).format(date);
+};
+
+const formatVoterTurnout = (value) => {
+  const turnout = Number(value);
+  if (!Number.isFinite(turnout)) return '0%';
+
+  const boundedTurnout = Math.min(Math.max(turnout, 0), 1);
+  return new Intl.NumberFormat('en-GB', {
+    style: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  }).format(boundedTurnout);
+};
+
+const getVoterTurnoutPercentage = (value) => {
+  const turnout = Number(value);
+  if (!Number.isFinite(turnout)) return 0;
+
+  const boundedTurnout = Math.min(Math.max(turnout, 0), 1);
+  return Math.round(boundedTurnout * 1000) / 10;
 };
 
 const deleteElection = async () => {
@@ -283,6 +329,49 @@ h4 {
   padding: 20px;
   margin-bottom: 20px;
   border-radius: 4px;
+}
+
+.turnout-card {
+  margin-top: 1rem;
+}
+
+.turnout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.turnout-value {
+  color: #1C8BB0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.turnout-progress {
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  background: #e3edf2;
+  border-radius: 999px;
+}
+
+.turnout-progress-fill {
+  height: 100%;
+  min-width: 0;
+  background: #1C8BB0;
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+.turnout-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.45rem;
+  color: var(--p-text-secondary-color);
+  font-size: 0.85rem;
 }
 
 .option-row input {
