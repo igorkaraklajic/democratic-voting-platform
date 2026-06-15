@@ -1,43 +1,93 @@
 <template>
   <div class="key-page">
     <div class="key-card">
-      <h1>{{ t("keyDisplay: please safe this key to be able to see results in the end") }}</h1>
-      <div class="key-container" v-if="displaySecretKey">
-        <code class="secret-key">{{ displaySecretKey }}</code>
+      <h1>{{ t("keyDisplay.title") }}</h1>
+      <p class="intro-text">{{ t("keyDisplay.subtitle") }}</p>
 
-        <button @click="copyKey" class="btn-icon" :title="t('copyKey') || 'Kopieren'">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16">
-            <path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/>
-            </svg>
-        </button>
+      <div v-if="displaySecretKey" class="key-container">
+        <label class="key-label" for="secret-key">{{ t("keyDisplay.secretKeyLabel") }}</label>
+        <code id="secret-key" class="secret-key">{{ displaySecretKey }}</code>
+
+        <div class="key-actions">
+          <button type="button" @click="copyKey" class="btn-secondary">
+            <i class="pi pi-copy"></i>
+            {{ t("keyDisplay.copyButton") }}
+          </button>
+          <button type="button" @click="downloadKey" class="btn-secondary">
+            <i class="pi pi-download"></i>
+            {{ t("keyDisplay.downloadButton") }}
+          </button>
+        </div>
       </div>
 
+      <div v-else class="missing-key-panel" role="alert">
+        {{ t("keyDisplay.missingKey") }}
+      </div>
 
-      <router-link 
-        :to="`/review/${route.query.electionId}`" 
-        class="btn-primary link-button"
+      <div class="acknowledgement">
+        <Checkbox
+            inputId="key-acknowledgement"
+            v-model="hasAcknowledgedKey"
+            :binary="true"
+            :disabled="!displaySecretKey"
+        />
+        <label for="key-acknowledgement">
+          {{ t("keyDisplay.acknowledgement") }}
+        </label>
+      </div>
+
+      <button
+          type="button"
+          class="btn-primary"
+          :disabled="!canContinue"
+          @click="continueToReview"
       >
-        {{ t("continueToReview")}}
-      </router-link>
+        {{ t("keyDisplay.continueToReview") }}
+      </button>
     </div>
   </div>
 </template>
 
 
 <script setup>
-import { computed } from "vue";
+import { computed, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import Checkbox from "primevue/checkbox";
 import { useNotifications } from "@/composables/useNotifications";
-import { useElectionPrivateKeyStore } from '@/stores/ElectionPrivateKeyStore';
-import { onUnmounted } from "vue";
+import { useElectionPrivateKeyStore } from "@/stores/ElectionPrivateKeyStore";
 
 const keyStore = useElectionPrivateKeyStore();
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const notifications = useNotifications();
 
-const displaySecretKey = computed(() => keyStore.privateKey || "");
+const hasAcknowledgedKey = ref(false);
+
+const displaySecretKey = computed(() => {
+  if (keyStore.privateKey === null || keyStore.privateKey === undefined) {
+    return "";
+  }
+
+  return keyStore.privateKey.toString();
+});
+
+const electionId = computed(() => {
+  const queryValue = route.query.electionId;
+  return Array.isArray(queryValue) ? queryValue[0] : queryValue;
+});
+
+const canContinue = computed(() => Boolean(displaySecretKey.value && hasAcknowledgedKey.value && electionId.value));
+
+const createDownloadFileName = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `election_key_${year}${month}${day}.txt`;
+};
 
 const copyKey = async () => {
   if (!displaySecretKey.value) {
@@ -46,11 +96,43 @@ const copyKey = async () => {
 
   try {
     await navigator.clipboard.writeText(displaySecretKey.value);
-    notifications.success("Key copied to clipboard.");
+    notifications.success(t("keyDisplay.copySuccess"));
   } catch (error) {
     console.error("Could not copy key:", error);
-    notifications.error("Key could not be copied.");
+    notifications.error(t("keyDisplay.copyError"));
   }
+};
+
+const downloadKey = () => {
+  if (!displaySecretKey.value) {
+    return;
+  }
+
+  try {
+    const blob = new Blob([`${displaySecretKey.value}\n`], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = createDownloadFileName();
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    notifications.success(t("keyDisplay.downloadSuccess"));
+  } catch (error) {
+    console.error("Could not download key:", error);
+    notifications.error(t("keyDisplay.downloadError"));
+  }
+};
+
+const continueToReview = () => {
+  if (!canContinue.value) {
+    notifications.warn(t("keyDisplay.confirmBeforeContinue"));
+    return;
+  }
+
+  router.push({ name: "review", params: { id: electionId.value } });
 };
 
 onUnmounted(() => {
@@ -74,59 +156,139 @@ onUnmounted(() => {
 }
 
 .key-card {
-  width: min(520px, 100%);
+  width: min(560px, 100%);
   background: #ffffff;
   border: 1px solid #e2e9ee;
-  border-radius: 20px;
+  border-radius: 8px;
   padding: 32px;
   text-align: center;
   box-shadow: 0 18px 36px rgba(15, 32, 44, 0.12);
 }
 
-.eyebrow {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: #0f5e79;
-  margin-bottom: 10px;
-  font-weight: 600;
-}
-
-.link-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
 h1 {
   font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
   font-size: 2rem;
-  margin-bottom: 10px;
+  margin: 0 0 10px;
   font-weight: 700;
 }
 
-p {
+.intro-text {
   color: #4f6671;
-  margin-bottom: 18px;
+  margin: 0 0 22px;
+  line-height: 1.5;
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  background: #0f5e79;
-  color: #ffffff;
-  border-radius: 12px;
-  text-decoration: none;
-  font-weight: 600;
+.key-container {
+  text-align: left;
+  margin-top: 20px;
+}
+
+.key-label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 8px;
 }
 
 .secret-key {
+  display: block;
+  max-height: 180px;
+  overflow: auto;
+  padding: 14px;
+  background: #f7fafc;
+  border: 1px solid #d7e2e8;
+  border-radius: 6px;
+  color: #092733;
   word-break: break-all;
-  overflow-wrap: break-word;
-  font-family: monospace;
+  overflow-wrap: anywhere;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.95rem;
+  line-height: 1.5;
   white-space: pre-wrap;
+}
+
+.key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.missing-key-panel {
+  margin-top: 20px;
+  padding: 14px;
+  background: #fff4f4;
+  border: 1px solid #f2b8b8;
+  border-left: 4px solid #e32733;
+  border-radius: 6px;
+  color: #7f1d1d;
+  text-align: left;
+  line-height: 1.45;
+}
+
+.acknowledgement {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 22px 0;
+  padding: 14px;
+  background: #f7fafc;
+  border: 1px solid #d7e2e8;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.acknowledgement label {
+  color: #284b59;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-primary {
+  min-height: 44px;
+  padding: 12px 18px;
+  background: #0f5e79;
+  color: #ffffff;
+}
+
+.btn-secondary {
+  min-height: 40px;
+  padding: 10px 14px;
+  background: #e8eff3;
+  color: #0d2d3a;
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 560px) {
+  .key-card {
+    padding: 24px;
+  }
+
+  h1 {
+    font-size: 1.7rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    width: 100%;
+  }
 }
 </style>
