@@ -97,12 +97,15 @@
 
     </div>
 
-    <div class=" grid-3-cols">
+    <div class="grid-action-buttons">
       <router-link to="/Home" class="btn-primary align-end">
         {{ t("review.home") }}
       </router-link>
       <router-link :to="`/createEdit/${election.id}`" class="btn-primary" v-if="election.status === 'SCHEDULED'">
         {{ t("review.edit") }}
+      </router-link>
+      <router-link :to="`/results/${election.id}`" class="btn-primary" v-if="election.status === 'CLOSED'">
+        {{ t("review.results") }}
       </router-link>
       <button @click="deleteElection" class="btn-danger" v-if="election.status != 'ACTIVE'">
         Delete
@@ -257,8 +260,9 @@ h4 {
   justify-self: end;
 }
 
-.grid-3-cols {
-  grid-template-columns: 2fr 1fr 1fr !important;
+.grid-action-buttons {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
   gap: 1.5rem;
   align-items: flex-end;
 }

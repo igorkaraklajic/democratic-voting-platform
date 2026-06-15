@@ -209,6 +209,7 @@
     "selected": "Selected",
     "max": "Max",
     "edit": "Edit",
+    "results": "Results",
     "home": "Home",
     "loading": "Loading Data...",
     "maxChoicesExceeded": "Oops! A maximum of {maxChoices} answers is allowed here.",
