@@ -3,7 +3,7 @@ import router from "@/router";
 
 export function useApi() {
   const authStore = useAuthStore();
-  const BACKEND_BASE_URL = "http://localhost:8080";
+  const BACKEND_BASE_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:8080";
 
 
   const apiFetch = async (url, options = {}) => {

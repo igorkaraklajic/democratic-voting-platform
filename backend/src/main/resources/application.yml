@@ -21,6 +21,7 @@ spring:
   jpa:
     # Set this property to true if you want to see the executed queries
     show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
       ddl-auto: update
     # Allows to fetch lazy properties outside of the original transaction. Although this sounds helpful, the property
@@ -34,12 +35,14 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: office.voteflow@gmail.com
-    password: twoaujkgoremckdr
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
     properties.mail.smtp:
       auth: true
       starttls.enable: true
 
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
 
 security:
   auth:

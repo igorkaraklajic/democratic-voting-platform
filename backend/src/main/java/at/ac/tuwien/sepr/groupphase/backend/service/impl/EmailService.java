@@ -5,6 +5,7 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -17,10 +18,11 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
     private static final String PREVIEW_FINGERPRINT = "preview-voter-fingerprint";
     private final JavaMailSender mailSender;
-    private final String url = "http://localhost:5173";
+    private final String frontendUrl;
 
-    public EmailService(JavaMailSender mailSender) {
+    public EmailService(JavaMailSender mailSender, @Value("${app.frontend-url}") String frontendUrl) {
         this.mailSender = mailSender;
+        this.frontendUrl = frontendUrl;
     }
 
     /**
@@ -67,15 +69,15 @@ public class EmailService {
         final String baseTextPre = "Click on this Link to Vote:\n";
         final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\nVoteFlow";
 
-        StringBuilder baseString = new StringBuilder(baseTextPre + url + "/verify?fingerprint=" + voterFingerprint + "\n\n");
+        StringBuilder baseString = new StringBuilder(baseTextPre + frontendUrl + "/verify?fingerprint=" + voterFingerprint + "\n\n");
         if (transferredEmails != null && !transferredEmails.isEmpty()) {
             for (Voter voter : transferredEmails) {
                 baseString.append(voter.getEmail())
-                          .append(" has transferred their vote to you. Please vote here on their behalf: ")
-                          .append(url)
-                          .append("/verify?fingerprint=")
-                          .append(voter.getVoterFingerprint())
-                          .append("\n\n");
+                    .append(" has transferred their vote to you. Please vote here on their behalf: ")
+                    .append(frontendUrl)
+                    .append("/verify?fingerprint=")
+                    .append(voter.getVoterFingerprint())
+                    .append("\n\n");
             }
         }
         return baseString + baseTextPost;
@@ -96,7 +98,7 @@ public class EmailService {
         message.setText("Hello!\nThanks for joining VoteFlow! To verify your account and start creating an election, "
             + "please use the confirmation code below:\n\n"
             + "Confirmation Code: " + code.getCode()
-            + "\nYou may enter the code here: " + url + "/code"
+            + "\nYou may enter the code here: " + frontendUrl + "/code"
             + "\n\n" + "Best regards,\nThe VoteFlow Team");
         mailSender.send(message);
     }
