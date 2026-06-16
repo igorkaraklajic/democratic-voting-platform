@@ -45,6 +45,41 @@
       <section v-if="resultData" class="results-output">
         <h2>{{ t("results.resultHeading") }}</h2>
 
+        <div class="turnout-card">
+          <div class="turnout-header">
+            <div>
+              <h3>Voter turnout</h3>
+              <p>{{ getCastBallotCount(resultData) }} of {{ getEligibleVoterCount(resultData) }} eligible voters cast a ballot.</p>
+            </div>
+
+            <div class="turnout-actions">
+              <span class="turnout-value">{{ formatVoterTurnout(getVoterTurnout(resultData)) }}</span>
+              <button class="btn-secondary" type="button" :disabled="isSubmitting" @click="updateVoterTurnout">
+                {{ isSubmitting ? "Updating..." : "Update voter turnout" }}
+              </button>
+            </div>
+          </div>
+
+          <div
+              class="turnout-progress"
+              role="progressbar"
+              :aria-label="`Voter turnout ${formatVoterTurnout(getVoterTurnout(resultData))}`"
+              :aria-valuenow="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
+              aria-valuemin="0"
+              aria-valuemax="100"
+          >
+            <div
+                class="turnout-progress-fill"
+                :style="{ width: `${getVoterTurnoutPercentage(getVoterTurnout(resultData))}%` }"
+            ></div>
+          </div>
+
+          <div class="turnout-scale">
+            <span>0%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
         <div class="results-container">
           <div v-for="question in resultData.questions" :key="question.questionId" class="question-card">
             <div class="question-header">
@@ -320,6 +355,48 @@ function normalizeResultsPayload(payload, privateKey, fallbackLimit) {
   };
 }
 
+function clampTurnout(value) {
+  const turnout = Number(value);
+  if (!Number.isFinite(turnout)) return 0;
+  return Math.min(Math.max(turnout, 0), 1);
+}
+
+function formatVoterTurnout(value) {
+  return new Intl.NumberFormat("en-GB", {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(clampTurnout(value));
+}
+
+function getVoterTurnoutPercentage(value) {
+  return Math.round(clampTurnout(value) * 1000) / 10;
+}
+
+function getEligibleVoterCount(data = resultData.value ?? election.value) {
+  const explicitCount = Number(data?.eligibleVoterCount);
+  if (Number.isFinite(explicitCount)) return explicitCount;
+
+  return Array.isArray(election.value?.voters) ? election.value.voters.length : 0;
+}
+
+function getCastBallotCount(data = resultData.value ?? election.value) {
+  const explicitCount = Number(data?.castBallotCount);
+  if (Number.isFinite(explicitCount)) return explicitCount;
+
+  return Math.round(clampTurnout(data?.voterTurnout) * getEligibleVoterCount(data));
+}
+
+function getVoterTurnout(data = resultData.value ?? election.value) {
+  const explicitTurnout = Number(data?.voterTurnout);
+  if (Number.isFinite(explicitTurnout)) return clampTurnout(explicitTurnout);
+
+  const eligibleVoterCount = getEligibleVoterCount(data);
+  if (eligibleVoterCount === 0) return 0;
+
+  return getCastBallotCount(data) / eligibleVoterCount;
+}
+
 async function loadElection() {
   const electionId = Number(route.params.id);
 
@@ -344,11 +421,13 @@ async function loadElection() {
   }
 }
 
-async function fetchResults() {
+async function fetchResults({ preserveResult = false } = {}) {
   resultError.value = "";
   resultText.value = "";
-  resultData.value = null;
-  showRawData.value = false;
+  if (!preserveResult) {
+    resultData.value = null;
+    showRawData.value = false;
+  }
 
   if (!secretKeyText.value.trim()) {
     resultError.value = t("results.missingKey");
@@ -393,8 +472,12 @@ async function fetchResults() {
   }
 }
 
+async function updateVoterTurnout() {
+  await fetchResults({ preserveResult: true });
+}
+
 function getTotalVotes(options) {
-  return options.reduce((sum, opt) => sum + opt.numOfVotes, 0);
+  return (options || []).reduce((sum, opt) => sum + Number(opt.numOfVotes || 0), 0);
 }
 
 function getPercentage(votes, options) {
@@ -611,6 +694,73 @@ textarea:focus {
   margin-bottom: 10px;
 }
 
+.turnout-card {
+  background: #f7fafc;
+  border: 1px solid #e2e9ee;
+  border-radius: 14px;
+  padding: 18px;
+  margin: 18px 0 22px;
+}
+
+.turnout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+.turnout-header h3 {
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  font-size: 1.05rem;
+  margin: 0 0 4px;
+}
+
+.turnout-header p {
+  margin: 0;
+  color: #5c737f;
+}
+
+.turnout-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.turnout-value {
+  color: #0f5e79;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.turnout-progress {
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  background: #e3edf2;
+  border-radius: 999px;
+}
+
+.turnout-progress-fill {
+  height: 100%;
+  min-width: 0;
+  background: #0f5e79;
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+.turnout-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.45rem;
+  color: #5c737f;
+  font-size: 0.85rem;
+}
+
 .results-container {
   display: grid;
   gap: 20px;
@@ -817,6 +967,14 @@ pre {
 
   .results-actions {
     flex-direction: column;
+  }
+
+  .turnout-header {
+    flex-direction: column;
+  }
+
+  .turnout-actions {
+    justify-content: flex-start;
   }
 
   .btn-secondary {

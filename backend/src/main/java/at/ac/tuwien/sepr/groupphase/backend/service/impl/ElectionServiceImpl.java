@@ -210,7 +210,10 @@ public class ElectionServiceImpl implements ElectionService {
             throw new ValidationException("Election has not been closed yet");
         }
 
-        List<EncryptedBallotEntity> ballots = election.getEncryptedBallots();
+        List<EncryptedBallotEntity> ballots = election.getEncryptedBallots() == null ? List.of() : election.getEncryptedBallots();
+        int eligibleVoterCount = electionMapper.calculateEligibleVoterCount(election);
+        int castBallotCount = ballots.size();
+        float voterTurnout = eligibleVoterCount == 0 ? 0.0f : (float) castBallotCount / eligibleVoterCount;
 
         // This code creates a mapping where each key is an Option ID
         // and the value is a list of all votes cast for that specific option across all ballots.
@@ -229,7 +232,7 @@ public class ElectionServiceImpl implements ElectionService {
             for (Option option : question.getOptions()) {
                 long optionId = option.getId();
 
-                List<EncryptedVoteEntity> votesForSpecificOption = votesByOption.get(optionId);
+                List<EncryptedVoteEntity> votesForSpecificOption = votesByOption.getOrDefault(optionId, List.of());
 
                 BigInteger aggregatedX = BigInteger.ONE;
                 BigInteger aggregatedY = BigInteger.ONE;
@@ -248,7 +251,8 @@ public class ElectionServiceImpl implements ElectionService {
         }
 
         ElectionResultsDto resultDto = new ElectionResultsDto(election.getId(), election.getTitle(),
-            election.getDescription(), election.getStartAt(), election.getEndAt(), questionResults);
+            election.getDescription(), election.getStartAt(), election.getEndAt(),
+            eligibleVoterCount, castBallotCount, voterTurnout, questionResults);
 
         return resultDto;
     }

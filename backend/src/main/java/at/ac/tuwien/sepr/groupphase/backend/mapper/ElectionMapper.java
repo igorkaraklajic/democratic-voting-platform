@@ -11,6 +11,8 @@ import org.mapstruct.Mapping;
 public interface ElectionMapper {
 
     // single-source convenience method
+    @Mapping(target = "eligibleVoterCount", expression = "java(calculateEligibleVoterCount(election))")
+    @Mapping(target = "castBallotCount", expression = "java(calculateCastBallotCount(election))")
     @Mapping(target = "voterTurnout", expression = "java(calculateVoterTurnout(election))")
     ElectionContextDto toContextDto(Election election);
 
@@ -20,12 +22,19 @@ public interface ElectionMapper {
      * Calculates live turnout from already persisted ballots and eligible voters.
      */
     default float calculateVoterTurnout(Election election) {
-        if (election == null || election.getVoters() == null || election.getVoters().isEmpty()) {
+        int eligibleVoterCount = calculateEligibleVoterCount(election);
+        if (eligibleVoterCount == 0) {
             return 0.0f;
         }
 
-        int ballotCount = election.getEncryptedBallots() == null ? 0 : election.getEncryptedBallots().size();
-        return (float) ballotCount / election.getVoters().size();
+        return (float) calculateCastBallotCount(election) / eligibleVoterCount;
+    }
+
+    default int calculateEligibleVoterCount(Election election) {
+        return election == null || election.getVoters() == null ? 0 : election.getVoters().size();
+    }
+
+    default int calculateCastBallotCount(Election election) {
+        return election == null || election.getEncryptedBallots() == null ? 0 : election.getEncryptedBallots().size();
     }
 }
-
