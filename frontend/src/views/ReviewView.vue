@@ -37,8 +37,17 @@
       <div class="turnout-card container">
         <div class="turnout-header">
           <h3>Live voter turnout</h3>
-          <span class="turnout-value">{{ formatVoterTurnout(election.voterTurnout) }}</span>
+          <div class="turnout-actions">
+            <span class="turnout-value">{{ formatVoterTurnout(election.voterTurnout) }}</span>
+            <button class="turnout-update-button" type="button" :disabled="isUpdatingTurnout" @click="refreshVoterTurnout">
+              {{ isUpdatingTurnout ? "Updating..." : "Update voter turnout" }}
+            </button>
+          </div>
         </div>
+
+        <p class="turnout-count">
+          {{ getCastBallotCount(election) }} of {{ getEligibleVoterCount(election) }} voters have voted.
+        </p>
 
         <div
             class="turnout-progress"
@@ -164,6 +173,7 @@ const router = useRouter();
 const route = useRoute()
 const election = ref(null)
 const previewData = ref({})
+const isUpdatingTurnout = ref(false)
 
 
 
@@ -197,6 +207,46 @@ const getVoterTurnoutPercentage = (value) => {
 
   const boundedTurnout = Math.min(Math.max(turnout, 0), 1);
   return Math.round(boundedTurnout * 1000) / 10;
+};
+
+const getEligibleVoterCount = (data = election.value) => {
+  const explicitCount = Number(data?.eligibleVoterCount);
+  if (Number.isFinite(explicitCount)) return explicitCount;
+
+  return Array.isArray(data?.voters) ? data.voters.length : 0;
+};
+
+const getCastBallotCount = (data = election.value) => {
+  const explicitCount = Number(data?.castBallotCount);
+  if (Number.isFinite(explicitCount)) return explicitCount;
+
+  const turnout = Number(data?.voterTurnout);
+  if (!Number.isFinite(turnout)) return 0;
+
+  return Math.round(Math.min(Math.max(turnout, 0), 1) * getEligibleVoterCount(data));
+};
+
+const refreshVoterTurnout = async () => {
+  const id = election.value?.id ?? route.params.id;
+  if (!id || id === 'undefined' || isNaN(Number(id))) return;
+
+  isUpdatingTurnout.value = true;
+
+  try {
+    const data = await apiFetch(`/api/elections/${id}`);
+    election.value = {
+      ...election.value,
+      voterTurnout: data.voterTurnout,
+      eligibleVoterCount: data.eligibleVoterCount,
+      castBallotCount: data.castBallotCount
+    };
+    notifications.success("Voter turnout updated.");
+  } catch (error) {
+    console.error("Error while updating voter turnout:", error);
+    notifications.apiError(error, t("createElection.errors.network"));
+  } finally {
+    isUpdatingTurnout.value = false;
+  }
 };
 
 const deleteElection = async () => {
@@ -343,11 +393,37 @@ h4 {
   margin-bottom: 0.9rem;
 }
 
+.turnout-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .turnout-value {
   color: #1C8BB0;
   font-size: 1.6rem;
   font-weight: 700;
   line-height: 1;
+}
+
+.turnout-update-button {
+  background: white;
+  color: #1C8BB0;
+  padding: 8px 12px;
+  border: 1px solid #1C8BB0;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.turnout-update-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.turnout-count {
+  margin: 0 0 0.75rem;
+  color: var(--p-text-secondary-color);
 }
 
 .turnout-progress {

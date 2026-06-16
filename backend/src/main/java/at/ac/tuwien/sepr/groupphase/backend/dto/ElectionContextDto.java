@@ -20,6 +20,8 @@ import java.util.List;
  * @param endAt time at which election should stop
  * @param questions questions of the elections
  * @param voters Voter list for election
+ * @param eligibleVoterCount number of voters allowed to vote in this election
+ * @param castBallotCount number of encrypted ballots submitted for this election
  * @param voterTurnout current turnout as ballots divided by eligible voters, between 0.0 and 1.0
  * @param customMail text that will be sent to all voters
  * @param transfers configured vote transfers
@@ -34,6 +36,8 @@ public record ElectionContextDto(
     OffsetDateTime endAt,
     List<QuestionResponseDto> questions,
     List<VoterCreateDto> voters,
+    int eligibleVoterCount,
+    int castBallotCount,
     float voterTurnout,
     String customMail,
     List<TransferCreateDto> transfers

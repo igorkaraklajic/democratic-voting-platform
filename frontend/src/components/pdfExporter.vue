@@ -203,36 +203,30 @@
               <h3 class="grid-table-header-label">Base Values</h3>
               <table class="data-vector-table" style="width: 100%;">
                 <tbody>
-                  <tr>
-                    <td class="text-left-align">Allowed to vote</td>
-                    <td class="text-right-align table-val-bold w-24">not yet implemented</td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">Voter turnout</td>
-                    <td class="text-right-align table-val-bold">not yet implemented</td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">Cast ballots</td>
-                    <td class="text-right-align table-val-bold">
-                      {{ props.resultData?.questions?.[0] ? getTotalVotes(props.resultData.questions[0].options) : 'not loaded yet' }}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">Valid ballots</td>
-                    <td class="text-right-align table-val-bold">
-                      {{ props.resultData?.questions?.[0] ? getTotalVotes(props.resultData.questions[0].options) : 'not loaded yet' }}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align sub-row-indent">Empty ballots</td>
-                    <td class="text-right-align table-val-bold">0</td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">Valid votes</td>
-                    <td class="text-right-align table-val-bold">
-                      {{ props.resultData?.questions?.[0] ? getTotalVotes(props.resultData.questions[0].options) : 'not loaded yet' }}
-                    </td>
-                  </tr>
+                <tr>
+                  <td class="text-left-align">Allowed to vote</td>
+                  <td class="text-right-align table-val-bold w-24">{{ getEligibleVoterCount() }}</td>
+                </tr>
+                <tr>
+                  <td class="text-left-align">Voter turnout</td>
+                  <td class="text-right-align table-val-bold">{{ formatVoterTurnout(getVoterTurnout()) }}</td>
+                </tr>
+                <tr>
+                  <td class="text-left-align">Cast ballots</td>
+                  <td class="text-right-align table-val-bold">{{ getCastBallotCount() }}</td>
+                </tr>
+                <tr>
+                  <td class="text-left-align">Valid ballots</td>
+                  <td class="text-right-align table-val-bold">{{ getCastBallotCount() }}</td>
+                </tr>
+                <tr>
+                  <td class="text-left-align sub-row-indent">Empty ballots</td>
+                  <td class="text-right-align table-val-bold">Not tracked separately</td>
+                </tr>
+                <tr>
+                  <td class="text-left-align">Valid votes</td>
+                  <td class="text-right-align table-val-bold">{{ getValidVoteCount() }}</td>
+                </tr>
                 </tbody>
               </table>
             </div>
@@ -407,13 +401,60 @@ const formatDateTime = (value) => {
 };
 
 function getTotalVotes(options) {
-  return options.reduce((sum, opt) => sum + opt.numOfVotes, 0);
+  return (options || []).reduce((sum, opt) => sum + Number(opt.numOfVotes || 0), 0);
 }
 
 function getPercentage(votes, options) {
   const total = getTotalVotes(options);
   if (total === 0) return 0;
   return Math.round((votes / total) * 100);
+}
+
+function clampTurnout(value) {
+  const turnout = Number(value);
+  if (!Number.isFinite(turnout)) return 0;
+  return Math.min(Math.max(turnout, 0), 1);
+}
+
+function formatVoterTurnout(value) {
+  return new Intl.NumberFormat("en-GB", {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(clampTurnout(value));
+}
+
+function getEligibleVoterCount() {
+  const explicitCount = Number(props.resultData?.eligibleVoterCount ?? props.election?.eligibleVoterCount);
+  if (Number.isFinite(explicitCount)) return explicitCount;
+
+  return Array.isArray(props.election?.voters) ? props.election.voters.length : 0;
+}
+
+function getCastBallotCount() {
+  const explicitCount = Number(props.resultData?.castBallotCount ?? props.election?.castBallotCount);
+  if (Number.isFinite(explicitCount)) return explicitCount;
+
+  const explicitTurnout = Number(props.resultData?.voterTurnout ?? props.election?.voterTurnout);
+  if (!Number.isFinite(explicitTurnout)) return 0;
+
+  return Math.round(clampTurnout(explicitTurnout) * getEligibleVoterCount());
+}
+
+function getVoterTurnout() {
+  const explicitTurnout = Number(props.resultData?.voterTurnout ?? props.election?.voterTurnout);
+  if (Number.isFinite(explicitTurnout)) return clampTurnout(explicitTurnout);
+
+  const eligibleVoterCount = getEligibleVoterCount();
+  if (eligibleVoterCount === 0) return 0;
+
+  return getCastBallotCount() / eligibleVoterCount;
+}
+
+function getValidVoteCount() {
+  if (!props.resultData?.questions) return "not loaded yet";
+
+  return props.resultData.questions.reduce((sum, question) => sum + getTotalVotes(question.options), 0);
 }
 
 //Directly invoking the core engine chain layout
