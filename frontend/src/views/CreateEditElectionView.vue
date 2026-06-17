@@ -382,7 +382,9 @@ const addEmail = () => {
   const email = newEmail.value.trim().toLowerCase();
 
   if (!email) return;
-  if (!email.includes("@")) {
+  const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  if (!emailRegex.test(email)) {
     notifications.warn(t("createElection.errors.invalidEmail"));
     return;
   }
@@ -408,7 +410,9 @@ const addTransfer = () => {
 
   if (!fromEmail || !toEmail) return;
 
-  if (!fromEmail.includes("@") || !toEmail.includes("@")) {
+  const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  if (!emailRegex.test(fromEmail) || !emailRegex.test(toEmail)) {
     notifications.warn(t("createElection.errors.invalidEmail"));
     return;
   }
