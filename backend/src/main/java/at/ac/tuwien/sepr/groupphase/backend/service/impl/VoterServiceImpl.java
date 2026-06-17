@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
@@ -23,6 +24,8 @@ import jakarta.validation.ValidationException;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,10 +33,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class VoterServiceImpl implements VoterService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final VoterRepository voterRepository;
     private final ZkpVerificationService zkpVerificationService;
     private final OptionRepository optionRepository;
@@ -91,7 +96,7 @@ public class VoterServiceImpl implements VoterService {
     public void castBallot(VoterBallotDto toVote) throws ValidationException, ValidationListException {
 
         final BigInteger valP = CryptoConstants.valP;
-
+        final BigInteger bigIntElectionId = new BigInteger(String.valueOf(toVote.electionId()));
         //TODO Validate that each question and option in the tovote entity references the election that it should reference according to the voter token
 
         if (toVote.voterToken() == null || toVote.voterToken().isBlank()) {
@@ -126,7 +131,7 @@ public class VoterServiceImpl implements VoterService {
             BigInteger computedX = BigInteger.ONE;
             BigInteger computedY = BigInteger.ONE;
             for (OptionBallotDto option : question.options()) {
-                if (!zkpVerificationService.verifyDisjunctiveZkp(option.x(), option.y(), option.disjunctiveZkp(), h)) {
+                if (!zkpVerificationService.verifyGeneralizedDisjunctiveZkp(bigIntElectionId, option.x(), option.y(), option.disjunctiveZkp(), h, 0, 1)) {
                     errors.add("Disjunctive Zero Knowledge Proof could not be verified.");
                 }
 
@@ -142,19 +147,27 @@ public class VoterServiceImpl implements VoterService {
                 computedY = computedY.multiply(optY.mod(valP)).mod(valP);
             }
 
-            BigInteger overallX = new BigInteger(question.overallZkp().x());
-            BigInteger overallY = new BigInteger(question.overallZkp().y());
+            if (Objects.equals(question.questionType(), "SINGLE_CHOICE")) {
+                BigInteger overallX = new BigInteger(question.overallZkp().x());
+                BigInteger overallY = new BigInteger(question.overallZkp().y());
 
-            if (overallX.signum() <= 0 || overallY.signum() <= 0) {
-                errors.add("Overall ciphertext components must be positive.");
-            } else if (!computedX.equals(overallX) || !computedY.equals(overallY)) {
-                errors.add("Overall Zero Knowledge Proof is not just all options multiplied");
+                if (overallX.signum() <= 0 || overallY.signum() <= 0) {
+                    errors.add("Overall ciphertext components must be positive.");
+                } else if (!computedX.equals(overallX) || !computedY.equals(overallY)) {
+                    errors.add("Overall Zero Knowledge Proof is not just all options multiplied");
+                }
+
+                //for single choice its 1L
+                if (!zkpVerificationService.verifyOverallZkp(bigIntElectionId, question.overallZkp(), h, 1L)) {
+                    errors.add("Overall Zero Knowledge Proof could not be verified.");
+                }
+            } else if (Objects.equals(question.questionType(), "MULTIPLE_CHOICE")) {
+                DisjunctiveZkpDto disjunctiveZkpDto = new DisjunctiveZkpDto(question.overallZkp().paramA(), question.overallZkp().paramB());
+                if (!zkpVerificationService.verifyGeneralizedDisjunctiveZkp(bigIntElectionId, computedX.toString(), computedY.toString(), disjunctiveZkpDto, h, question.questionMin(), question.questionMax())) {
+                    errors.add("Disjunctive Zero Knowledge Proof could not be verified.");
+                }
             }
 
-            //for single choice its 1L
-            if (!zkpVerificationService.verifyOverallZkp(question.overallZkp(), h, 1L)) {
-                errors.add("Overall Zero Knowledge Proof could not be verified.");
-            }
 
             for (OptionBallotDto option : question.options()) {
                 EncryptedVoteEntity vote = new EncryptedVoteEntity();
