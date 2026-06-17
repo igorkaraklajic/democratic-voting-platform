@@ -30,8 +30,8 @@ public class Question {
     @Enumerated(EnumType.STRING)
     private QuestionType type;
 
-    private int minChoices;
-    private int maxChoices;
+    private Integer minChoices;
+    private Integer maxChoices;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "election_id")
@@ -84,19 +84,19 @@ public class Question {
         this.type = type;
     }
 
-    public int getMinChoices() {
+    public Integer getMinChoices() {
         return minChoices;
     }
 
-    public void setMinChoices(int minChoices) {
+    public void setMinChoices(Integer minChoices) {
         this.minChoices = minChoices;
     }
 
-    public int getMaxChoices() {
+    public Integer getMaxChoices() {
         return maxChoices;
     }
 
-    public void setMaxChoices(int maxChoices) {
+    public void setMaxChoices(Integer maxChoices) {
         this.maxChoices = maxChoices;
     }
 

@@ -22,6 +22,15 @@ public record QuestionBallotDto(
     @Positive
     Long questionId,
 
+    @NotNull(message = "Question type must be provided")
+    String questionType,
+
+    @NotNull(message = "Question min must be provided")
+    Integer questionMin,
+
+    @NotNull(message = "Question max must be provided")
+    Integer questionMax,
+
     @Valid
     @NotEmpty(message = "Options list must not be empty")
     List<OptionBallotDto> options,

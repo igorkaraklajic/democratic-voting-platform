@@ -65,16 +65,18 @@ public class ElectionProcessor {
                                                                  Map.Entry::getValue
                                                              ));
 
+        Map<String, Voter> votersByEmail = voterList.stream()
+                                                     .collect(Collectors.toMap(Voter::getEmail, v -> v, (a, b) -> a));
+
         Map<Voter, List<Voter>> voteTransfers = clearedTransfers.entrySet()
                                                                 .stream()
                                                                 .collect(Collectors.toMap(
                                                                     Map.Entry::getKey,
                                                                     entry -> entry.getValue()
-                                                                                                         .stream()
-                                                                                                         .map(voterRepository::findVoterByEmail)
-                                                                                                         .filter(Optional::isPresent)
-                                                                                                         .map(Optional::get)
-                                                                                                         .toList()
+                                                                                  .stream()
+                                                                                  .map(votersByEmail::get)
+                                                                                  .filter(v -> v != null)
+                                                                                  .toList()
                                                                 ));
 
         Map<String, Voter> emailToVoterMap = voteTransfers.entrySet()

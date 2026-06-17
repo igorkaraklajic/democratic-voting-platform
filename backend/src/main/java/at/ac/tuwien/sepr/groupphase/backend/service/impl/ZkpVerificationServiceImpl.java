@@ -3,7 +3,9 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OverallZkpDto;
-import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
 import at.ac.tuwien.sepr.groupphase.backend.service.ZkpVerificationService;
 import org.bouncycastle.crypto.digests.SHA256Digest;
 import org.bouncycastle.util.BigIntegers;
@@ -27,70 +29,129 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
     private final BigInteger valQ = CryptoConstants.valQ;
     private final BigInteger valG = CryptoConstants.valG;
 
-    public boolean verifyDisjunctiveZkp(String stringX, String stringY, DisjunctiveZkpDto zkp, BigInteger h) {
+    public boolean verifyGeneralizedDisjunctiveZkp(
+        BigInteger electionId,
+        String stringX,
+        String stringY,
+        DisjunctiveZkpDto zkp,
+        BigInteger h,
+        int min,
+        int max
+    ) {
         try {
-
             if (stringX == null || stringY == null || zkp == null || h == null) {
-                log.debug("verifyDisjunctive ZKP failed! if (stringX == null (is {}) || stringY == null (is {}) || zkp == null (is {}) || h == null (is {}))",
-                    stringX, stringY, zkp, h);
+                log.debug("Verification failed: Input arguments cannot be null");
                 throw new IllegalArgumentException("Input arguments cannot be null");
+            }
+
+            if (min > max) {
+                log.debug("Verification failed: min ({}) cannot be greater than max ({})", min, max);
+                return false;
+            }
+
+            if (zkp.e() == null || zkp.s() == null) {
+                log.debug("Verification failed: ZKP arrays 'e' or 's' are null");
+                return false;
+            }
+
+            int rangeSize = max - min + 1;
+            if (zkp.e().length != rangeSize || zkp.s().length != rangeSize) {
+                log.debug("ZKP arrays size mismatch. Expected range size: {}, but got e: {}, s: {}",
+                    rangeSize, zkp.e().length, zkp.s().length);
+                return false;
             }
 
             BigInteger zkpX;
             BigInteger zkpY;
-            BigInteger e0;
-            BigInteger e1;
-            BigInteger s0;
-            BigInteger s1;
+            BigInteger[] evalues = new BigInteger[rangeSize];
+            BigInteger[] svalues = new BigInteger[rangeSize];
+
             try {
                 zkpX = new BigInteger(stringX);
                 zkpY = new BigInteger(stringY);
-                e0 = new BigInteger(zkp.e0());
-                e1 = new BigInteger(zkp.e1());
-                s0 = new BigInteger(zkp.s0());
-                s1 = new BigInteger(zkp.s1());
+
+                for (int i = 0; i < rangeSize; i++) {
+                    evalues[i] = new BigInteger(zkp.e()[i]);
+                    svalues[i] = new BigInteger(zkp.s()[i]);
+                }
             } catch (NumberFormatException e) {
-                log.debug("Converting to Bigint Failed");
+                log.debug("Converting payload strings to BigInteger failed");
                 return false;
             }
 
-            if (e0.compareTo(valQ) >= 0 || e1.compareTo(valQ) >= 0 || s0.compareTo(valQ) >= 0 || s1.compareTo(valQ) >= 0) {
-                log.debug("Call of verifyDisjunctiveZkp() with invalid e0, e1, s0 or s1");
+            if (zkpX.compareTo(BigInteger.ZERO) <= 0 || zkpY.compareTo(BigInteger.ZERO) <= 0) {
+                log.debug("ElGamal ciphertext parts X or Y must be positive.");
                 return false;
             }
 
-            BigInteger a0 = valG.modPow(s0, valP).multiply(zkpX.modPow(valQ.subtract(e0), valP)).mod(valP);
-            BigInteger b0 = h.modPow(s0, valP).multiply(zkpY.modPow(valQ.subtract(e0), valP)).mod(valP);
-            BigInteger a1 = valG.modPow(s1, valP).multiply(zkpX.modPow(valQ.subtract(e1), valP)).mod(valP);
-            BigInteger yoverG = zkpY.multiply(valG.modInverse(valP)).mod(valP);
-            BigInteger b1 = h.modPow(s1, valP).multiply(yoverG.modPow(valQ.subtract(e1), valP)).mod(valP);
+            for (int i = 0; i < rangeSize; i++) {
+                BigInteger ei = evalues[i];
+                BigInteger si = svalues[i];
 
-            if (zkpX.signum() <= 0 || zkpY.signum() <= 0 || a0.signum() <= 0 || b0.signum() <= 0 || a1.signum() <= 0 || b1.signum() <= 0) {
-                log.debug("Wrong signum. zkpX: {},  zkpY {}, a0 {}, b0 {}, a1 {}, b1 {}.",
-                    zkpX.signum(), zkpY.signum(), a0.signum(), b0.signum(), a1.signum(), b1.signum());
-                return false;
+                if (ei.compareTo(valQ) >= 0 || ei.compareTo(BigInteger.ZERO) < 0
+                    || si.compareTo(valQ) >= 0 || si.compareTo(BigInteger.ZERO) < 0) {
+                    log.debug("Invalid bounds for e[{}] or s[{}] against group order Q", i, i);
+                    return false;
+                }
             }
 
-            BigInteger expectedE = hashToBigIntModQ("DISJUNCTIVE", List.of(valG, h, zkpX, zkpY, a0, b0, a1, b1));
+            List<BigInteger> hashComponents = new ArrayList<>(List.of(valG, h, zkpX, zkpY));
+            BigInteger sumE = BigInteger.ZERO;
 
-            if (e0.add(e1).mod(valQ).equals(expectedE)) {
-                log.debug("successfully verified disjunctive ZKP");
+            for (int i = 0; i < rangeSize; i++) {
+                BigInteger currentChoice = BigInteger.valueOf(min + i);
+                BigInteger ei = evalues[i];
+                BigInteger si = svalues[i];
+
+                BigInteger invEi = valQ.subtract(ei);
+
+                // a_i = g^(s_i) * x^(Q - e_i) mod P
+                BigInteger ai = valG.modPow(si, valP)
+                                    .multiply(zkpX.modPow(invEi, valP))
+                                    .mod(valP);
+
+                // y / g^m
+                BigInteger gtom = valG.modPow(currentChoice, valP);
+                BigInteger invgtom = gtom.modInverse(valP);
+                BigInteger yoverg = zkpY.multiply(invgtom).mod(valP);
+
+                // b_i = h^(s_i) * (y / g^choice)^(Q - e_i) mod P
+                BigInteger bi = h.modPow(si, valP)
+                                 .multiply(yoverg.modPow(invEi, valP))
+                                 .mod(valP);
+
+                if (ai.compareTo(BigInteger.ZERO) <= 0 || bi.compareTo(BigInteger.ZERO) <= 0) {
+                    log.debug("Reconstructed values signature check failed at index {}", i);
+                    return false;
+                }
+
+                hashComponents.add(ai);
+                hashComponents.add(bi);
+
+                sumE = sumE.add(ei).mod(valQ);
+            }
+
+            BigInteger expectedE = hashToBigIntModQ(electionId, "DISJUNCTIVE", hashComponents);
+
+            if (sumE.equals(expectedE)) {
+                log.debug("Successfully verified generalized disjunctive ZKP range [{}-{}].", min, max);
                 return true;
             } else {
-                log.debug("e0.add(e1).mod(valQ).equals(expectedE) FAILED.");
+                log.debug("Verification failed: Sum of commitments e ({}) does not equal expected hash challenge ({}).", sumE, expectedE);
                 return false;
             }
+
         } catch (Exception e) {
-            log.debug("Unforeseen exception in verifyDisjunctiveZkp()", e);
+            log.debug("Unforeseen exception in verifyGeneralizedDisjunctiveZkp()", e);
             return false;
         }
     }
 
-    public boolean verifyOverallZkp(OverallZkpDto zkp, BigInteger h, long valK) {
+    public boolean verifyOverallZkp(BigInteger electionId, OverallZkpDto zkp, BigInteger h, long valK) {
         BigInteger valX = new BigInteger(zkp.x());
         BigInteger valY = new BigInteger(zkp.y());
-        BigInteger e = new BigInteger(zkp.overallEvalue());
-        BigInteger s = new BigInteger(zkp.overallSvalue());
+        BigInteger e = new BigInteger(zkp.paramA()[0]);
+        BigInteger s = new BigInteger(zkp.paramB()[0]);
 
         if (e.compareTo(valQ) >= 0 || s.compareTo(valQ) >= 0) {
             return false;
@@ -106,16 +167,33 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
             return false;
         }
 
-        BigInteger expectedE = hashToBigIntModQ("OVERALL", List.of(valG, h, valX, ydivided, valA, valB));
+        BigInteger expectedE = hashToBigIntModQ(electionId, "OVERALL", List.of(valG, h, valX, ydivided, valA, valB));
         return e.equals(expectedE);
     }
 
-    private BigInteger hashToBigIntModQ(String label, List<Object> items) {
+    private BigInteger hashToBigIntModQ(BigInteger electionId, String label, List<?> items) {
         SHA256Digest digest = new SHA256Digest();
 
         byte[] domainBytes = label.getBytes(StandardCharsets.UTF_8);
         digest.update(domainBytes, 0, domainBytes.length);
 
+        serializeAndPushItem(digest, List.of(electionId.toString()));
+        serializeAndPushItem(digest, items);
+
+        byte[] hash = new byte[digest.getDigestSize()];
+        digest.doFinal(hash, 0);
+
+        return new BigInteger(1, hash).mod(valQ);
+    }
+
+    /**
+     * Serializes a single item (BigInt or string) with a 4-byte length prefix
+     * and pushes the resulting byte arrays into the provided collection.
+     *
+     * @param items - The list of items to serialize
+     * @param digest - The target collecting the bytes
+     */
+    private void serializeAndPushItem(SHA256Digest digest, List<?> items) {
         for (Object item : items) {
             byte[] itemBytes;
             if (item instanceof BigInteger bigIntItem) {
@@ -130,11 +208,6 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
             digest.update(lenBytes, 0, lenBytes.length);
             digest.update(itemBytes, 0, itemBytes.length);
         }
-
-        byte[] hash = new byte[digest.getDigestSize()];
-        digest.doFinal(hash, 0);
-
-        return new BigInteger(1, hash).mod(valQ);
     }
 
 }

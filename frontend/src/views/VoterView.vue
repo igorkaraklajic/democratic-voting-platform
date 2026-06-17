@@ -57,6 +57,7 @@ import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
 import RadioButton from "primevue/radiobutton";
 import { CryptoUtils } from "@/composables/useCrypto.js";
+import {CryptoConstants} from "@/composables/CryptoConstants.js";
 
 
 //=================
@@ -143,6 +144,7 @@ function handleRequestError(error, fallbackMessage) {
  * Helper function to handle all encryption and ZKP generations for a ballot.
  * Forces all options to 0 if 'forceEmpty' is true.
  * @param {Array} questionsList - Vue ref value containing questions and options
+ * @param {Array} answersState - Array that given a question index gives the chosen option
  * @param {string} publicKeyStr - The election public key string
  * @param {boolean} forceEmpty - If true, treats all selections as 0
  * @returns {Array} The encrypted and formatted questions payload
@@ -170,7 +172,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
       const m = isSelected ? 1n : 0n;
 
       const encryption = CryptoUtils.encryptOption(m, h);
-      const disjunctiveZkp = CryptoUtils.generateDisjunctiveZkp(m, encryption.x, encryption.y, encryption.r, h);
+      const disjunctiveZkp = CryptoUtils.generateGeneralizedDisjunctiveZkp(election.value.id, m, encryption.x, encryption.y, encryption.r, h, 0n, 1n);
 
       return {
         optionId: opt.id, // keep  reference for mapping if needed
@@ -180,15 +182,45 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
         disjunctiveZkp
       };
     });
+    let overallZkpValues = null;
 
     // Generate the overall sum ZKP for this entire question
-    const expectedSum = forceEmpty ? 0n : 1n;
-    const overallZkp = CryptoUtils.generateOverallZkp(encryptedOptionsData, h, expectedSum);
-
+    if (q.type === "SINGLE_CHOICE") {
+      const expectedSum = forceEmpty ? 0n : 1n;
+      const overallZkp = CryptoUtils.generateOverallZkp(election.value.id, encryptedOptionsData, h, expectedSum);
+      overallZkpValues = {
+        overallEvalue: [overallZkp.overallEvalue],
+        overallSvalue: [overallZkp.overallSvalue],
+        x: overallZkp.x,
+        y: overallZkp.y
+      };
+    } else if (q.type === "MULTIPLE_CHOICE") {
+      const overallValues = CryptoUtils.generateOverallZkp(election.value.id, encryptedOptionsData, h);
+      try {
+        let actualSelectionsCount = 0n;
+        if (Array.isArray(currentAnswer)) {
+          actualSelectionsCount = BigInt(
+              q.options.filter(opt => currentAnswer.includes(opt.id)).length
+          );
+        }
+        const overallZkp = CryptoUtils.generateGeneralizedDisjunctiveZkp(election.value.id, actualSelectionsCount, BigInt(overallValues.x), BigInt(overallValues.y), BigInt(overallValues.r), h, q.minChoices, q.maxChoices);
+        overallZkpValues = {
+          e: overallZkp.e,
+          s: overallZkp.s,
+          x: overallValues.x,
+          y: overallValues.y,
+        };
+      } catch (error) {
+        console.error(error.message);
+      }
+    }
 
     // Format to clean payload (strip out 'r' so it's not leaked to backend!)
     return {
       questionId: q.id,
+      questionType: q.type,
+      questionMin: q.minChoices,
+      questionMax: q.maxChoices,
       options: encryptedOptionsData.map(o => ({
         optionId: o.optionId,
         x: o.x,
@@ -196,12 +228,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
         disjunctiveZkp: o.disjunctiveZkp
       })),
 
-      overallZkp: {
-        overallEvalue: overallZkp.overallEvalue,
-        overallSvalue: overallZkp.overallSvalue,
-        x: overallZkp.x,
-        y: overallZkp.y
-      }
+      overallZkp: overallZkpValues
     };
   });
 }
