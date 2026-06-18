@@ -277,9 +277,12 @@ public class ElectionServiceImpl implements ElectionService {
     }
 
     @Override
-    public ElectionMailPreviewDto getElectionMailPreview(String customMail) {
+    public ElectionMailPreviewDto getElectionMailPreview(String customMail, String creatorMail) {
         log.trace("getElectionMailPreview()");
-        ElectionMailPreviewDto preview = new ElectionMailPreviewDto(emailService.buildElectionInvitationPreviewText(customMail));
+        ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorMail)
+            .orElseThrow(() -> new NotFoundException("creator not found"));
+        String userName = creator.getUserName();
+        ElectionMailPreviewDto preview = new ElectionMailPreviewDto(emailService.buildElectionInvitationPreviewText(customMail, userName));
         return preview;
     }
 

@@ -1,4 +1,4 @@
-package at.ac.tuwien.sepr.groupphase.backend.endpoint;
+package at.ac.tuwien.sepr.groupphase.backend.dto;
 
 import java.util.List;
 

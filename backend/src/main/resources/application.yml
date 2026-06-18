@@ -67,6 +67,7 @@ security:
 dev-data:
   generated-user:
     email: admin@email.com
+    userName: VoteFlowTeam
     password: ${DEV_DATA_GENERATED_USER_PASSWORD:VoteFlow9!Safe}
 
 management:

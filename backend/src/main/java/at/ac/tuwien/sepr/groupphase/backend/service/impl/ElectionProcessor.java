@@ -1,11 +1,13 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.TransferCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
@@ -26,11 +28,13 @@ public class ElectionProcessor {
     private final ElectionRepository electionRepository;
     private final EmailService emailService;
     private final VoterRepository voterRepository;
+    private final UserRepository userRepository;
 
-    public ElectionProcessor(ElectionRepository electionRepository, EmailService emailService, VoterRepository voterRepository) {
+    public ElectionProcessor(ElectionRepository electionRepository, EmailService emailService, VoterRepository voterRepository, UserRepository userRepository) {
         this.electionRepository = electionRepository;
         this.emailService = emailService;
         this.voterRepository = voterRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
@@ -38,12 +42,13 @@ public class ElectionProcessor {
         log.info("startSingleElection({})", electionId);
         Election election = electionRepository.getReferenceById(electionId);
         election.setStatus(ElectionStatus.ACTIVE);
-        sendMailsToPendingVoters(election);
+        ApplicationUser creator = userRepository.getReferenceById(election.getCreatorId());
+        sendMailsToPendingVoters(election, creator.getUserName());
         electionRepository.save(election);
     }
 
     @Transactional
-    public void sendMailsToPendingVoters(Election election) {
+    public void sendMailsToPendingVoters(Election election, String username) {
         List<Voter> voterList = election.getVoters();
         List<TransferCreateDto> transfers = election.getTransfers();
         log.trace("transfers: ({})", transfers);
@@ -90,10 +95,10 @@ public class ElectionProcessor {
         for (Voter voter : voterList) {
             if (voter.getStatus().equals(VoterStatus.PENDING)) {
                 if (voteTransfers.containsKey(voter)) {
-                    emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail(), voteTransfers.get(voter), Boolean.FALSE);
+                    emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail(), username, voteTransfers.get(voter), Boolean.FALSE);
                 } else {
                     Voter keyVoter = emailToVoterMap.get(voter.getEmail());
-                    emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail(), List.of(keyVoter),  Boolean.TRUE);
+                    emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail(), username, List.of(keyVoter), Boolean.TRUE);
                 }
             }
         }

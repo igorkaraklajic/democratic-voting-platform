@@ -64,7 +64,8 @@ public interface ElectionService {
      * Get a preview of the Mail that will be sent to the voters.
      *
      * @param customMailText The custom Text included in the mail
+     * @param creatorMail mail of creator
      * @return a preview of the Mail
      */
-    ElectionMailPreviewDto getElectionMailPreview(String customMailText);
+    ElectionMailPreviewDto getElectionMailPreview(String customMailText, String creatorMail);
 }

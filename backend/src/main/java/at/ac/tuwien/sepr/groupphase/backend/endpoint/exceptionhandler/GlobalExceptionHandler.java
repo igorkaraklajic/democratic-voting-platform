@@ -5,8 +5,7 @@ import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.PasswordPolicyViolationException;
 import jakarta.validation.ValidationException;
 
-import at.ac.tuwien.sepr.groupphase.backend.endpoint.ValidationErrorRestDto;
-import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ValidationErrorRestDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 
 import org.slf4j.Logger;
@@ -26,7 +25,6 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.lang.invoke.MethodHandles;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;

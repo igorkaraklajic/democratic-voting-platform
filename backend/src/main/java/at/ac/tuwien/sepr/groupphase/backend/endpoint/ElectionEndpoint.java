@@ -43,9 +43,10 @@ public class ElectionEndpoint {
 
     @Secured("ROLE_USER")
     @GetMapping("/mail-preview")
-    public ElectionMailPreviewDto getElectionMailPreview(@RequestParam(value = "customMail", required = false) String customMail) {
+    public ElectionMailPreviewDto getElectionMailPreview(@RequestParam(value = "customMail", required = false) String customMail, Principal principal) {
         log.trace("getElectionMailPreview()");
-        return electionService.getElectionMailPreview(customMail);
+        String creatorEmail = principal.getName();
+        return electionService.getElectionMailPreview(customMail, creatorEmail);
     }
 
     @Secured("ROLE_USER")

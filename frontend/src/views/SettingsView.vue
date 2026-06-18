@@ -1,28 +1,40 @@
 <template>
   <div class="auth-page">
     <div class="auth-card">
-      <!-- Eyebrow & Header exakt wie auf der Register-Page -->
       <p class="eyebrow">VoteFlow</p>
       <h1>{{ t("settings.title") }}</h1>
       <p class="page-copy">{{ t("settings.subtitle") }}</p>
 
-      <!-- Section 1: Profile Details & Actions im Grid der Register-Form -->
       <div class="register-form">
-        
-        <!-- Das Profil-Feld nutzt das Design eines typischen Formular-Feldes -->
         <div class="field">
           <label>{{ t("settings.profile") }}</label>
-          <!-- Wir nutzen ein InputText-ähnliches Read-Only-Styling für den Namen, damit es perfekt ins Raster passt -->
-          <div class="profile-display-box">
-            {{ profileName }}
+          
+          <div v-if="!isEditingUsername"  style="display: flex; gap: 8px; align-items: center;">
+            <div  style="flex-grow: 1;">
+              <h1>{{ currentUsername }}</h1>
+            </div>
+            <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="startEditing" :disabled="isLoadingUsername" />
+          </div>
+
+          <div v-else class="profile-edit-container">
+            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+              <InputText v-model="editForm.username" type="text" style="flex-grow: 1;" required />
+              <Button icon="pi pi-check" class="p-button-rounded p-button-success p-button-text" :loading="isUpdatingUsername" @click="handleSaveUsername" />
+              <Button icon="pi pi-times" class="p-button-rounded p-button-danger p-button-text" :disabled="isUpdatingUsername" @click="cancelEditing" />
+              </div>
+              <p>Note that this name will appear in the emails that are sent out to the voters</p>
+       
           </div>
         </div>
 
-        <!-- Buttons exakt untereinander gereiht im Grid -->
-        <div class="field" style="margin-top: 6px;">
-          <button class="btn-primary" @click="handleChangeUsername">
-            {{ t("settings.changeUsername") }}
-          </button>
+
+        <div v-if="globalErrorMessage" class="error-panel field-full form-section" role="alert" style="margin-top: 12px;">
+          <h5>{{ globalErrorMessage }}</h5>
+          <ul v-if="backendErrors.length > 0">
+            <li v-for="(err, index) in backendErrors" :key="index">
+              {{ formatErrorMessage(err) }}
+            </li>
+          </ul>
         </div>
 
         <div class="field">
@@ -64,7 +76,6 @@
       </div>
       -->
 
-      <!-- Section 3: Navigation / Actions im originalen Footer-Links-Style -->
       <div class="footer-links">
         <span>VoteFlow Settings</span>
         <router-link to="/Home">
@@ -72,7 +83,6 @@
         </router-link>
       </div>
       
-      <!-- AUSKOMMENTIERTER ALTER BUTTON BEIBEHALTEN -->
       <!--
       <div class="register-form" style="margin-top: 18px;">
         <div class="field">
@@ -87,7 +97,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, onMounted, reactive } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import SelectButton from "primevue/selectbutton";
@@ -100,11 +110,97 @@ const router = useRouter();
 const authStore = useAuthStore();
 const settingsStore = useSettingsStore();
 const { apiFetch } = useApi();
-const profileName = computed(() => t("settings.profileName"));
 const isDarkMode = ref("light");
 const currentLanguage = ref(settingsStore.locale);
 const isDeletingAccount = ref(false);
 const deleteAccountError = ref("");
+
+
+const globalErrorMessage = ref("");
+const backendErrors = ref([]);
+
+
+const currentUsername = ref(t("settings.loading"));
+const isEditingUsername = ref(false);
+const isUpdatingUsername = ref(false);
+const usernameError = ref("");
+const editForm = reactive({ username: "" });
+
+onMounted(async () => {
+  try {
+    const userDto = await apiFetch("/api/v1/authentication", {
+      method: "GET"
+    });
+    
+    if (userDto && userDto.userName) {
+      currentUsername.value = userDto.userName;
+      
+      if (authStore.user) {
+        authStore.user.username = userDto.userName;
+      }
+    }
+  } catch (error) {
+    console.error("Failed to load username from backend:", error);
+    currentUsername.value = t("settings.errorLoadingUsername");
+  }
+});
+
+const startEditing = () => {
+  globalErrorMessage.value = "";
+  usernameError.value = "";
+  editForm.username = currentUsername.value; 
+  isEditingUsername.value = true;
+};
+
+const cancelEditing = () => {
+  isEditingUsername.value = false;
+  usernameError.value = "";
+};
+
+const handleSaveUsername = async () => {
+  if (isUpdatingUsername.value) return;
+
+  const inputName = editForm.username;
+  usernameError.value = "";
+
+  if (!inputName) {
+    globalErrorMessage.value = t("settings.changeUsernameFailed");
+    backendErrors.value = [t("register.errors.usernameEmpty")];
+    return;
+  }
+  if (inputName.length > 20) {
+    globalErrorMessage.value = t("settings.changeUsernameFailed");
+    backendErrors.value = [t("register.errors.usernameLength")];
+    return;
+  }
+
+  isUpdatingUsername.value = true;
+
+  try {
+    const updatedUserDto = await apiFetch("/api/v1/authentication/changeUserName", {
+      method: "PUT",
+      body: JSON.stringify({
+        userName: inputName 
+      }),
+    });
+
+    if (updatedUserDto && updatedUserDto.userName) {
+      currentUsername.value = updatedUserDto.userName;
+      if (authStore.user) authStore.user.username = updatedUserDto.userName;
+    }
+
+    isEditingUsername.value = false; 
+  } catch (error) {
+    globalErrorMessage.value = error.message || t("settings.changeUsernameFailed");
+    if (Array.isArray(error?.backendErrors)) {
+      backendErrors.value = error.backendErrors;
+    }
+  } finally {
+    isUpdatingUsername.value = false;
+  }
+};
+
+
 
 const themeOptions = computed(() => [
   { label: t("settings.theme.light"), value: "light", icon: "pi pi-sun" },
@@ -130,12 +226,16 @@ const changeLanguage = () => {
   }
 };
 
-const handleChangePassword = () => {
-  console.log("Password change triggered");
-};
-const handleChangeUsername = () => {
-  console.log("Username change triggered");
-};
+function formatErrorMessage(backendError) {
+  if (typeof backendError === "string") {
+    return backendError;
+  }
+  if (backendError && typeof backendError === "object") {
+    return backendError.message || backendError.defaultMessage || Object.values(backendError).join(" ");
+  }
+  return String(backendError);
+}
+
 
 const handleDeleteAccount = async () => {
   if (isDeletingAccount.value) {
@@ -167,9 +267,6 @@ const handleDeleteAccount = async () => {
 };
 
 
-const saveSettings = () => {
-  console.log("Settings saved");
-};
 </script>
 
 <style scoped>
@@ -206,6 +303,15 @@ h1 {
   letter-spacing: 0.08em;
   color: #1c8bb0;
   margin-bottom: 12px;
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+.form-section {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 0.25rem 0.25rem 1rem;
 }
 
 .page-copy {
@@ -307,5 +413,25 @@ h1 {
   background-color: #f8fafc;
   color: #0d3241;
   font-weight: 600;
+}
+
+.error-panel {
+  background: #fff4f4;
+  border: 1px solid #f2b8b8;
+  border-left: 4px solid #e32733;
+  border-radius: 6px;
+  color: #7f1d1d;
+  margin-bottom: 20px;
+  padding: 1rem;
+}
+
+.error-panel h5 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.error-panel ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
 }
 </style>

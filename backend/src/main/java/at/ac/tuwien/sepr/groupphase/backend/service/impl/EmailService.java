@@ -33,14 +33,14 @@ public class EmailService {
      * @param customBody the custom message of the mail
      */
     //This method should not be transactional, because sent emails can't be rolled back, so to prevent the sending of the same email multiple times
-    public void sendCustomEmail(Voter voter, String subject, String customBody, List<Voter> transferredEmails, Boolean hasTransferredVote) {
+    public void sendCustomEmail(Voter voter, String subject, String customBody, String userName, List<Voter> transferredEmails, Boolean hasTransferredVote) {
         SimpleMailMessage message = new SimpleMailMessage();
 
         message.setFrom("VoteFlow");
         message.setTo(voter.getEmail());
         message.setSubject(subject);
         if (!hasTransferredVote) {
-            message.setText(buildElectionInvitationText(customBody, voter.getVoterFingerprint(), transferredEmails));
+            message.setText(buildElectionInvitationText(customBody, userName, voter.getVoterFingerprint(), transferredEmails));
         } else {
             message.setText(baseTextTransfer(transferredEmails.getFirst()));
         }
@@ -54,20 +54,20 @@ public class EmailService {
      * @param customBody custom text entered by the election administrator
      * @return complete mail body with a non-functional preview fingerprint
      */
-    public String buildElectionInvitationPreviewText(String customBody) {
-        return buildElectionInvitationText(customBody, PREVIEW_FINGERPRINT, List.of());
+    public String buildElectionInvitationPreviewText(String customBody, String userName) {
+        return buildElectionInvitationText(customBody, userName, PREVIEW_FINGERPRINT, List.of());
     }
 
-    private String buildElectionInvitationText(String customBody, String voterFingerprint, List<Voter> transferredEmails) {
+    private String buildElectionInvitationText(String customBody, String userName, String voterFingerprint, List<Voter> transferredEmails) {
         if (customBody != null && !customBody.isBlank()) {
-            return customBody + "\n\n" + baseTextInvitation(voterFingerprint, transferredEmails);
+            return customBody + "\n\n" + baseTextInvitation(voterFingerprint, userName, transferredEmails);
         }
-        return baseTextInvitation(voterFingerprint, transferredEmails);
+        return baseTextInvitation(voterFingerprint, userName, transferredEmails);
     }
 
-    private String baseTextInvitation(String voterFingerprint, List<Voter> transferredEmails) {
+    private String baseTextInvitation(String voterFingerprint, String userName, List<Voter> transferredEmails) {
         final String baseTextPre = "Click on this Link to Vote:\n";
-        final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\nVoteFlow";
+        final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\n" + userName;
 
         StringBuilder baseString = new StringBuilder(baseTextPre + frontendUrl + "/verify?fingerprint=" + voterFingerprint + "\n\n");
         if (transferredEmails != null && !transferredEmails.isEmpty()) {

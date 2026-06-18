@@ -28,16 +28,19 @@ public class UserDataGenerator {
     private final PasswordValidationService passwordValidationService;
     private final String generatedUserEmail;
     private final String generatedUserPassword;
+    private final String generatedUserName;
 
     public UserDataGenerator(UserRepository userRepository,
                              PasswordEncoder passwordEncoder,
                              PasswordValidationService passwordValidationService,
                              @Value("${dev-data.generated-user.email:admin@email.com}") String generatedUserEmail,
+                             @Value("${dev-data.generated-user.email:VoteFlowTeam}") String generatedUserName,
                              @Value("${dev-data.generated-user.password:VoteFlow9!Safe}") String generatedUserPassword) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.passwordValidationService = passwordValidationService;
         this.generatedUserEmail = generatedUserEmail;
+        this.generatedUserName = generatedUserName;
         this.generatedUserPassword = generatedUserPassword;
     }
 
@@ -47,7 +50,7 @@ public class UserDataGenerator {
             LOGGER.debug("development user already generated");
         } else {
             passwordValidationService.validatePassword(generatedUserEmail, generatedUserPassword);
-            ApplicationUser applicationUser = new ApplicationUser(generatedUserEmail, passwordEncoder.encode(generatedUserPassword));
+            ApplicationUser applicationUser = new ApplicationUser(generatedUserEmail, generatedUserName, passwordEncoder.encode(generatedUserPassword));
             applicationUser.setEnabled(true);
             applicationUser.setFailedLoginAttempts(0);
             userRepository.save(applicationUser);
@@ -55,13 +58,14 @@ public class UserDataGenerator {
         }
 
         String secondUserEmail = "test@email.com";
+        String secondUserName = "TestName";
         String secondUserPassword = "VoteFlow9!Safer";
 
         if (userRepository.existsByEmailIgnoreCase(secondUserEmail)) {
             LOGGER.debug("second development user already generated");
         } else {
             passwordValidationService.validatePassword(secondUserEmail, secondUserPassword);
-            ApplicationUser secondUser = new ApplicationUser(secondUserEmail, passwordEncoder.encode(secondUserPassword));
+            ApplicationUser secondUser = new ApplicationUser(secondUserEmail, secondUserName, passwordEncoder.encode(secondUserPassword));
             secondUser.setEnabled(true);
             secondUser.setFailedLoginAttempts(0);
             userRepository.save(secondUser);

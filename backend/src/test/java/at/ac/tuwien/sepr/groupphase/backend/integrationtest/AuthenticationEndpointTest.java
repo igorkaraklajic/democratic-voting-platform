@@ -35,6 +35,7 @@ public class AuthenticationEndpointTest {
     private static final String AUTHENTICATION_URI = "/api/v1/authentication";
     private static final String REGISTER_URI = AUTHENTICATION_URI + "/register";
     private static final String EMAIL = "admin@example.com";
+    private static final String USERNAME = "VoteFlowTeam";
     private static final String PASSWORD = "VoteFlow9!Safe";
 
     @Autowired
@@ -56,7 +57,7 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenValidRegistration_whenRegister_thenCreatedUserWithoutPassword() throws Exception {
-        MockHttpServletResponse response = register(EMAIL, PASSWORD);
+        MockHttpServletResponse response = register(EMAIL, USERNAME, PASSWORD);
 
         assertAll(
             () -> assertEquals(HttpStatus.CREATED.value(), response.getStatus()),
@@ -68,7 +69,7 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenValidRegistration_whenRegister_thenStoredPasswordIsBcryptHash() throws Exception {
-        register(EMAIL, PASSWORD);
+        register(EMAIL, USERNAME, PASSWORD);
 
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
 
@@ -80,7 +81,7 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenRegisteredUser_whenLogin_thenBearerTokenReturned() throws Exception {
-        register(EMAIL, PASSWORD);
+        register(EMAIL, USERNAME, PASSWORD);
 
         ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
         user.setEnabled(true);
@@ -96,27 +97,27 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenDuplicateEmail_whenRegister_thenConflict() throws Exception {
-        register(EMAIL, PASSWORD);
+        register(EMAIL, USERNAME, PASSWORD);
 
         ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
         user.setEnabled(true);
         userRepository.save(user);
 
-        MockHttpServletResponse response = register(EMAIL.toUpperCase(), PASSWORD);
+        MockHttpServletResponse response = register(EMAIL.toUpperCase(), USERNAME, PASSWORD);
 
         assertEquals(HttpStatus.CONFLICT.value(), response.getStatus());
     }
 
     @Test
     public void givenInvalidEmail_whenRegister_thenBadRequest() throws Exception {
-        MockHttpServletResponse response = register("not-an-email", PASSWORD);
+        MockHttpServletResponse response = register("not-an-email", USERNAME, PASSWORD);
 
         assertEquals(HttpStatus.BAD_REQUEST.value(), response.getStatus());
     }
 
     @Test
     public void givenWeakPassword_whenRegister_thenBadRequestWithValidationMessages() throws Exception {
-        MockHttpServletResponse response = register(EMAIL, "weak");
+        MockHttpServletResponse response = register(EMAIL, USERNAME, "weak");
 
         assertAll(
             () -> assertEquals(HttpStatus.BAD_REQUEST.value(), response.getStatus()),
@@ -126,14 +127,14 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenBlankRegistrationInput_whenRegister_thenBadRequest() throws Exception {
-        MockHttpServletResponse response = register(" ", " ");
+        MockHttpServletResponse response = register(" ", " ", " ");
 
         assertEquals(HttpStatus.BAD_REQUEST.value(), response.getStatus());
     }
 
     @Test
     public void givenOversizedRegistrationInput_whenRegister_thenBadRequest() throws Exception {
-        MockHttpServletResponse response = register("a".repeat(255) + "@example.com", "A".repeat(65));
+        MockHttpServletResponse response = register("a".repeat(255) + "@example.com","A".repeat(65), "A".repeat(65));
 
         assertEquals(HttpStatus.BAD_REQUEST.value(), response.getStatus());
     }
@@ -154,7 +155,7 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenWrongPassword_whenLogin_thenUnauthorizedWithGenericMessage() throws Exception {
-        register(EMAIL, PASSWORD);
+        register(EMAIL, USERNAME, PASSWORD);
 
         ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
         user.setEnabled(true);
@@ -170,7 +171,7 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenTooManyWrongPasswords_whenLogin_thenAccountIsLocked() throws Exception {
-        register(EMAIL, PASSWORD);
+        register(EMAIL, USERNAME, PASSWORD);
 
         ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
         user.setEnabled(true);
@@ -192,7 +193,7 @@ public class AuthenticationEndpointTest {
 
     @Test
     public void givenFailedAttempt_whenLoginSucceeds_thenFailedAttemptsAreReset() throws Exception {
-        register(EMAIL, PASSWORD);
+        register(EMAIL, USERNAME, PASSWORD);
 
         ApplicationUser user = userRepository.findByEmailIgnoreCase(EMAIL).orElseThrow();
         user.setEnabled(true);
@@ -210,8 +211,8 @@ public class AuthenticationEndpointTest {
         );
     }
 
-    private MockHttpServletResponse register(String email, String password) throws Exception {
-        UserRegistrationDto userRegistrationDto = new UserRegistrationDto(email, password);
+    private MockHttpServletResponse register(String email, String userName, String password) throws Exception {
+        UserRegistrationDto userRegistrationDto = new UserRegistrationDto(email, userName, password);
         String body = jsonMapper.writeValueAsString(userRegistrationDto);
 
         MvcResult mvcResult = mockMvc.perform(post(REGISTER_URI)
