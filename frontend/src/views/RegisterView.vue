@@ -11,6 +11,11 @@
         </div>
 
         <div class="field">
+          <label for="username">{{ t("register.usernameLabel") }}</label>
+          <InputText id="username" v-model="form.userName" type="text" :placeholder="t('register.usernamePlaceholder')" autocomplete="username" required />
+        </div>
+
+        <div class="field">
           <label for="password">{{ t("register.passwordLabel") }}</label>
           <InputText id="password" v-model="form.password" type="password" :placeholder="t('register.passwordPlaceholder')" autocomplete="new-password" required />
           <p v-if="passwordStrength" class="password-strength" :class="passwordStrength.className">
@@ -26,9 +31,12 @@
         <Button class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" :disabled="isLoading" />
       </form>
 
-      <div v-if="errorMessages.length" class="error-message" role="alert">
-        <ul class="error-list">
-          <li v-for="message in errorMessages" :key="message">{{ message }}</li>
+      <div v-if="globalErrorMessage" class="error-panel form-section field-full" role="alert" style="margin-top: 18px;">
+        <h5>{{ globalErrorMessage }}</h5>
+        <ul v-if="backendErrors.length > 0" class="error-list">
+          <li v-for="(err, index) in backendErrors" :key="index">
+            {{ formatErrorMessage(err) }}
+          </li>
         </ul>
       </div>
 
@@ -58,9 +66,12 @@ const { apiFetch } = useApi();
 
 const isLoading = ref(false);
 const errorMessages = ref([]);
+const globalErrorMessage = ref("");
+const backendErrors = ref([]);
 
 const form = reactive({
   email: "",
+  userName: "",
   password: "",
   confirmPassword: "",
 });
@@ -126,7 +137,10 @@ function handleRegister() {
       form.confirmPassword = "";
       await router.push({ name: "verification-code" });
     } catch (error) {
-      errorMessages.value = extractErrorMessages(error);
+      globalErrorMessage.value = error.message || t("register.errors.failed");
+      if (Array.isArray(error?.backendErrors)) {
+        backendErrors.value = error.backendErrors;
+      }
     } finally {
       isLoading.value = false;
     }
@@ -140,14 +154,21 @@ function validateRegistrationForm() {
     errors.push(t("register.errors.passwordsMismatch"));
   }
 
+  if (!form.userName) {
+    errors.push(t("register.errors.usernameEmpty")); 
+  } else if (form.userName.length < 4 || form.userName.length > 20) {
+    errors.push(t("register.errors.usernameLength"));
+  }
+
   if (errors.length > 0) {
-    errorMessages.value = errors;
+    globalErrorMessage.value = t("register.errors.failed"); 
+    backendErrors.value = errors;
     return null;
   }
 
-  // The backend owns the full password policy. This keeps frontend and backend rules from drifting apart.
   return {
     email: form.email.trim(),
+    userName: form.userName,
     password: form.password,
   };
 }
@@ -188,6 +209,17 @@ function formatBackendError(backendError) {
 
   return String(backendError);
 }
+
+function formatErrorMessage(backendError) {
+  if (typeof backendError === "string") {
+    return backendError;
+  }
+  if (backendError && typeof backendError === "object") {
+    return backendError.message || backendError.defaultMessage || Object.values(backendError).join(" ");
+  }
+  return String(backendError);
+}
+
 </script>
 
 <style scoped>
@@ -353,5 +385,25 @@ h1 {
 
 .footer-links a:hover {
   text-decoration: underline;
+}
+
+.error-panel {
+  background: #fff4f4;
+  border: 1px solid #f2b8b8;
+  border-left: 4px solid #e32733;
+  border-radius: 6px;
+  color: #7f1d1d;
+  margin-bottom: 20px;
+  padding: 1rem;
+}
+
+.error-panel h5 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.error-panel ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
 }
 </style>

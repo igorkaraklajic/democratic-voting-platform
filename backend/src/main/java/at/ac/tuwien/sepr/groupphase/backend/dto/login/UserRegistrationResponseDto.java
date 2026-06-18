@@ -1,58 +1,27 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto.login;
 
-import java.util.Objects;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-public class UserRegistrationResponseDto {
+/**
+ * the response dto when an account was registered.
+ *
+ * @param id the unique id of the creator
+ * @param email email of the newly created account
+ * @param userName username of the newly created account
+ */
 
-    private Long id;
-    private String email;
+public record UserRegistrationResponseDto(
+    Long id,
 
-    public UserRegistrationResponseDto() {
-    }
+    @NotBlank(message = "Email must not be blank")
+    @Email
+    @Size(max = 254, message = "Email must not exceed 254 characters")
+    String email,
 
-    public UserRegistrationResponseDto(Long id, String email) {
-        this.id = id;
-        this.email = email;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (!(o instanceof UserRegistrationResponseDto that)) {
-            return false;
-        }
-        return Objects.equals(id, that.id)
-            && Objects.equals(email, that.email);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id, email);
-    }
-
-    @Override
-    public String toString() {
-        return "UserRegistrationResponseDto{"
-            + "electionId=" + id
-            + ", email='" + email + '\''
-            + '}';
-    }
+    @NotBlank(message = "Field for username is empty")
+    @Size(max = 20, message = "username must not exceed 64 characters")
+    String userName
+) {
 }

@@ -1,7 +1,9 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
+import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -14,11 +16,13 @@ public class ElectionScheduleService {
     private static final Logger log = LoggerFactory.getLogger(ElectionScheduleService.class);
     private final ElectionRepository electionRepository;
     private final ElectionProcessor electionProcessor;
+    private final UserRepository userRepository;
 
     public ElectionScheduleService(ElectionRepository electionRepository,
-                                   ElectionProcessor electionProcessor) {
+                                   ElectionProcessor electionProcessor, UserRepository userRepository) {
         this.electionRepository = electionRepository;
         this.electionProcessor = electionProcessor;
+        this.userRepository = userRepository;
     }
 
     @Scheduled(fixedRate = 600, initialDelay = 0) //every minute
@@ -56,7 +60,9 @@ public class ElectionScheduleService {
 
         List<Election> electionsWithPendingVoters = electionRepository.getActiveElectionsWithPendingVoters();
         for (Election election : electionsWithPendingVoters) {
-            electionProcessor.sendMailsToPendingVoters(election);
+            ApplicationUser user = userRepository.getReferenceById(election.getCreatorId());
+            String username = user.getUserName();
+            electionProcessor.sendMailsToPendingVoters(election, username);
         }
     }
 }

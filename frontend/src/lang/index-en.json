@@ -197,6 +197,8 @@
     "title": "Register",
     "emailLabel": "Email",
     "emailPlaceholder": "name{'@'}example.com",
+    "usernameLabel": "Username",
+    "usernamePlaceholder": "Choose a display name",
     "passwordLabel": "Password",
     "passwordPlaceholder": "At least 8 characters",
     "confirmPasswordLabel": "Repeat password",
@@ -212,6 +214,8 @@
       "passwordsMismatch": "Passwords do not match.",
       "passwordTooShort": "Password must be at least 8 characters long.",
       "emailTaken": "This email address is already in use.",
+      "usernameEmpty": "Username cannot be empty.",
+       "usernameLength": "Username must be between 4 and 64 characters long.",
       "failed": "Registration failed"
     }
   },

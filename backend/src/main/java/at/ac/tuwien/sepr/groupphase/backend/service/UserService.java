@@ -1,5 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.ChangeUserNameDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
@@ -8,7 +10,6 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDt
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserResendCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
-import jakarta.xml.bind.ValidationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -51,15 +52,32 @@ public interface UserService extends UserDetailsService {
      * @param userRegistrationDto registration data
      * @return the created user without password data
      */
-    UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto);
+    UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto) throws ValidationListException;
 
     /**
      * Change the password of a user.
      *
      * @param changePasswordDto data with old and new password
+     */
+    void changePassword(UserChangePasswordDto changePasswordDto, String creatorEmail) throws ValidationListException;
+
+    /**
+     * Change the username of a user.
+     *
+     * @param userMail the users Email
+     * @param changeUserNameDto new Username
      * @return the updated user without password data
      */
-    UserRegistrationResponseDto changePassword(UserChangePasswordDto changePasswordDto) throws ValidationListException;
+    UserDto changeUserName(ChangeUserNameDto changeUserNameDto, String userMail) throws ValidationListException;
+
+    /**
+     * get the username of a user.
+     *
+     * @param userMail users Email
+     * @return the updated user without password data
+     */
+    UserDto getUserName(String userMail) throws ValidationListException;
+
 
     /**
      * Delete the account belonging to the authenticated user.

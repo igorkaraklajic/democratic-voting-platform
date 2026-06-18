@@ -1,6 +1,8 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.properties.SecurityProperties;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.ChangeUserNameDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserChangePasswordDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserConfirmCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
@@ -18,7 +20,6 @@ import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.security.JwtTokenizer;
 import at.ac.tuwien.sepr.groupphase.backend.service.UserService;
-import jakarta.xml.bind.ValidationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +41,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -132,7 +134,7 @@ public class CustomUserDetailService implements UserService {
 
     @Override
     @Transactional
-    public UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto) {
+    public UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto) throws ValidationListException {
         String email = normalizeEmail(userRegistrationDto.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new DuplicateEmailException("An account with this e-mail address already exists");
@@ -140,7 +142,28 @@ public class CustomUserDetailService implements UserService {
 
         passwordValidationService.validatePassword(email, userRegistrationDto.password());
 
-        ApplicationUser applicationUser = new ApplicationUser(email, passwordEncoder.encode(userRegistrationDto.password()));
+        String userName = userRegistrationDto.userName();
+
+        if (userName == null || userName.isEmpty()) {
+            log.warn("Validation failed: Provided username for {} was empty or null", email);
+            List<String> errors = new ArrayList<>();
+            errors.add("Username cannot be empty");
+            throw new ValidationListException("Validation failed", errors);
+        }
+
+        if (userName.length() > 20) {
+            List<String> errors = new ArrayList<>();
+            errors.add("Username is too long (max 20 characters)");
+            throw new ValidationListException("Validation failed", errors);
+        }
+
+        if (userName.length() < 4) {
+            List<String> errors = new ArrayList<>();
+            errors.add("Username is too short (min 4 characters)");
+            throw new ValidationListException("Validation failed", errors);
+        }
+
+        ApplicationUser applicationUser = new ApplicationUser(email, userName, passwordEncoder.encode(userRegistrationDto.password()));
         applicationUser.setEnabled(false);
         applicationUser.setFailedLoginAttempts(0);
 
@@ -151,7 +174,7 @@ public class CustomUserDetailService implements UserService {
             verificationCodeRepository.save(code);
             emailService.sendAccountConfirmationMail(email, code);
             LOGGER.info("Account confirmation e-mail sent to {}", savedUser.getEmail());
-            return new UserRegistrationResponseDto(savedUser.getId(), savedUser.getEmail());
+            return new UserRegistrationResponseDto(savedUser.getId(), savedUser.getEmail(), savedUser.getUserName());
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateEmailException("An account with this e-mail address already exists");
         }
@@ -159,8 +182,12 @@ public class CustomUserDetailService implements UserService {
 
     @Override
     @Transactional
-    public UserRegistrationResponseDto changePassword(UserChangePasswordDto changePwDto) throws ValidationListException {
+    public void changePassword(UserChangePasswordDto changePwDto, String creatorEmail) throws ValidationListException {
         log.warn("changePassword()");
+
+        if (!Objects.equals(creatorEmail, changePwDto.email())) {
+            throw new ValidationListException("You dont have the rights to change the password of another account", new ArrayList<>());
+        }
 
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(changePwDto.email()))
             .orElseThrow(() -> new ValidationListException("Username or password is incorrect", new ArrayList<>()));
@@ -176,7 +203,60 @@ public class CustomUserDetailService implements UserService {
         passwordValidationService.validatePassword(changePwDto.email(), changePwDto.newPassword());
 
         applicationUser.setPassword(passwordEncoder.encode(changePwDto.newPassword()));
-        return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserDto getUserName(String userMail) {
+        log.trace("getUserName for user with email: {}", userMail);
+
+        ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userMail))
+            .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + userMail));
+
+        return new UserDto(
+            applicationUser.getEmail(),
+            applicationUser.getUserName()
+        );
+    }
+
+    @Override
+    @Transactional
+    public UserDto changeUserName(ChangeUserNameDto changeUserNameDto, String userMail) throws ValidationListException {
+        log.warn("changeUserName()");
+
+
+        ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userMail))
+            .orElseThrow(() -> new ValidationListException("user not found", new ArrayList<>()));
+
+        if (!isEnabled(applicationUser) || isLocked(applicationUser)) {
+            log.warn("Failed username change attempt: User {} is either disabled or locked", userMail);
+            throw new ValidationListException("Account is not active", new ArrayList<>());
+        }
+
+        if (changeUserNameDto.userName() == null || changeUserNameDto.userName().isEmpty()) {
+            log.warn("Validation failed: Provided username for {} was empty or null", userMail);
+            List<String> errors = new ArrayList<>();
+            errors.add("Username cannot be empty");
+            throw new ValidationListException("Validation failed", errors);
+        }
+
+        if (changeUserNameDto.userName().length() > 20) {
+            List<String> errors = new ArrayList<>();
+            errors.add("Username is too long (max 20 characters)");
+            throw new ValidationListException("Validation failed", errors);
+        }
+
+        if (changeUserNameDto.userName().length() < 4) {
+            List<String> errors = new ArrayList<>();
+            errors.add("Username is too short (min 4 characters)");
+            throw new ValidationListException("Validation failed", errors);
+        }
+
+        applicationUser.setUserName(changeUserNameDto.userName());
+        return new UserDto(
+            applicationUser.getEmail(),
+            applicationUser.getUserName()
+        );
     }
 
     @Override
@@ -223,7 +303,7 @@ public class CustomUserDetailService implements UserService {
         user.setEnabled(true);
         verificationCodeRepository.deleteByUserId(user.getId());
 
-        return new UserRegistrationResponseDto(user.getId(), user.getEmail());
+        return new UserRegistrationResponseDto(user.getId(), user.getEmail(), user.getUserName());
     }
 
     @Transactional
@@ -253,7 +333,7 @@ public class CustomUserDetailService implements UserService {
             throw new ValidationListException("Resending Code failed", list);
         }
         LOGGER.info("Account confirmation e-mail sent to {}", applicationUser.getEmail());
-        return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail());
+        return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail(), applicationUser.getUserName());
     }
 
     private boolean isLocked(ApplicationUser applicationUser) {
