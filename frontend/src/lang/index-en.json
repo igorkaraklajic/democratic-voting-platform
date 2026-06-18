@@ -244,7 +244,7 @@
     "noQuestions": "No questions available for this election.",
     "submit": "Submit",
     "submitLoading": "Submitting...",
-    "emptyVote": "Cast empty vote",
+    "emptyVote": "Submit empty ballot",
     "loading": "Loading Data...",
     "chooseUpTo": "Choose up to {maxChoices} options.",
     "mock": {
@@ -315,6 +315,7 @@
       "duplicateTransfer": "One of the emails is already present in a tranfer",
       "duplicateEmail": "This email is already in the list.",
       "emailIsNotInTheVoterList": "Email is not present in the voters list",
+      "missingOption": "Question {index} must contain at least one answer option.",
       "server": "Server error ({status}): Election could not be saved.",
       "network": "Network error: Could not reach the backend. Please try again later.",
       "offline": "Backend is offline or unreachable. Please try again later.",

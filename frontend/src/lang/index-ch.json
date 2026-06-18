@@ -212,7 +212,7 @@
     "yourAnswer": "您的回答",
     "noQuestions": "此选举没有可用问题。",
     "submit": "提交",
-    "emptyVote": "投空票",
+    "emptyVote": "提交空白选票",
     "loading": "正在加载数据...",
     "chooseUpTo": "请选择最多 {maxChoices} 个选项。",
     "mock": {
@@ -283,6 +283,7 @@
       "duplicateEmail": "该电子邮箱已在列表中。",
       "duplicateTransfer": "其中一个邮箱已存在于另一个转移中。",
       "emailIsNotInTheVoterList": "邮箱不在选民名单中。",
+      "missingOption": "问题 {index} 必须至少包含一个答案选项。",
       "server": "服务器错误（{status}）：无法保存选举。",
       "network": "网络错误：后端无法访问。请稍后重试。",
       "offline": "后端离线或无法访问。请稍后重试。",

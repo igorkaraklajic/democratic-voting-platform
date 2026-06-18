@@ -77,7 +77,7 @@
           <p><strong>{{ question.text }}</strong> <small>({{ question.type }})</small></p>
 
           <div class="options-container">
-            <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
+            <div v-for="(option, oIndex) in visibleOptions(question)" :key="oIndex" class="option-row">
               <input
                 :type="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'"
                 :id="'opt-' + qIndex + '-' + oIndex"
@@ -174,6 +174,18 @@ const route = useRoute()
 const election = ref(null)
 const previewData = ref({})
 const isUpdatingTurnout = ref(false)
+const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
+
+const visibleOptions = (question) => {
+  const options = question.options || [];
+  const lastOption = options[options.length - 1];
+
+  if (question.type === "SINGLE_CHOICE" && lastOption?.text === EMPTY_BALLOT_OPTION_TEXT) {
+    return options.slice(0, -1);
+  }
+
+  return options;
+};
 
 
 
