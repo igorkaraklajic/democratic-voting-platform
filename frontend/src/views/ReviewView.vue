@@ -9,7 +9,7 @@
 
     <div class="form-section">
 
-      <div class="container field-full form-grid">
+      <div class="container field-full form-grid grid-4-cols">
         <div class="field">
           <p>{{ t("review.startAt") }}: </p>
           <p>{{ formatDateTime(election.startAt) }}</p>
@@ -19,20 +19,17 @@
           <p>{{ t("review.endAt") }}: </p>
           <p>{{ formatDateTime(election.endAt) }}</p>
         </div>
-      </div>
 
-      <div class="form-grid">
-        <div class ="field field-full">
-          <h3>{{ election.title }}</h3>
+        <div class="field">
         </div>
 
-        <div class ="field field-full">
-          <p>{{ election.description }}</p>
+        <div style="display: flex; align-items: center;">
+          <span class="status-pill" :class="statusClass(election.status)">
+            {{ election.status ?? t("home.unknownStatus") }}
+          </span>
         </div>
       </div>
-      <div class="field">
-        <p>{{ election.status }}</p>
-      </div>
+
 
       <div class="turnout-card container">
         <div class="turnout-header">
@@ -68,7 +65,23 @@
           <span>100%</span>
         </div>
       </div>
-    </div>
+    
+
+      <div class="form-grid">
+        <div class ="field field-full">
+          <h1>{{ election.title }}</h1>
+        </div>
+
+        <div class ="field field-full">
+          <h3>{{ election.description }}</h3>
+        </div>
+      </div>
+      
+
+    </div>  
+      
+
+      
 
 
     <div class="form-section">
@@ -189,6 +202,23 @@ const visibleOptions = (question) => {
 
 
 
+const statusClass = (status) => {
+  const normalizedStatus = (status ?? "").toLowerCase();
+
+  if (normalizedStatus.includes("active")) {
+    return "status-active";
+  }
+
+  if (normalizedStatus.includes("scheduled")) {
+    return "status-scheduled";
+  }
+
+  if (normalizedStatus.includes("closed")) {
+    return "status-closed";
+  }
+
+  return "status-unknown";
+};
 
 
 
@@ -341,9 +371,12 @@ onMounted(async () => {
   padding: 0 0.25rem;
 }
 
-.page-header h1,
-h3,
-h4 {
+h1 {
+  margin: 0;
+  font-weight: 900; 
+}
+
+h3, h4 {
   margin: 0;
 }
 
@@ -362,6 +395,13 @@ h4 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.grid-4-cols {
+  grid-template-columns: 2fr 2fr 1fr 1fr !important; 
+  gap: 1.5rem;
+  align-items: center;
+  
 }
 
 .align-end {
@@ -467,6 +507,33 @@ h4 {
   cursor: pointer;
   width: 12px;
   height: 12px;
+}
+
+/* Status pill styles */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.status-active {
+  background: #dff4e7;
+  color: #1d6d3e;
+}
+
+.status-scheduled {
+  background: #e6f0ff;
+  color: #1c4f8f;
+}
+
+.status-closed {
+  background: #f1f1f1;
+  color: #5a6b74;
 }
 
 
