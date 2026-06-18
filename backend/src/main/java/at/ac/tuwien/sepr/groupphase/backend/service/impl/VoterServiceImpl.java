@@ -72,11 +72,12 @@ public class VoterServiceImpl implements VoterService {
 
         voterRepository.save(voter);
         Election election = voter.getElection();
-
         List<QuestionResponseDto> questionDto = election.getQuestions().stream()
-                                                       .map(q -> new QuestionResponseDto(
-                                                           q.getId(), q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream().map(option -> new OptionResponseDto(option.getId(), option.getText())).toList()))
-                                                       .toList();
+            .map(q -> new QuestionResponseDto(
+                q.getId(), q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream()
+                .map(option -> new OptionResponseDto(option.getId(), option.getText()))
+                .toList()))
+            .toList();
 
         return new VoterValidationResponseDto(
             sessionToken,

@@ -252,6 +252,18 @@ const newEmail = ref("");
 const transfers = ref([{ from: "", to: ""}]);
 const transferFrom = ref("");
 const transferTo = ref("");
+const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
+
+const getEditableOptions = (question) => {
+  const options = question.options || [];
+  const lastOption = options[options.length - 1];
+
+  if (question.type === "SINGLE_CHOICE" && lastOption?.text === EMPTY_BALLOT_OPTION_TEXT) {
+    return options.slice(0, -1);
+  }
+
+  return options;
+};
 
 onMounted(async () => {
   const id = route.params.id;
@@ -270,7 +282,7 @@ onMounted(async () => {
             ...q,
             minChoices: Number(q.minChoices),
             maxChoices: Number(q.maxChoices),
-            options: q.options || [],
+            options: getEditableOptions(q),
           }));
         } else {
           questions.value = [];
@@ -484,6 +496,14 @@ const saveElection = async () => {
     return;
   }
 
+  const questionWithoutOption = questions.value.findIndex((question) =>
+      !question.options.some((option) => option.text.trim() !== "")
+  );
+  if (questionWithoutOption !== -1) {
+    notifications.warn(t("createElection.errors.missingOption", { index: questionWithoutOption + 1 }));
+    return;
+  }
+
   isSaving.value = true;
 
   let publicKey = null;
@@ -513,7 +533,12 @@ const saveElection = async () => {
         type: q.type,
         minChoices: Number(q.minChoices),
         maxChoices: Number(q.maxChoices),
-        options: q.options.filter((opt) => opt.text.trim() !== "").map((opt) => ({ text: opt.text })),
+        options: [
+          ...q.options
+              .filter((opt) => opt.text.trim() !== "")
+              .map((opt) => ({ text: opt.text })),
+          ...(q.type === "SINGLE_CHOICE" ? [{ text: EMPTY_BALLOT_OPTION_TEXT }] : []),
+        ],
       })),
       voters: voters.value.map((address) => ({
         email: address,

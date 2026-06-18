@@ -170,7 +170,7 @@ public class ElectionServiceImpl implements ElectionService {
         log.trace("createElection({})",  toCreate);
 
         ApplicationUser currentCreator = userRepository.findByEmailIgnoreCase(creatorEmail)
-                .orElseThrow(() -> new NotFoundException("creator not found"));
+            .orElseThrow(() -> new NotFoundException("creator not found"));
 
         electionValidator.validate(toCreate);
 

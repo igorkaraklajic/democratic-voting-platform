@@ -13,7 +13,7 @@
             <p class="question-hint">({{ formatQuestionType(question.type) }})</p>
 
             <div v-if="hasOptions(question)" class="options-list">
-              <div v-for="(option, oIndex) in question.options" :key="option.id" class="option-row">
+              <div v-for="(option, oIndex) in visibleOptions(question)" :key="option.id" class="option-row">
                 <RadioButton v-if="question.type === 'SINGLE_CHOICE'" :inputId="`q-${qIndex}-${oIndex}`" :name="`question-${qIndex}`" :value="option.id" v-model="answers[qIndex]" />
                 <Checkbox v-else :inputId="`q-${qIndex}-${oIndex}`" :value="option.id" v-model="answers[qIndex]" @change="handleSelection(question, qIndex)" />
                 <label :for="`q-${qIndex}-${oIndex}`">{{ option.text }}</label>
@@ -32,7 +32,7 @@
 
         <div class="form-actions">
           <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.submit')" type="submit" class="btn-primary" :loading="isSubmitting" :disabled="isSubmitting" />
-          <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.emptyVote')" type="button" class="btn-secondary" :loading="isSubmitting" :disabled="isSubmitting" @click="castEmptyVote" />
+          <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.emptyVote')" type="button" class="btn-secondary" :loading="isSubmitting" :disabled="isSubmitting || !hasSelectableEmptyBallotOptions" @click="submitEmptyBallot" />
         </div>
       </form>
     </div>
@@ -48,7 +48,7 @@
 //=================
 // Imports
 //=================
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
 import { useApi } from "@/composables/useApi";
@@ -73,6 +73,13 @@ const answers = ref({});
 const sessionToken = ref(null);
 const errorMessage = ref("");
 const isSubmitting = ref(false);
+const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
+const hasSelectableEmptyBallotOptions = computed(() => {
+  const questions = election.value?.questions ?? [];
+  return questions.length > 0 && questions.every((question) =>
+      question.type === "SINGLE_CHOICE" && getEmptyBallotOption(question)
+  );
+});
 
 //=================
 // Helper Functions
@@ -99,6 +106,27 @@ function hasOptions(question) {
   return Array.isArray(question.options) && question.options.length > 0;
 }
 
+function getEmptyBallotOption(question) {
+  if (question.type !== "SINGLE_CHOICE" || !Array.isArray(question.options) || question.options.length === 0) {
+    return null;
+  }
+
+  const lastOption = question.options[question.options.length - 1];
+  return lastOption.text === EMPTY_BALLOT_OPTION_TEXT ? lastOption : null;
+}
+
+function visibleOptions(question) {
+  if (!Array.isArray(question.options)) {
+    return [];
+  }
+
+  if (!getEmptyBallotOption(question)) {
+    return question.options;
+  }
+
+  return question.options.slice(0, -1);
+}
+
 function initializeAnswers(questions) {
   questions?.forEach((question, index) => {
     if (hasOptions(question)) {
@@ -123,6 +151,24 @@ function handleSelection(question, qIndex) {
 }
 
 
+function selectEmptyBallotOptions() {
+  election.value?.questions?.forEach((question, qIndex) => {
+    if (question.type !== "SINGLE_CHOICE") {
+      return;
+    }
+
+    const emptyBallotOption = getEmptyBallotOption(question);
+    if (emptyBallotOption) {
+      answers.value[qIndex] = emptyBallotOption.id;
+    }
+  });
+}
+
+async function submitEmptyBallot() {
+  selectEmptyBallotOptions();
+  await submitVote();
+}
+
 
 function postVote(payload) {
   return apiFetch("/api/voter/vote", {
@@ -142,14 +188,12 @@ function handleRequestError(error, fallbackMessage) {
 
 /**
  * Helper function to handle all encryption and ZKP generations for a ballot.
- * Forces all options to 0 if 'forceEmpty' is true.
  * @param {Array} questionsList - Vue ref value containing questions and options
  * @param {Array} answersState - Array that given a question index gives the chosen option
  * @param {string} publicKeyStr - The election public key string
- * @param {boolean} forceEmpty - If true, treats all selections as 0
  * @returns {Array} The encrypted and formatted questions payload
  */
-function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty = false) {
+function encryptBallotData(questionsList, answersState, publicKeyStr) {
   const h = BigInt(publicKeyStr);
 
   return questionsList.map((q, qIndex) => {
@@ -159,8 +203,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
     const encryptedOptionsData = q.options.map((opt) => {
       let isSelected = false;
 
-      // If forceEmpty is true, we force the vote to 0n, otherwise read selection
-      if (!forceEmpty && currentAnswer !== undefined && currentAnswer !== null) {
+      if (currentAnswer !== undefined && currentAnswer !== null) {
         if (q.type === "SINGLE_CHOICE") {
           // Single choice stores a single option ID string
           isSelected = currentAnswer === opt.id;
@@ -186,8 +229,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr, forceEmpty
 
     // Generate the overall sum ZKP for this entire question
     if (q.type === "SINGLE_CHOICE") {
-      const expectedSum = forceEmpty ? 0n : 1n;
-      const overallZkp = CryptoUtils.generateOverallZkp(election.value.id, encryptedOptionsData, h, expectedSum);
+      const overallZkp = CryptoUtils.generateOverallZkp(election.value.id, encryptedOptionsData, h, 1n);
       overallZkpValues = {
         overallEvalue: [overallZkp.overallEvalue],
         overallSvalue: [overallZkp.overallSvalue],
@@ -256,8 +298,7 @@ async function submitVote() {
     const encryptedQuestions = encryptBallotData(
       election.value.questions,
       answers.value,
-      election.value.publicKey,
-      false
+      election.value.publicKey
     );
 
     const payload = {
@@ -278,49 +319,6 @@ async function submitVote() {
     isSubmitting.value = false;
   }
 }
-
-async function castEmptyVote() {
-  if (isSubmitting.value) {
-    return;
-  }
-
-  isSubmitting.value = true;
-  clearErrorMessage();
-
-  if (!election.value?.publicKey) {
-    setErrorMessage("Loading encryption parameters, please wait and try again.");
-    isSubmitting.value = false;
-    return;
-  }
-
-  try {
-    //Process encryption forcing forceEmpty = true
-    const encryptedQuestions = encryptBallotData(
-      election.value.questions,
-      answers.value,
-      election.value.publicKey,
-      true
-    );
-
-    const payload = {
-      voterToken: sessionToken.value,
-      electionId: election.value.id,
-      questions: encryptedQuestions
-    };
-
-    console.log("Submitting clean empty ballot payload:", payload);
-
-    const trackingCode = await postVote(payload);
-    console.log("Empty vote submitted successfully. Tracking code:", trackingCode);
-
-    navigateToThankYou();
-  } catch (error) {
-    handleRequestError(error, "Failed to submit empty vote.");
-  } finally {
-    isSubmitting.value = false;
-  }
-}
-
 
 onMounted(async () => {
   clearErrorMessage();
