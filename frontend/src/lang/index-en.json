@@ -221,8 +221,8 @@
   },
   "review": {
     "title": "Review your Election",
-    "subtitle": "Here you can review your election details. Please check all details carefully.",
-    "previewNotice": "This is a preview. The election is not live yet. No data will be saved.",
+    "subtitle": "Here you can review your election details.",
+    "previewNotice": "Editing the election will only be possible until the election has started.",
     "startAt": "Start at",
     "endAt": "End at",
     "selected": "Selected",

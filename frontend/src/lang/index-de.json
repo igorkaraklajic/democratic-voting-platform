@@ -196,8 +196,8 @@
   },
   "review": {
     "title": "Wahl prüfen",
-    "subtitle": "Hier können Sie die Wahldetails überprüfen. Bitte prüfen Sie alle Angaben sorgfältig.",
-    "previewNotice": "Dies ist eine Vorschau. Die Wahl ist noch nicht live. Es werden keine Daten gespeichert.",
+    "subtitle": "Hier können Sie die Wahldetails überprüfen.",
+    "previewNotice": "Die Bearbeitung der Wahl ist nur möglich, solange die Wahl noch nicht gestartet wurde.",
     "startAt": "Start am",
     "endAt": "Ende am",
     "selected": "Gewählt",
