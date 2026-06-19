@@ -17,8 +17,8 @@ import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.OptionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
-import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
 import at.ac.tuwien.sepr.groupphase.backend.service.ZkpVerificationService;
+import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
 import jakarta.validation.ValidationException;
 
 import java.math.BigInteger;

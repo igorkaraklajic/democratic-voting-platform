@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -60,9 +61,7 @@ public class ElectionScheduleService {
 
         List<Election> electionsWithPendingVoters = electionRepository.getActiveElectionsWithPendingVoters();
         for (Election election : electionsWithPendingVoters) {
-            ApplicationUser user = userRepository.getReferenceById(election.getCreatorId());
-            String username = user.getUserName();
-            electionProcessor.sendMailsToPendingVoters(election, username);
+            electionProcessor.sendMailsToPendingVoters(election);
         }
     }
 }

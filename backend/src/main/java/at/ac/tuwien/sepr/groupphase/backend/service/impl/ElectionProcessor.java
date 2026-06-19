@@ -9,15 +9,17 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
+import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
+import at.ac.tuwien.sepr.groupphase.backend.service.EmailService.CustomEmailRequest;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.Map;
-import java.util.ArrayList;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -42,14 +44,14 @@ public class ElectionProcessor {
         log.info("startSingleElection({})", electionId);
         Election election = electionRepository.getReferenceById(electionId);
         election.setStatus(ElectionStatus.ACTIVE);
-        ApplicationUser creator = userRepository.getReferenceById(election.getCreatorId());
-        sendMailsToPendingVoters(election, creator.getUserName());
+        sendMailsToPendingVoters(election);
         electionRepository.save(election);
     }
 
     @Transactional
-    public void sendMailsToPendingVoters(Election election, String username) {
+    public void sendMailsToPendingVoters(Election election) {
         List<Voter> voterList = election.getVoters();
+        ApplicationUser creator = userRepository.getReferenceById(election.getCreatorId());
         List<TransferCreateDto> transfers = election.getTransfers();
         log.trace("transfers: ({})", transfers);
         Map<Voter, List<String>> votingMap = voterList.stream()
@@ -92,16 +94,21 @@ public class ElectionProcessor {
                                                           .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (existing, replacement) -> existing));
 
 
+        List<CustomEmailRequest> mails = new ArrayList<>();
         for (Voter voter : voterList) {
-            if (voter.getStatus().equals(VoterStatus.PENDING)) {
-                if (voteTransfers.containsKey(voter)) {
-                    emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail(), username, voteTransfers.get(voter), Boolean.FALSE);
-                } else {
-                    Voter keyVoter = emailToVoterMap.get(voter.getEmail());
-                    emailService.sendCustomEmail(voter, election.getTitle(), election.getCustomMail(), username, List.of(keyVoter), Boolean.TRUE);
-                }
+            if (!voter.getStatus().equals(VoterStatus.PENDING)) {
+                continue;
+            }
+            if (voteTransfers.containsKey(voter)) {
+                mails.add(new CustomEmailRequest(voter, election.getTitle(), election.getCustomMail(),
+                    voteTransfers.get(voter), false, creator));
+            } else {
+                Voter keyVoter = emailToVoterMap.get(voter.getEmail());
+                mails.add(new CustomEmailRequest(voter, election.getTitle(), election.getCustomMail(),
+                    List.of(keyVoter), true, creator));
             }
         }
+        emailService.sendCustomEmails(mails);
     }
 
     @Transactional

@@ -16,6 +16,7 @@ import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VerificationCodeRepository;
+import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
 import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.security.JwtTokenizer;
@@ -45,7 +46,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 @Service
-public class CustomUserDetailService implements UserService {
+public class UserServiceImpl implements UserService {
 
     private static final Logger log = LoggerFactory.getLogger(ElectionEndpoint.class);
     private static final Logger LOGGER = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
@@ -58,13 +59,13 @@ public class CustomUserDetailService implements UserService {
     private final EmailService emailService;
 
     @Autowired
-    public CustomUserDetailService(EmailService emailService,
-                                   UserRepository userRepository,
-                                   VerificationCodeRepository verificationCodeRepository,
-                                   PasswordEncoder passwordEncoder,
-                                   JwtTokenizer jwtTokenizer,
-                                   PasswordValidationService passwordValidationService,
-                                   SecurityProperties securityProperties) {
+    public UserServiceImpl(EmailService emailService,
+                           UserRepository userRepository,
+                           VerificationCodeRepository verificationCodeRepository,
+                           PasswordEncoder passwordEncoder,
+                           JwtTokenizer jwtTokenizer,
+                           PasswordValidationService passwordValidationService,
+                           SecurityProperties securityProperties) {
         this.emailService = emailService;
         this.userRepository = userRepository;
         this.verificationCodeRepository = verificationCodeRepository;

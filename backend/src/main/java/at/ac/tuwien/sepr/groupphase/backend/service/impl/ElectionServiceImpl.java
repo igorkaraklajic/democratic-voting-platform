@@ -25,6 +25,7 @@ import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ValidationException;
 
@@ -48,20 +49,17 @@ public class ElectionServiceImpl implements ElectionService {
     private final ElectionRepository electionRepository;
     private final ElectionMapper electionMapper;
     private final ElectionValidator electionValidator;
-    private final VoterRepository voterRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
 
     public ElectionServiceImpl(ElectionRepository electionRepository,
                                ElectionMapper electionMapper,
                                ElectionValidator electionValidator,
-                               VoterRepository voterRepository,
                                UserRepository userRepository,
                                EmailService emailService) {
         this.electionRepository = electionRepository;
         this.electionMapper = electionMapper;
         this.electionValidator = electionValidator;
-        this.voterRepository = voterRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
     }
@@ -281,8 +279,7 @@ public class ElectionServiceImpl implements ElectionService {
         log.trace("getElectionMailPreview()");
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorMail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
-        String userName = creator.getUserName();
-        ElectionMailPreviewDto preview = new ElectionMailPreviewDto(emailService.buildElectionInvitationPreviewText(customMail, userName));
+        ElectionMailPreviewDto preview = new ElectionMailPreviewDto(emailService.buildElectionInvitationPreviewText(customMail, creator));
         return preview;
     }
 
