@@ -9,14 +9,8 @@
         <code id="secret-key" class="secret-key">{{ displaySecretKey }}</code>
 
         <div class="key-actions">
-          <button type="button" @click="copyKey" class="btn-secondary">
-            <i class="pi pi-copy"></i>
-            {{ t("keyDisplay.copyButton") }}
-          </button>
-          <button type="button" @click="downloadKey" class="btn-secondary">
-            <i class="pi pi-download"></i>
-            {{ t("keyDisplay.downloadButton") }}
-          </button>
+          <Button type="button" @click="copyKey" class="btn-secondary" icon="pi pi-copy" :label="t('keyDisplay.copyButton')" />
+          <Button type="button" @click="downloadKey" class="btn-secondary" icon="pi pi-download" :label="t('keyDisplay.downloadButton')" />
         </div>
       </div>
 
@@ -36,14 +30,7 @@
         </label>
       </div>
 
-      <button
-          type="button"
-          class="btn-primary"
-          :disabled="!canContinue"
-          @click="continueToReview"
-      >
-        {{ t("keyDisplay.continueToReview") }}
-      </button>
+      <Button type="button" class="btn-primary" :disabled="!canContinue" :label="t('keyDisplay.continueToReview')" @click="continueToReview" />
     </div>
   </div>
 </template>

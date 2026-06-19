@@ -191,7 +191,6 @@
       "failed": "Registrierung fehlgeschlagen",
       "usernameEmpty": "Der Benutzername darf nicht leer sein.",
       "usernameLength": "Der Benutzername muss zwischen 4 und 64 Zeichen lang sein."
-      
     }
   },
   "review": {
@@ -222,6 +221,8 @@
     "emptyVote": "Leere Stimme abgeben",
     "loading": "Daten werden geladen...",
     "chooseUpTo": "Wählen Sie bis zu {maxChoices} Optionen aus.",
+    "voteClosedTitle": "Sie können nicht mehr abstimmen",
+    "voteClosedSubtitle": "Wenn Sie noch nicht abgestimmt haben, wenden Sie sich bitte an Ihren Administrator.",
     "mock": {
       "title": "Beispielwahl",
       "questions": {

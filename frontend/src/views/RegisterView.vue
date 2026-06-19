@@ -31,7 +31,7 @@
         <Button class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" :disabled="isLoading" />
       </form>
 
-      <div v-if="globalErrorMessage" class="error-panel form-section field-full" role="alert" style="margin-top: 18px;">
+      <div v-if="globalErrorMessage" class="error-panel error-panel--spaced form-section field-full" role="alert">
         <h5>{{ globalErrorMessage }}</h5>
         <ul v-if="backendErrors.length > 0" class="error-list">
           <li v-for="(err, index) in backendErrors" :key="index">
@@ -405,5 +405,9 @@ h1 {
 .error-panel ul {
   margin: 0.5rem 0 0;
   padding-left: 1.25rem;
+}
+
+.error-panel--spaced {
+  margin-top: 18px;
 }
 </style>

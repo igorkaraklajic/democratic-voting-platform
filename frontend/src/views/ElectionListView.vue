@@ -21,31 +21,24 @@
             {{ t("electionList.details") }}
           </router-link>
 
-          <button
-              type="button"
-              class="delete-button"
-              :disabled="deletingId === e.id"
-              @click="deleteElection(e)"
-          >
-            {{ deletingId === e.id ? 'Deleting...' : 'Delete' }}
-          </button>
+          <Button type="button" class="delete-button" severity="danger" :disabled="deletingId === e.id" :label="deletingId === e.id ? 'Deleting...' : 'Delete'" @click="deleteElection(e)" />
 
-          <button
-              type="button"
-              class="results-button"
-              :disabled="fetchingResultsId === e.id"
-              @click="openResultsModal(e)"
-          >
-            {{ fetchingResultsId === e.id ? 'Fetching...' : 'Get Results' }}
-          </button>
+          <Button
+            type="button"
+            class="results-button"
+            severity="info"
+            :disabled="fetchingResultsId === e.id"
+            :label="fetchingResultsId === e.id ? 'Fetching...' : 'Get Results'"
+            @click="openResultsModal(e)"
+          />
 
           <div v-if="showModalForElection" class="modal-overlay">
             <div class="modal-content">
               <h3>Enter Secret Key for {{ showModalForElection.title }}</h3>
               <textarea v-model="inputFromUser" :placeholder="KEY_PLACEHOLDER" rows="6"></textarea>
               <div class="modal-actions">
-                <button @click="confirmResults" class="results-button">Submit</button>
-                <button @click="showModalForElection = null" class="delete-button">Cancel</button>
+                <Button @click="confirmResults" class="results-button" severity="info" label="Submit" />
+                <Button @click="showModalForElection = null" class="delete-button" severity="danger" label="Cancel" />
               </div>
             </div>
           </div>
@@ -61,9 +54,10 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from "vue";
-import {useI18n} from "vue-i18n";
-import {useApi} from "@/composables/useApi";
+import { onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import Button from "primevue/button";
+import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
 
 const { t } = useI18n();
@@ -75,12 +69,12 @@ const loading = ref(true);
 const deletingId = ref(null);
 const fetchingResultsId = ref(null);
 const showModalForElection = ref(null);
-const inputFromUser = ref('');
+const inputFromUser = ref("");
 const KEY_PLACEHOLDER = '{"id":"admin-trustee-1","x_coordinate":1,"polynomial_coefficients":["4..0"],"key_share":"4..0"}';
 
 const openResultsModal = (election) => {
   showModalForElection.value = election;
-  inputFromUser.value = '';
+  inputFromUser.value = "";
 };
 
 const confirmResults = async () => {
@@ -120,17 +114,17 @@ onMounted(async () => {
 
 const deleteElection = async (election) => {
   if (!window.confirm(`Delete election "${election.title}"?`)) {
-    return
+    return;
   }
 
-  deletingId.value = election.id
+  deletingId.value = election.id;
 
   try {
     await apiFetch(`/api/elections/${election.id}`, {
-      method: 'DELETE',
+      method: "DELETE",
     });
 
-    elections.value = elections.value.filter(e => e.id !== election.id);
+    elections.value = elections.value.filter((e) => e.id !== election.id);
   } catch (error) {
     console.error("Error while deleting election:", error);
     notifications.apiError(error, "Election could not be deleted.");
@@ -143,18 +137,17 @@ const getElectionResults = async (election, secretKeyObject) => {
   const decryptPayload = {
     adminId: 1,
     election_id: election.id,
-    secretKey: JSON.stringify(secretKeyObject)
+    secretKey: JSON.stringify(secretKeyObject),
   };
 
   return await apiFetch(`/api/elections/results`, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: JSON.stringify(decryptPayload),
   });
 };
-
 </script>
 
 <style scoped>
@@ -232,21 +225,38 @@ const getElectionResults = async (election, secretKeyObject) => {
 }
 
 .modal-overlay {
-  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  background: rgba(0,0,0,0.6);
-  display: flex; justify-content: center; align-items: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
   z-index: 1000;
 }
 
 .modal-content {
-  background: white; padding: 25px; border-radius: 8px;
-  width: 90%; max-width: 500px;
+  background: white;
+  padding: 25px;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
 }
 
 textarea {
-  width: 100%; margin: 10px 0; font-family: monospace; padding: 10px;
-  border: 1px solid #ccc; border-radius: 4px;
+  width: 100%;
+  margin: 10px 0;
+  font-family: monospace;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
 }
 
-.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
 </style>

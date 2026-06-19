@@ -54,6 +54,24 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.auth-page,
+.home-page,
+.results-page,
+.review-page,
+.key-page,
+.election-list-container,
+.create-election-page,
+.inputs-container,
+.thank-you-page {
+  min-height: 100vh !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 32px 20px 48px !important;
+  position: relative !important;
+  background: transparent !important;
+}
+
 body::before,
 body::after {
   content: "";
@@ -93,4 +111,72 @@ a {
 
 a:hover {
   color: var(--color-primary-dark);
+}
+
+/* Remove strong hover animations from PrimeVue buttons */
+.p-button {
+  transition: none !important;
+}
+
+.p-button:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+.p-button:active {
+  transform: none !important;
+}
+
+.p-button-label {
+  transition: none !important;
+}
+
+/* Maintain original colors on all button states */
+.p-button.p-button-primary:not(:disabled):hover {
+  background: var(--p-button-primary-background, var(--p-primary-color)) !important;
+  border-color: var(--p-button-primary-border-color, var(--p-primary-color)) !important;
+  color: var(--p-button-primary-color, var(--p-primary-contrast-color)) !important;
+}
+
+.p-button.p-button-secondary:not(:disabled):hover {
+  background: var(--p-button-secondary-background) !important;
+  border-color: var(--p-button-secondary-border-color) !important;
+  color: var(--p-button-secondary-color) !important;
+}
+
+.p-button.p-button-success:not(:disabled):hover {
+  background: var(--p-button-success-background) !important;
+  border-color: var(--p-button-success-border-color) !important;
+  color: var(--p-button-success-color) !important;
+}
+
+.p-button.p-button-info:not(:disabled):hover {
+  background: var(--p-button-info-background) !important;
+  border-color: var(--p-button-info-border-color) !important;
+  color: var(--p-button-info-color) !important;
+}
+
+.p-button.p-button-warning:not(:disabled):hover {
+  background: var(--p-button-warning-background) !important;
+  border-color: var(--p-button-warning-border-color) !important;
+  color: var(--p-button-warning-color) !important;
+}
+
+.p-button.p-button-help:not(:disabled):hover {
+  background: var(--p-button-help-background) !important;
+  border-color: var(--p-button-help-border-color) !important;
+  color: var(--p-button-help-color) !important;
+}
+
+.p-button.p-button-danger:not(:disabled):hover {
+  background: var(--p-button-danger-background) !important;
+  border-color: var(--p-button-danger-border-color) !important;
+  color: var(--p-button-danger-color) !important;
+}
+
+.p-button.p-button-contrast:not(:disabled):hover {
+  background: var(--p-button-contrast-background) !important;
+  border-color: var(--p-button-contrast-border-color) !important;
+  color: var(--p-button-contrast-color) !important;
 }
