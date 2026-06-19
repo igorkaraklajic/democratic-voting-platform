@@ -215,7 +215,7 @@
       "passwordTooShort": "Password must be at least 8 characters long.",
       "emailTaken": "This email address is already in use.",
       "usernameEmpty": "Username cannot be empty.",
-       "usernameLength": "Username must be between 4 and 64 characters long.",
+      "usernameLength": "Username must be between 4 and 64 characters long.",
       "failed": "Registration failed"
     }
   },
@@ -247,6 +247,8 @@
     "emptyVote": "Submit empty ballot",
     "loading": "Loading Data...",
     "chooseUpTo": "Choose up to {maxChoices} options.",
+    "voteClosedTitle": "You can't vote anymore",
+    "voteClosedSubtitle": "If you haven't voted, please contact your admin.",
     "mock": {
       "title": "Sample Election",
       "questions": {

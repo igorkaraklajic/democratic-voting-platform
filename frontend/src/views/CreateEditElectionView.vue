@@ -85,35 +85,29 @@
               <div class="options-list">
                 <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-row">
                   <InputText v-model="option.text" :placeholder="t('createElection.optionPlaceholder', { index: oIndex + 1 })" />
-                  <button v-if="question.options.length > 1" @click="removeOption(qIndex, oIndex)" class="btn-remove btn-small">
-                    <i class="pi pi-times"></i>
-                  </button>
+                  <Button v-if="question.options.length > 1" type="button" class="btn-remove btn-small" icon="pi pi-times" text @click="removeOption(qIndex, oIndex)" />
                 </div>
               </div>
 
-              <button @click="addOption(qIndex)" type="button" class="btn-secondary btn-small add-option-btn">
-                {{ t("createElection.addOption") }}
-              </button>
+              <Button @click="addOption(qIndex)" type="button" class="btn-secondary btn-small add-option-btn" :label="t('createElection.addOption')" />
             </div>
             <div class="question-header">
-              <button v-if="questions.length > 1" @click="removeQuestion(qIndex)" class="btn-danger btn-small"><i class="pi pi-trash"></i> {{ t("createElection.removeQuestion") }}</button>
+              <Button v-if="questions.length > 1" @click="removeQuestion(qIndex)" class="btn-danger btn-small" severity="danger" icon="pi pi-trash" :label="t('createElection.removeQuestion')" />
             </div>
           </div>
         </div>
       </div>
 
-      <button @click="addQuestion" type="button" class="btn-secondary">
-        {{ t("createElection.addQuestion") }}
-      </button>
+      <Button @click="addQuestion" type="button" class="btn-secondary" :label="t('createElection.addQuestion')" />
 
       <div class="field field-full">
         <label for="custom-mail">{{ t("createElection.customMailLabel") }}</label>
         <Textarea id="custom-mail" v-model="customMail" autoResize rows="5" :placeholder="t('createElection.customMailPlaceholder')" />
         <MailPreview
-            :custom-mail="debouncedCustomMail"
-            :title="t('createElection.mailPreviewTitle')"
-            :loading-label="t('createElection.mailPreviewLoading')"
-            :error-label="t('createElection.mailPreviewError')"
+          :custom-mail="debouncedCustomMail"
+          :title="t('createElection.mailPreviewTitle')"
+          :loading-label="t('createElection.mailPreviewLoading')"
+          :error-label="t('createElection.mailPreviewError')"
         />
       </div>
       <div class="form-section">
@@ -123,9 +117,7 @@
 
             <div class="input-group">
               <InputText id="new-voter-email" v-model="newEmail" :placeholder="t('createElection.voterEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
-              <button type="button" @click="addEmail" class="btn-primary btn-inline">
-                {{ t("common.actions.add") }}
-              </button>
+              <Button type="button" @click="addEmail" class="btn-primary btn-inline" :label="t('common.actions.add')" />
             </div>
           </div>
         </div>
@@ -145,11 +137,11 @@
             <div class="email-list" v-if="voters.length > 0">
               <div v-for="(email, index) in voters" :key="index" class="email-item">
                 <span>{{ email }}</span>
-                <button @click="removeEmail(index)" class="btn-remove">×</button>
+                <Button @click="removeEmail(index)" class="btn-remove" icon="pi pi-times" text />
               </div>
-              <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalVoters", { count: voters.length }) }}</p>
+              <p class="helper-text">{{ t("createElection.totalVoters", { count: voters.length }) }}</p>
             </div>
-            <p v-else style="color: #999; font-style: italic">{{ t("createElection.noVoters") }}</p>
+            <p v-else class="empty-state">{{ t("createElection.noVoters") }}</p>
           </div>
 
           <div class="field">
@@ -159,9 +151,7 @@
               <InputText id="new-voter-email" v-model="transferFrom" :placeholder="t('createElection.transferFromEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
               <span>➔</span>
               <InputText id="new-voter-email" v-model="transferTo" :placeholder="t('createElection.transferToEmailEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
-              <button type="button" @click="addTransfer" class="btn-primary btn-inline">
-                {{ t("common.actions.add") }}
-              </button>
+              <Button type="button" @click="addTransfer" class="btn-primary btn-inline" :label="t('common.actions.add')" />
             </div>
 
             <div v-if="transfers.length > 1">
@@ -169,16 +159,16 @@
                 <div class="email-pill">{{ item.from }}</div>
                 <span>➔</span>
                 <div class="email-pill">{{ item.to }}</div>
-                <button @click="removeTransfer(item)" class="btn-remove">×</button>
+                <Button @click="removeTransfer(item)" class="btn-remove" icon="pi pi-times" text />
                 <div class="spacer"></div>
               </div>
-              <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalTransfers", { count: transfers.length - 1 }) }}</p>
-              <p style="margin-top: 1em">
-                <strong>{{t("createElection.privacyFinePrintTitle")}}</strong>
-                {{t("createElection.privacyFinePrint")}}
+              <p class="helper-text">{{ t("createElection.totalTransfers", { count: transfers.length - 1 }) }}</p>
+              <p class="privacy-fineprint">
+                <strong>{{ t("createElection.privacyFinePrintTitle") }}</strong>
+                {{ t("createElection.privacyFinePrint") }}
               </p>
             </div>
-            <p v-else style="color: #999; font-style: italic">{{ t("createElection.noTransfers") }}</p>
+            <p v-else class="empty-state">{{ t("createElection.noTransfers") }}</p>
           </div>
         </div>
       </div>
@@ -196,17 +186,16 @@
 
     <div class="form-section">
       <div class="button-container">
-        <button @click="home" class="btn-primary">back</button>
+        <Button @click="home" class="btn-primary" label="back" />
 
         <!-- Save election Button, checked that can only be pressed once -->
-        <button 
-          @click="saveElection" 
-          class="btn-primary" 
+        <Button
+          @click="saveElection"
+          class="btn-primary"
           :disabled="isSaving"
           :class="{ 'btn-disabled': isSaving }"
-        >
-          {{ isSaving ? "Saving..." : (isEditMode ? t("createElection.update") : t("createElection.save")) }}
-        </button>
+          :label="isSaving ? 'Saving...' : isEditMode ? t('createElection.update') : t('createElection.save')"
+        />
       </div>
     </div>
   </div>
@@ -216,6 +205,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
+import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Textarea from "primevue/textarea";
 import DatePicker from "primevue/datepicker";
@@ -224,7 +214,7 @@ import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
 import { CryptoUtils } from "@/composables/useCrypto";
 import { CryptoConstants } from "@/composables/CryptoConstants.js";
-import { useElectionPrivateKeyStore } from '@/stores/ElectionPrivateKeyStore.js';
+import { useElectionPrivateKeyStore } from "@/stores/ElectionPrivateKeyStore.js";
 
 const isSaving = ref(false);
 const keyStore = useElectionPrivateKeyStore();
@@ -249,7 +239,7 @@ const minDate = ref(new Date());
 
 const voters = ref([]);
 const newEmail = ref("");
-const transfers = ref([{ from: "", to: ""}]);
+const transfers = ref([{ from: "", to: "" }]);
 const transferFrom = ref("");
 const transferTo = ref("");
 const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
@@ -414,7 +404,7 @@ const removeEmail = (index) => {
 };
 
 const visibleTransfers = computed(() => {
-  return transfers.value.filter(item => item.from !== "" && item.to !== "");
+  return transfers.value.filter((item) => item.from !== "" && item.to !== "");
 });
 const addTransfer = () => {
   const fromEmail = transferFrom.value.trim().toLowerCase();
@@ -429,7 +419,7 @@ const addTransfer = () => {
     return;
   }
 
-  if(fromEmail === toEmail) {
+  if (fromEmail === toEmail) {
     notifications.warn(t("createElection.errors.invalidTransfer"));
     return;
   }
@@ -439,15 +429,15 @@ const addTransfer = () => {
     return;
   }
 
-  const isDuplicateToFromSide = transfers.value.some(t => t.to === fromEmail);
-  const isDuplicateFromFromSide = transfers.value.some(t => t.from === fromEmail);
+  const isDuplicateToFromSide = transfers.value.some((t) => t.to === fromEmail);
+  const isDuplicateFromFromSide = transfers.value.some((t) => t.from === fromEmail);
 
   if (isDuplicateToFromSide || isDuplicateFromFromSide) {
     notifications.warn(t("createElection.errors.duplicateTransfer"));
     return;
   }
 
-  transfers.value.push({from: fromEmail, to: toEmail});
+  transfers.value.push({ from: fromEmail, to: toEmail });
   transferFrom.value = "";
   transferTo.value = "";
 };
@@ -483,22 +473,20 @@ const home = () => {
 };
 
 const createKeyPair = () => {
-  let r = CryptoUtils.getSecureRandomBigInt(CryptoConstants.Q)
-  let h = CryptoUtils.Exp(CryptoConstants.G, r, CryptoConstants.P)
+  let r = CryptoUtils.getSecureRandomBigInt(CryptoConstants.Q);
+  let h = CryptoUtils.Exp(CryptoConstants.G, r, CryptoConstants.P);
   return {
     privateKey: r,
-    publicKey: h
+    publicKey: h,
   };
-}
+};
 
 const saveElection = async () => {
   if (isSaving.value) {
     return;
   }
 
-  const questionWithoutOption = questions.value.findIndex((question) =>
-      !question.options.some((option) => option.text.trim() !== "")
-  );
+  const questionWithoutOption = questions.value.findIndex((question) => !question.options.some((option) => option.text.trim() !== ""));
   if (questionWithoutOption !== -1) {
     notifications.warn(t("createElection.errors.missingOption", { index: questionWithoutOption + 1 }));
     return;
@@ -522,7 +510,7 @@ const saveElection = async () => {
     backendErrors.value = [];
     const method = isEditMode.value ? "PUT" : "POST";
     const url = isEditMode.value ? `/api/elections/${route.params.id}` : "/api/elections";
-    const cleanTransfer = transfers.value.filter(t => t.from !== "" && t.to !== "");
+    const cleanTransfer = transfers.value.filter((t) => t.from !== "" && t.to !== "");
     const payload = {
       title: title.value,
       description: description.value,
@@ -533,19 +521,14 @@ const saveElection = async () => {
         type: q.type,
         minChoices: Number(q.minChoices),
         maxChoices: Number(q.maxChoices),
-        options: [
-          ...q.options
-              .filter((opt) => opt.text.trim() !== "")
-              .map((opt) => ({ text: opt.text })),
-          ...(q.type === "SINGLE_CHOICE" ? [{ text: EMPTY_BALLOT_OPTION_TEXT }] : []),
-        ],
+        options: [...q.options.filter((opt) => opt.text.trim() !== "").map((opt) => ({ text: opt.text })), ...(q.type === "SINGLE_CHOICE" ? [{ text: EMPTY_BALLOT_OPTION_TEXT }] : [])],
       })),
       voters: voters.value.map((address) => ({
         email: address,
       })),
       customMail: customMail.value,
       publicKey: publicKey?.toString(),
-      transfers: cleanTransfer
+      transfers: cleanTransfer,
     };
     //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
@@ -614,7 +597,6 @@ watch(customMail, (newValue) => {
 onUnmounted(() => {
   if (debounceTimer) clearTimeout(debounceTimer);
 });
-
 </script>
 
 <style scoped>
@@ -756,10 +738,12 @@ h3 {
 
 .button-container {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
+  gap: 1rem;
   width: 100%;
   margin-top: 2rem;
+  flex-wrap: wrap;
 }
 
 .options-header {
@@ -948,6 +932,20 @@ h3 {
 .error-panel ul {
   margin: 0.5rem 0 0;
   padding-left: 1.25rem;
+}
+
+.helper-text {
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.empty-state {
+  color: #999;
+  font-style: italic;
+}
+
+.privacy-fineprint {
+  margin-top: 1em;
 }
 
 .option-input {

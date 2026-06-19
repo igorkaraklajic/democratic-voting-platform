@@ -8,27 +8,30 @@
       <div class="register-form">
         <div class="field">
           <label>{{ t("settings.profile") }}</label>
-          
-          <div v-if="!isEditingUsername"  style="display: flex; gap: 8px; align-items: center;">
-            <div  style="flex-grow: 1;">
+
+          <div v-if="!isEditingUsername" class="profile-row">
+            <div class="profile-name-wrap">
               <h1>{{ currentUsername }}</h1>
             </div>
             <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="startEditing" :disabled="isLoadingUsername" />
           </div>
 
           <div v-else class="profile-edit-container">
-            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
-              <InputText v-model="editForm.username" type="text" style="flex-grow: 1;" required />
+            <div class="profile-edit-row">
+              <InputText v-model="editForm.username" type="text" class="profile-edit-input" required />
               <Button icon="pi pi-check" class="p-button-rounded p-button-success p-button-text" :loading="isUpdatingUsername" @click="handleSaveUsername" />
               <Button icon="pi pi-times" class="p-button-rounded p-button-danger p-button-text" :disabled="isUpdatingUsername" @click="cancelEditing" />
-              </div>
-              <p>Note that this name will appear in the emails that are sent out to the voters</p>
-       
+            </div>
+            <p class="profile-note">Note that this name will appear in the emails that are sent out to the voters</p>
           </div>
         </div>
 
+        <div class="field">
+          <label for="language-select">{{ t("settings.language") }}</label>
+          <Select id="language-select" v-model="currentLanguage" :options="languageOptions" option-label="label" option-value="value" class="w-full" />
+        </div>
 
-        <div v-if="globalErrorMessage" class="error-panel field-full form-section" role="alert" style="margin-top: 12px;">
+        <div v-if="globalErrorMessage" class="error-panel error-panel--spaced field-full form-section" role="alert">
           <h5>{{ globalErrorMessage }}</h5>
           <ul v-if="backendErrors.length > 0">
             <li v-for="(err, index) in backendErrors" :key="index">
@@ -38,43 +41,24 @@
         </div>
 
         <div class="field">
-          <router-link
-            to="/settings/change-password"
-            class="btn-primary"
-            style="text-align: center; text-decoration: none;"
-          >
+          <router-link to="/settings/change-password" class="btn-primary settings-link-button">
             {{ t("settings.changePassword") }}
           </router-link>
         </div>
 
         <div class="field">
-          <button class="btn-danger" type="button" :disabled="isDeletingAccount" @click="handleDeleteAccount">
-            {{ isDeletingAccount ? t("settings.deleteAccountLoading") : t("settings.deleteAccount") }}
-          </button>
+          <Button
+            class="btn-danger"
+            type="button"
+            severity="danger"
+            :disabled="isDeletingAccount"
+            :label="isDeletingAccount ? t('settings.deleteAccountLoading') : t('settings.deleteAccount')"
+            @click="handleDeleteAccount"
+          />
         </div>
       </div>
 
       <p v-if="deleteAccountError" class="error-message">{{ deleteAccountError }}</p>
-
-      <!-- Section 2: App Preferences (Theme & Language) - AUSKOMMENTIERT BEIBEHALTEN -->
-      <!-- 
-      <div class="register-form" style="margin-top: 18px;">
-        <div class="field">
-          <label><strong>{{ t("settings.appearance") }}</strong></label>
-          <SelectButton v-model="isDarkMode" :options="themeOptions" optionLabel="label" optionValue="value" @change="toggleTheme">
-            <template #option="slotProps">
-              <i :class="slotProps.option.icon" style="margin-right: 0.5rem"></i>
-              <span>{{ slotProps.option.label }}</span>
-            </template>
-          </SelectButton>
-        </div>
-
-        <div class="field">
-          <label><strong>{{ t("settings.language") }}</strong></label>
-          <Select v-model="currentLanguage" :options="languageOptions" optionLabel="label" optionValue="value" @change="changeLanguage" />
-        </div>
-      </div>
-      -->
 
       <div class="footer-links">
         <span>VoteFlow Settings</span>
@@ -82,25 +66,15 @@
           {{ t("common.actions.backHome") }}
         </router-link>
       </div>
-      
-      <!--
-      <div class="register-form" style="margin-top: 18px;">
-        <div class="field">
-          <button class="btn-primary" @click="saveSettings">
-            {{ t("common.actions.saveChanges") }}
-          </button>
-        </div>
-      </div>
-      -->
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, onMounted, reactive } from "vue";
+import { computed, ref, onMounted, reactive, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import SelectButton from "primevue/selectbutton";
+
 import { useApi } from "@/composables/useApi";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
@@ -115,10 +89,8 @@ const currentLanguage = ref(settingsStore.locale);
 const isDeletingAccount = ref(false);
 const deleteAccountError = ref("");
 
-
 const globalErrorMessage = ref("");
 const backendErrors = ref([]);
-
 
 const currentUsername = ref(t("settings.loading"));
 const isEditingUsername = ref(false);
@@ -129,12 +101,12 @@ const editForm = reactive({ username: "" });
 onMounted(async () => {
   try {
     const userDto = await apiFetch("/api/v1/authentication", {
-      method: "GET"
+      method: "GET",
     });
-    
+
     if (userDto && userDto.userName) {
       currentUsername.value = userDto.userName;
-      
+
       if (authStore.user) {
         authStore.user.username = userDto.userName;
       }
@@ -145,10 +117,14 @@ onMounted(async () => {
   }
 });
 
+watch(currentLanguage, (newLanguage) => {
+  changeLanguage(newLanguage);
+});
+
 const startEditing = () => {
   globalErrorMessage.value = "";
   usernameError.value = "";
-  editForm.username = currentUsername.value; 
+  editForm.username = currentUsername.value;
   isEditingUsername.value = true;
 };
 
@@ -180,7 +156,7 @@ const handleSaveUsername = async () => {
     const updatedUserDto = await apiFetch("/api/v1/authentication/changeUserName", {
       method: "PUT",
       body: JSON.stringify({
-        userName: inputName 
+        userName: inputName,
       }),
     });
 
@@ -189,7 +165,7 @@ const handleSaveUsername = async () => {
       if (authStore.user) authStore.user.username = updatedUserDto.userName;
     }
 
-    isEditingUsername.value = false; 
+    isEditingUsername.value = false;
   } catch (error) {
     globalErrorMessage.value = error.message || t("settings.changeUsernameFailed");
     if (Array.isArray(error?.backendErrors)) {
@@ -199,8 +175,6 @@ const handleSaveUsername = async () => {
     isUpdatingUsername.value = false;
   }
 };
-
-
 
 const themeOptions = computed(() => [
   { label: t("settings.theme.light"), value: "light", icon: "pi pi-sun" },
@@ -217,10 +191,10 @@ const toggleTheme = () => {
   console.log("Theme changed to:", isDarkMode.value);
 };
 
-const changeLanguage = () => {
-  const validLocales = ['en', 'de', 'ch'];
-  if (validLocales.includes(currentLanguage.value)) {
-    settingsStore.setLocale(currentLanguage.value);
+const changeLanguage = (locale) => {
+  const validLocales = ["en", "de", "ch"];
+  if (validLocales.includes(locale)) {
+    settingsStore.setLocale(locale);
   } else {
     console.error("Invalid language attempted");
   }
@@ -235,7 +209,6 @@ function formatErrorMessage(backendError) {
   }
   return String(backendError);
 }
-
 
 const handleDeleteAccount = async () => {
   if (isDeletingAccount.value) {
@@ -258,15 +231,11 @@ const handleDeleteAccount = async () => {
     authStore.logout();
     await router.replace({ name: "login" });
   } catch (error) {
-    deleteAccountError.value = error instanceof Error && error.message
-        ? error.message
-        : t("settings.deleteAccountError");
+    deleteAccountError.value = error instanceof Error && error.message ? error.message : t("settings.deleteAccountError");
   } finally {
     isDeletingAccount.value = false;
   }
 };
-
-
 </script>
 
 <style scoped>
@@ -433,5 +402,97 @@ h1 {
 .error-panel ul {
   margin: 0.5rem 0 0;
   padding-left: 1.25rem;
+}
+
+.error-panel--spaced {
+  margin-top: 12px;
+}
+
+.profile-row,
+.profile-edit-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.profile-name-wrap {
+  flex-grow: 1;
+}
+
+.profile-name-wrap h1 {
+  font-size: 1.25rem;
+}
+
+.profile-edit-input {
+  flex-grow: 1;
+}
+
+.profile-note {
+  margin-top: 6px;
+}
+
+.settings-link-button {
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Language Selector Styling */
+:deep(.p-select) {
+  width: 100%;
+}
+
+:deep(.p-select .p-select-label) {
+  padding: 12px 14px;
+}
+
+:deep(.p-select.p-component) {
+  background-color: #ffffff;
+  border: 1px solid #d9e1e6;
+  border-radius: 10px;
+}
+
+:deep(.p-select:not(.p-disabled).p-focus .p-select-label) {
+  background-color: #ffffff;
+}
+
+:deep(.p-select:not(.p-disabled).p-component:hover) {
+  border-color: #1c8bb0;
+}
+
+:deep(.p-select.p-component.p-focus) {
+  border-color: #1c8bb0;
+  box-shadow: 0 0 0 0.2rem rgba(28, 139, 176, 0.2);
+}
+
+:deep(.p-select .p-select-trigger) {
+  color: #0d3241;
+}
+
+:deep(.p-select-dropdown-icon) {
+  color: #5f7680;
+}
+
+:deep(.p-select-items-wrapper) {
+  max-height: 200px;
+}
+
+:deep(.p-select-item) {
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  color: #0d3241;
+}
+
+:deep(.p-select-item:hover) {
+  background-color: #e8f4f8;
+}
+
+:deep(.p-select-item.p-highlight) {
+  background-color: #1c8bb0;
+  color: #ffffff;
+}
+
+:deep(.p-select-empty-message) {
+  padding: 10px 14px;
+  color: #5f7680;
 }
 </style>

@@ -4,7 +4,8 @@
       <p class="eyebrow">{{ t("common.brand") }}</p>
       <h1>{{ election.title }}</h1>
       <p class="subtitle">{{ election.description }}</p>
-      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="error-message-title">{{ errorMessage }}</p>
+      <p v-if="errorSubtitle" class="error-message-subtitle">{{ errorSubtitle }}</p>
 
       <form class="login-form" @submit.prevent="submitVote">
         <div v-if="election.questions?.length" class="question-list">
@@ -32,13 +33,21 @@
 
         <div class="form-actions">
           <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.submit')" type="submit" class="btn-primary" :loading="isSubmitting" :disabled="isSubmitting" />
-          <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.emptyVote')" type="button" class="btn-secondary" :loading="isSubmitting" :disabled="isSubmitting || !hasSelectableEmptyBallotOptions" @click="submitEmptyBallot" />
+          <Button
+            :label="isSubmitting ? t('voter.submitLoading') : t('voter.emptyVote')"
+            type="button"
+            class="btn-secondary"
+            :loading="isSubmitting"
+            :disabled="isSubmitting || !hasSelectableEmptyBallotOptions"
+            @click="submitEmptyBallot"
+          />
         </div>
       </form>
     </div>
 
     <div v-else class="auth-card">
-      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="error-message-title">{{ errorMessage }}</p>
+      <p v-if="errorSubtitle" class="error-message-subtitle">{{ errorSubtitle }}</p>
       <p v-else>{{ t("voter.loading") }}</p>
     </div>
   </div>
@@ -57,8 +66,7 @@ import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
 import RadioButton from "primevue/radiobutton";
 import { CryptoUtils } from "@/composables/useCrypto.js";
-import {CryptoConstants} from "@/composables/CryptoConstants.js";
-
+import { CryptoConstants } from "@/composables/CryptoConstants.js";
 
 //=================
 // Variables
@@ -72,13 +80,12 @@ const election = ref(null);
 const answers = ref({});
 const sessionToken = ref(null);
 const errorMessage = ref("");
+const errorSubtitle = ref("");
 const isSubmitting = ref(false);
 const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
 const hasSelectableEmptyBallotOptions = computed(() => {
   const questions = election.value?.questions ?? [];
-  return questions.length > 0 && questions.every((question) =>
-      question.type === "SINGLE_CHOICE" && getEmptyBallotOption(question)
-  );
+  return questions.length > 0 && questions.every((question) => question.type === "SINGLE_CHOICE" && getEmptyBallotOption(question));
 });
 
 //=================
@@ -88,8 +95,14 @@ function setErrorMessage(message) {
   errorMessage.value = message;
 }
 
+function setVoteClosedError() {
+  errorMessage.value = t("voter.voteClosedTitle");
+  errorSubtitle.value = t("voter.voteClosedSubtitle");
+}
+
 function clearErrorMessage() {
   setErrorMessage("");
+  errorSubtitle.value = "";
 }
 
 //=================
@@ -150,7 +163,6 @@ function handleSelection(question, qIndex) {
   }
 }
 
-
 function selectEmptyBallotOptions() {
   election.value?.questions?.forEach((question, qIndex) => {
     if (question.type !== "SINGLE_CHOICE") {
@@ -169,7 +181,6 @@ async function submitEmptyBallot() {
   await submitVote();
 }
 
-
 function postVote(payload) {
   return apiFetch("/api/voter/vote", {
     method: "POST",
@@ -182,9 +193,13 @@ function navigateToThankYou() {
 }
 
 function handleRequestError(error, fallbackMessage) {
+  if (error?.status === 400) {
+    setVoteClosedError();
+    return;
+  }
+
   setErrorMessage(error.message || fallbackMessage);
 }
-
 
 /**
  * Helper function to handle all encryption and ZKP generations for a ballot.
@@ -222,7 +237,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
         x: encryption.x.toString(),
         y: encryption.y.toString(),
         r: encryption.r, // temporary tracking for overall ZKP calculation
-        disjunctiveZkp
+        disjunctiveZkp,
       };
     });
     let overallZkpValues = null;
@@ -234,18 +249,25 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
         overallEvalue: [overallZkp.overallEvalue],
         overallSvalue: [overallZkp.overallSvalue],
         x: overallZkp.x,
-        y: overallZkp.y
+        y: overallZkp.y,
       };
     } else if (q.type === "MULTIPLE_CHOICE") {
       const overallValues = CryptoUtils.generateOverallZkp(election.value.id, encryptedOptionsData, h);
       try {
         let actualSelectionsCount = 0n;
         if (Array.isArray(currentAnswer)) {
-          actualSelectionsCount = BigInt(
-              q.options.filter(opt => currentAnswer.includes(opt.id)).length
-          );
+          actualSelectionsCount = BigInt(q.options.filter((opt) => currentAnswer.includes(opt.id)).length);
         }
-        const overallZkp = CryptoUtils.generateGeneralizedDisjunctiveZkp(election.value.id, actualSelectionsCount, BigInt(overallValues.x), BigInt(overallValues.y), BigInt(overallValues.r), h, q.minChoices, q.maxChoices);
+        const overallZkp = CryptoUtils.generateGeneralizedDisjunctiveZkp(
+          election.value.id,
+          actualSelectionsCount,
+          BigInt(overallValues.x),
+          BigInt(overallValues.y),
+          BigInt(overallValues.r),
+          h,
+          q.minChoices,
+          q.maxChoices,
+        );
         overallZkpValues = {
           e: overallZkp.e,
           s: overallZkp.s,
@@ -263,14 +285,14 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
       questionType: q.type,
       questionMin: q.minChoices,
       questionMax: q.maxChoices,
-      options: encryptedOptionsData.map(o => ({
+      options: encryptedOptionsData.map((o) => ({
         optionId: o.optionId,
         x: o.x,
         y: o.y,
-        disjunctiveZkp: o.disjunctiveZkp
+        disjunctiveZkp: o.disjunctiveZkp,
       })),
 
-      overallZkp: overallZkpValues
+      overallZkp: overallZkpValues,
     };
   });
 }
@@ -278,7 +300,6 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
 //=================
 // Lifecycle
 //=================
-
 
 async function submitVote() {
   if (isSubmitting.value) {
@@ -295,16 +316,12 @@ async function submitVote() {
   }
 
   try {
-    const encryptedQuestions = encryptBallotData(
-      election.value.questions,
-      answers.value,
-      election.value.publicKey
-    );
+    const encryptedQuestions = encryptBallotData(election.value.questions, answers.value, election.value.publicKey);
 
     const payload = {
       voterToken: sessionToken.value,
       electionId: election.value.id,
-      questions: encryptedQuestions
+      questions: encryptedQuestions,
     };
 
     console.log("Submitting filled ballot payload:", payload);
@@ -352,6 +369,11 @@ onMounted(async () => {
     initializeAnswers(election.value.questions);
   } catch (error) {
     console.error("Validation error:", error);
+    if (error?.status === 400) {
+      setVoteClosedError();
+      return;
+    }
+
     setErrorMessage(error.message || "Validation failed.");
   }
 });
@@ -530,10 +552,18 @@ h1 {
   color: #4f6671;
 }
 
-.error-message {
-  font-size: 1.2rem;
+.error-message-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 700;
   color: #ce3e4f;
-  border-radius: 12px;
+}
+
+.error-message-subtitle {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: #6e4650;
 }
 
 @media (max-width: 720px) {

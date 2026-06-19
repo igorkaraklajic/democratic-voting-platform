@@ -215,6 +215,8 @@
     "emptyVote": "提交空白选票",
     "loading": "正在加载数据...",
     "chooseUpTo": "请选择最多 {maxChoices} 个选项。",
+    "voteClosedTitle": "您不能再投票了",
+    "voteClosedSubtitle": "如果您还没有投票，请联系您的管理员。",
     "mock": {
       "title": "示例选举",
       "questions": {

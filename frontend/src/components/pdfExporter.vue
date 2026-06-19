@@ -1,8 +1,7 @@
 <template>
   <!-- Main printing wrapper container -->
-  <div style="display: none;">
+  <div class="pdf-hidden">
     <div ref="pdfElement" v-if="election" class="pdf-print-window">
-      
       <!-- ================= PAGE 1: COVER / FRONT PAGE ================= -->
       <div class="pdf-page page-flex-layout">
         <!-- Top decorative brand accent line -->
@@ -30,7 +29,6 @@
         </div>
       </div>
 
-
       <!-- ================= PAGE 2: INFO PAGE ================= -->
       <div class="pdf-page page-flex-layout">
         <!-- Running Header Style -->
@@ -55,42 +53,43 @@
 
           <h3 class="section-title">Introduction</h3>
           <p class="paragraph-text">
-            This document serves as a comprehensive record of the election process, providing an overview of the election details, questions, and options presented to voters. It is intended for auditing purposes and to ensure transparency in the election process.
+            This document serves as a comprehensive record of the election process, providing an overview of the election details, questions, and options presented to voters. It is intended for
+            auditing purposes and to ensure transparency in the election process.
           </p>
 
           <h3 class="section-title">You have questions about the election process or the results?</h3>
-          <p class="paragraph-text">
-            Our knowledgeable VoteFlow team is happy to answer any questions you may have about this document and the results of your election project.
-          </p>
+          <p class="paragraph-text">Our knowledgeable VoteFlow team is happy to answer any questions you may have about this document and the results of your election project.</p>
 
           <div>
-              <h3 class="grid-table-header-label">Cryptographic Verification</h3>
-              <table class="data-vector-table">
-                <tbody>
-                  <tr>
-                    <td class="text-left-align">Authority Key</td>
-                    <td class="text-right-align table-val-bold" style="color: green;">Verified</td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">Ballot Integrity (ZKP)</td>
-                    <td class="text-right-align table-val-bold" style="color: green;">Proven</td>
-                  </tr>
-                  <tr>
-                    <td class="text-left-align">E2E Verifiability</td>
-                    <td class="text-right-align table-val-bold">ElGamal Encrypted</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          
+            <h3 class="grid-table-header-label">Cryptographic Verification</h3>
+            <table class="data-vector-table">
+              <tbody>
+                <tr>
+                  <td class="text-left-align">Authority Key</td>
+                  <td class="text-right-align table-val-bold status-verified">Verified</td>
+                </tr>
+                <tr>
+                  <td class="text-left-align">Ballot Integrity (ZKP)</td>
+                  <td class="text-right-align table-val-bold status-verified">Proven</td>
+                </tr>
+                <tr>
+                  <td class="text-left-align">E2E Verifiability</td>
+                  <td class="text-right-align table-val-bold">ElGamal Encrypted</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
           <h3 class="section-title">Contact our support</h3>
           <p class="paragraph-text font-medium">Email: office.voteflow@gmail.com</p>
         </div>
-        <p style="font-size: 0.75em; color: #666; margin-top: 15px; line-height: 1.3;">
-          <strong>Cryptographic Note:</strong> This election utilizes frontend ElGamal homomorphic encryption and Zero-Knowledge Proofs (ZKP) to ensure end-to-end (E2E) ballot integrity. The status "Proven" indicates that mathematical proofs confirm that recorded ballots match the decrypted results and have not been altered in transit. This does not account for local client-side security environments.
+        <p class="cryptographic-note">
+          <strong>Cryptographic Note:</strong> This election utilizes frontend ElGamal homomorphic encryption and Zero-Knowledge Proofs (ZKP) to ensure end-to-end (E2E) ballot integrity. The status
+          "Proven" indicates that mathematical proofs confirm that recorded ballots match the decrypted results and have not been altered in transit. This does not account for local client-side
+          security environments.
         </p>
 
-        <div style="height: 20mm; width: 100%;"></div>
+        <div class="pdf-page-spacer"></div>
 
         <!-- Running Address Footer Style -->
         <div class="pdf-running-footer">
@@ -144,55 +143,44 @@
 
           <!-- Iterative Question Set Vector Boxes mit echten Ergebnissen -->
           <div class="questions-wrapper-stack">
-            <div 
-              v-for="(question, qIndex) in (props.resultData?.questions || election.questions)" 
-              :key="qIndex" 
-              class="question-audit-card shadow-box"
-            >
+            <div v-for="(question, qIndex) in props.resultData?.questions || election.questions" :key="qIndex" class="question-audit-card shadow-box">
               <p class="question-title-text">
                 {{ qIndex + 1 }}. {{ question.text }}
                 <span class="question-type-tag">({{ question.type }})</span>
               </p>
 
               <div class="options-indent-list">
-                <div 
-                  v-for="(option, oIndex) in question.options" 
-                  :key="oIndex" 
-                  class="option-item-row"
-                  style="display: flex; flex-direction: column; margin-bottom: 10px;"
-                >
-                  <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-item-row">
+                  <div class="option-item-head">
                     <div>
-                      <span class="option-checkbox-symbol" style="margin-right: 6px;">
-                        {{ question.type === 'MULTIPLE_CHOICE' ? '☐' : '○' }}
+                      <span class="option-checkbox-symbol">
+                        {{ question.type === "MULTIPLE_CHOICE" ? "☐" : "○" }}
                       </span>
                       <span class="option-label-text">{{ option.text }}</span>
                     </div>
-                    
-                    <div v-if="props.resultData" style="text-align: right; font-size: 0.9em;">
-                      <span class="vote-count" style="margin-right: 10px; font-weight: bold;">
-                        {{ option.numOfVotes }} {{ option.numOfVotes === 1 ? "vote" : "votes" }}
-                      </span>
-                      <span class="percentage" style="color: #666;">
-                        {{ getPercentage(option.numOfVotes, question.options) }}%
-                      </span>
+
+                    <div v-if="props.resultData" class="option-stats">
+                      <span class="vote-count vote-count-inline"> {{ option.numOfVotes }} {{ option.numOfVotes === 1 ? "vote" : "votes" }} </span>
+                      <span class="percentage percentage-muted"> {{ getPercentage(option.numOfVotes, question.options) }}% </span>
                     </div>
                   </div>
 
-                  <div v-if="props.resultData" class="progress-bar-container" style="background: #eee; height: 6px; border-radius: 3px; margin-top: 4px; width: 100%; overflow: hidden;">
-                    <div class="progress-bar" :style="{ width: getPercentage(option.numOfVotes, question.options) + '%', background: '#3b82f6', height: '100%' }"></div>
+                  <div v-if="props.resultData" class="progress-bar-container">
+                    <progress class="progress-bar" :value="getPercentage(option.numOfVotes, question.options)" max="100"></progress>
                   </div>
                 </div>
               </div>
 
-              <div v-if="props.resultData" class="question-footer" style="margin-top: 8px; border-top: 1px solid #eee; padding-top: 4px; font-size: 0.85em; color: #555;">
-                <span class="total-votes">Total votes for this question: <strong>{{ getTotalVotes(question.options) }}</strong></span>
+              <div v-if="props.resultData" class="question-footer">
+                <span class="total-votes"
+                  >Total votes for this question: <strong>{{ getTotalVotes(question.options) }}</strong></span
+                >
               </div>
             </div>
           </div>
 
           <!-- Counting Grids -->
-          <div class="table-section-title-wrap" style="margin-top: 30px;">
+          <div class="table-section-title-wrap section-spaced-lg">
             <h1 class="table-main-title">Election summary</h1>
             <h2 class="table-sub-title">Counting</h2>
           </div>
@@ -201,38 +189,38 @@
           <div class="single-table-layout">
             <div>
               <h3 class="grid-table-header-label">Base Values</h3>
-              <table class="data-vector-table" style="width: 100%;">
+              <table class="data-vector-table table-full-width">
                 <tbody>
-                <tr>
-                  <td class="text-left-align">Allowed to vote</td>
-                  <td class="text-right-align table-val-bold w-24">{{ getEligibleVoterCount() }}</td>
-                </tr>
-                <tr>
-                  <td class="text-left-align">Voter turnout</td>
-                  <td class="text-right-align table-val-bold">{{ formatVoterTurnout(getVoterTurnout()) }}</td>
-                </tr>
-                <tr>
-                  <td class="text-left-align">Cast ballots</td>
-                  <td class="text-right-align table-val-bold">{{ getCastBallotCount() }}</td>
-                </tr>
-                <tr>
-                  <td class="text-left-align">Valid ballots</td>
-                  <td class="text-right-align table-val-bold">{{ getCastBallotCount() }}</td>
-                </tr>
-                <tr>
-                  <td class="text-left-align sub-row-indent">Empty ballots</td>
-                  <td class="text-right-align table-val-bold">Not tracked separately</td>
-                </tr>
-                <tr>
-                  <td class="text-left-align">Valid votes</td>
-                  <td class="text-right-align table-val-bold">{{ getValidVoteCount() }}</td>
-                </tr>
+                  <tr>
+                    <td class="text-left-align">Allowed to vote</td>
+                    <td class="text-right-align table-val-bold w-24">{{ getEligibleVoterCount() }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Voter turnout</td>
+                    <td class="text-right-align table-val-bold">{{ formatVoterTurnout(getVoterTurnout()) }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Cast ballots</td>
+                    <td class="text-right-align table-val-bold">{{ getCastBallotCount() }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Valid ballots</td>
+                    <td class="text-right-align table-val-bold">{{ getCastBallotCount() }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align sub-row-indent">Empty ballots</td>
+                    <td class="text-right-align table-val-bold">Not tracked separately</td>
+                  </tr>
+                  <tr>
+                    <td class="text-left-align">Valid votes</td>
+                    <td class="text-right-align table-val-bold">{{ getValidVoteCount() }}</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
-        
+
         <!-- Running Address Footer Style -->
         <div class="pdf-running-footer">
           <div class="footer-rule"></div>
@@ -251,7 +239,6 @@
         </div>
       </div>
 
-
       <!-- ================= NEW PAGE 4: DETAILED VOTES OVERVIEW ================= -->
       <div class="pdf-page page-flex-layout">
         <!-- Running Header Style -->
@@ -268,49 +255,37 @@
 
         <!-- Page Core Body Content -->
         <div class="page-content-body">
-          <div class="table-section-title-wrap" style="margin-top: 10px;">
+          <div class="table-section-title-wrap section-spaced-sm">
             <h1 class="table-main-title">Election summary</h1>
             <h2 class="table-sub-title">Detailed Option Tally</h2>
           </div>
 
           <!-- Die Quick Results Übersicht bekommt hier exklusiv die volle Breite -->
-          <div class="results-summary-section" style="margin-top: 20px;">
+          <div class="results-summary-section section-spaced-md">
             <h3 class="grid-table-header-label">Quick Results Overview</h3>
-            
-            <table class="data-vector-table" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+
+            <table class="data-vector-table table-full-width table-top-gap">
               <thead>
-                <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
-                  <th class="text-left-align" style="padding: 10px; font-weight: 600; color: #475569;">Option</th>
-                  <th class="text-right-align" style="padding: 10px; font-weight: 600; color: #475569; width: 120px;">Votes</th>
+                <tr class="table-header-row">
+                  <th class="text-left-align table-header-cell">Option</th>
+                  <th class="text-right-align table-header-cell table-header-cell-tight">Votes</th>
                 </tr>
               </thead>
               <tbody>
-                <template v-for="(question, qIndex) in (props.resultData?.questions || election.questions)" :key="'summary-q-' + qIndex">
-                  
+                <template v-for="(question, qIndex) in props.resultData?.questions || election.questions" :key="'summary-q-' + qIndex">
                   <!-- ROW: Frage-Header -->
-                  <tr style="background-color: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;">
-                    <td class="text-left-align" style="padding: 10px; font-weight: bold; color: #1e293b;">
-                      Q{{ qIndex + 1 }}: {{ question.text }}
-                    </td>
-                    <td class="text-right-align table-val-bold" style="padding: 10px; color: #64748b; font-size: 0.9em;">
-                      Total: {{ props.resultData ? getTotalVotes(question.options) : '—' }}
-                    </td>
+                  <tr class="summary-question-row">
+                    <td class="text-left-align summary-question-cell">Q{{ qIndex + 1 }}: {{ question.text }}</td>
+                    <td class="text-right-align table-val-bold summary-total-cell">Total: {{ props.resultData ? getTotalVotes(question.options) : "—" }}</td>
                   </tr>
 
                   <!-- ROWS: Optionen -->
-                  <tr 
-                    v-for="(option, oIndex) in question.options" 
-                    :key="'summary-o-' + oIndex"
-                    style="border-bottom: 1px solid #f1f5f9;"
-                  >
-                    <td class="text-left-align sub-row-indent" style="padding: 8px 10px 8px 24px; color: #334155;">
-                      <span style="color: #94a3b8; margin-right: 6px;">•</span> {{ option.text }}
-                    </td>
-                    <td class="text-right-align table-val-bold" style="padding: 8px 10px; color: #0f172a;">
+                  <tr v-for="(option, oIndex) in question.options" :key="'summary-o-' + oIndex" class="summary-option-row">
+                    <td class="text-left-align sub-row-indent summary-option-cell"><span class="summary-bullet">•</span> {{ option.text }}</td>
+                    <td class="text-right-align table-val-bold summary-vote-cell">
                       {{ props.resultData ? option.numOfVotes : 0 }}
                     </td>
                   </tr>
-
                 </template>
               </tbody>
             </table>
@@ -329,7 +304,8 @@
             <div class="footer-col text-right-align">
               <p class="footer-bold-org">https://vote.setman.at/</p>
               <p>Mail: office.voteflow@gmail.com</p>
-              <p class="page-number-counter">Page 4</p> <!-- Aktualisiert auf Page 4 -->
+              <p class="page-number-counter">Page 4</p>
+              <!-- Aktualisiert auf Page 4 -->
             </div>
           </div>
         </div>
@@ -353,9 +329,7 @@
         <div class="page-content-body content-center-vertical">
           <div class="thank-you-checkmark-circle">✓</div>
           <h2 class="thank-you-title">Thank You!</h2>
-          <p class="thank-you-paragraph">
-            Thank you for utilizing our digital voting framework. This audit document safely concludes the configuration stage of this registry block.
-          </p>
+          <p class="thank-you-paragraph">Thank you for utilizing our digital voting framework. This audit document safely concludes the configuration stage of this registry block.</p>
         </div>
 
         <!-- Running Address Footer Style -->
@@ -375,7 +349,6 @@
           </div>
         </div>
       </div>
-
     </div>
   </div>
 </template>
@@ -389,7 +362,7 @@ const { t } = useI18n();
 
 const props = defineProps({
   election: { type: Object, required: true },
-  resultData: { type: Object, required: false, default: null }
+  resultData: { type: Object, required: false, default: null },
 });
 
 //A clean DOM reference target for the engine to grab onto
@@ -465,14 +438,14 @@ const triggerDownload = () => {
     margin: 0,
     filename: `election-results-${props.election?.title?.toLowerCase().replace(/ /g, "-") || "export"}.pdf`,
     image: { type: "jpeg", quality: 1.0 },
-    html2canvas: { 
-      scale: 4,                   
+    html2canvas: {
+      scale: 4,
       useCORS: true,
       logging: false,
-      letterRendering: true,    
-      scrollX: 0,            
-      scrollY: 0,              
-      windowWidth: pdfElement.value.scrollWidth, 
+      letterRendering: true,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: pdfElement.value.scrollWidth,
     },
     jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
     pagebreak: { mode: ["css", "legacy"], avoid: ".pdf-question-card" },
@@ -497,17 +470,14 @@ defineExpose({
 .pdf-print-window {
   width: 210mm;
   max-width: 210mm;
-  margin: 0 !important;    
+  margin: 0 !important;
   padding: 0 !important;
   box-sizing: border-box !important;
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   color: #1f2937;
   background-color: #ffffff;
-  position: relative;            
+  position: relative;
 }
-
-
-
 
 .pdf-page {
   width: 210mm !important;
@@ -522,7 +492,7 @@ defineExpose({
 }
 
 /* Ensure wildcard matching recalculates every nested block element perfectly */
-.pdf-print-window *, 
+.pdf-print-window *,
 .pdf-page * {
   box-sizing: border-box !important;
 }
@@ -541,12 +511,9 @@ defineExpose({
   flex-grow: 1;
   width: 100% !important;
   max-width: 100% !important;
-  padding-top: 6mm !important;  
+  padding-top: 6mm !important;
   padding-bottom: 6mm !important;
 }
-
-
-
 
 .content-center-vertical {
   display: flex;
@@ -602,9 +569,6 @@ defineExpose({
   background-color: #0f5e79;
 }
 
-
-
-
 .cover-metadata-footer {
   display: flex;
   justify-content: space-between;
@@ -642,9 +606,6 @@ defineExpose({
 }
 
 /* header architecture */
-
-
-
 
 .pdf-running-header {
   display: flex;
@@ -698,10 +659,6 @@ defineExpose({
   background-color: #0f5e79; /* Line Accent matching image_e1dae8.png */
 }
 
-
-
-
-
 /* address footer */
 .pdf-running-footer {
   display: flex;
@@ -730,8 +687,6 @@ defineExpose({
   width: 100% !important;
   box-sizing: border-box !important;
 }
-
-
 
 .footer-bold-org {
   font-weight: 700;
@@ -902,7 +857,6 @@ defineExpose({
   margin: 2px 0 0 0;
 }
 
-
 .dual-tables-grid-layout {
   width: 100% !important;
   max-width: 100% !important;
@@ -994,5 +948,167 @@ defineExpose({
   max-width: 380px;
   line-height: 1.6;
   margin: 0;
+}
+
+.pdf-hidden {
+  display: none;
+}
+
+.status-verified {
+  color: green;
+}
+
+.cryptographic-note {
+  font-size: 0.75em;
+  color: #666;
+  margin-top: 15px;
+  line-height: 1.3;
+}
+
+.pdf-page-spacer {
+  height: 20mm;
+  width: 100%;
+}
+
+.option-item-row {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+
+.option-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.option-checkbox-symbol {
+  margin-right: 6px;
+}
+
+.option-stats {
+  text-align: right;
+  font-size: 0.9em;
+}
+
+.vote-count-inline {
+  margin-right: 10px;
+  font-weight: bold;
+}
+
+.percentage-muted {
+  color: #666;
+}
+
+.progress-bar-container {
+  background: #eee;
+  height: 6px;
+  border-radius: 3px;
+  margin-top: 4px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  appearance: none;
+}
+
+.progress-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress-bar::-webkit-progress-value {
+  background: #3b82f6;
+}
+
+.progress-bar::-moz-progress-bar {
+  background: #3b82f6;
+}
+
+.question-footer {
+  margin-top: 8px;
+  border-top: 1px solid #eee;
+  padding-top: 4px;
+  font-size: 0.85em;
+  color: #555;
+}
+
+.section-spaced-lg {
+  margin-top: 30px;
+}
+
+.section-spaced-sm {
+  margin-top: 10px;
+}
+
+.section-spaced-md {
+  margin-top: 20px;
+}
+
+.table-full-width {
+  width: 100%;
+}
+
+.table-top-gap {
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.table-header-row {
+  background-color: #f8fafc;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.table-header-cell {
+  padding: 10px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.table-header-cell-tight {
+  width: 120px;
+}
+
+.summary-question-row {
+  background-color: #f1f5f9;
+  border-top: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.summary-question-cell {
+  padding: 10px;
+  font-weight: bold;
+  color: #1e293b;
+}
+
+.summary-total-cell {
+  padding: 10px;
+  color: #64748b;
+  font-size: 0.9em;
+}
+
+.summary-option-row {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.summary-option-cell {
+  padding: 8px 10px 8px 24px;
+  color: #334155;
+}
+
+.summary-vote-cell {
+  padding: 8px 10px;
+  color: #0f172a;
+}
+
+.summary-bullet {
+  color: #94a3b8;
+  margin-right: 6px;
 }
 </style>

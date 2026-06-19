@@ -33,9 +33,7 @@
           <textarea id="secret-key" v-model="secretKeyText" :placeholder="t('results.secretKeyPlaceholder')" rows="6"></textarea>
 
           <div class="form-actions">
-            <button class="btn-primary" type="submit" :disabled="isSubmitting">
-              {{ isSubmitting ? t("results.fetching") : t("results.loadButton") }}
-            </button>
+            <Button class="btn-primary" type="submit" :disabled="isSubmitting" :label="isSubmitting ? t('results.fetching') : t('results.loadButton')" />
           </div>
 
           <p v-if="resultError" class="error-text">{{ resultError }}</p>
@@ -54,24 +52,19 @@
 
             <div class="turnout-actions">
               <span class="turnout-value">{{ formatVoterTurnout(getVoterTurnout(resultData)) }}</span>
-              <button class="btn-secondary" type="button" :disabled="isSubmitting" @click="updateVoterTurnout">
-                {{ isSubmitting ? "Updating..." : "Update voter turnout" }}
-              </button>
+              <Button class="btn-secondary" type="button" :disabled="isSubmitting" :label="isSubmitting ? 'Updating...' : 'Update voter turnout'" @click="updateVoterTurnout" />
             </div>
           </div>
 
           <div
-              class="turnout-progress"
-              role="progressbar"
-              :aria-label="`Voter turnout ${formatVoterTurnout(getVoterTurnout(resultData))}`"
-              :aria-valuenow="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
-              aria-valuemin="0"
-              aria-valuemax="100"
+            class="turnout-progress"
+            role="progressbar"
+            :aria-label="`Voter turnout ${formatVoterTurnout(getVoterTurnout(resultData))}`"
+            :aria-valuenow="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
+            aria-valuemin="0"
+            aria-valuemax="100"
           >
-            <div
-                class="turnout-progress-fill"
-                :style="{ width: `${getVoterTurnoutPercentage(getVoterTurnout(resultData))}%` }"
-            ></div>
+            <progress class="turnout-progress-fill" :value="getVoterTurnoutPercentage(getVoterTurnout(resultData))" max="100"></progress>
           </div>
 
           <div class="turnout-scale">
@@ -95,7 +88,7 @@
                 </div>
 
                 <div class="progress-bar-container">
-                  <div class="progress-bar" :style="{ width: getPercentage(option.numOfVotes, question.options) + '%' }"></div>
+                  <progress class="progress-bar" :value="getPercentage(option.numOfVotes, question.options)" max="100"></progress>
                 </div>
 
                 <span class="percentage">{{ getPercentage(option.numOfVotes, question.options) }}%</span>
@@ -109,9 +102,7 @@
         </div>
 
         <div class="results-actions">
-          <button class="btn-secondary" @click="toggleRawView">
-            {{ showRawData ? "Hide Raw Data" : "Show Raw Data" }}
-          </button>
+          <Button class="btn-secondary" @click="toggleRawView" :label="showRawData ? 'Hide Raw Data' : 'Show Raw Data'" />
         </div>
 
         <div v-if="showRawData" class="raw-data-section">
@@ -119,18 +110,9 @@
           <pre>{{ resultText }}</pre>
         </div>
 
-        <Button 
-          label="Download Draft PDF" 
-          icon="pi pi-file-pdf" 
-          severity="info" 
-          @click="handlePDFExport" 
-        />
+        <Button label="Download Draft PDF" icon="pi pi-file-pdf" severity="info" @click="handlePDFExport" />
 
-        <ElectionPDFExporter 
-          ref="pdfExporterRef" 
-          :election="election"  
-          :resultData="resultData"
-        />
+        <ElectionPDFExporter ref="pdfExporterRef" :election="election" :resultData="resultData" />
       </section>
     </div>
   </div>
@@ -746,11 +728,26 @@ textarea:focus {
 }
 
 .turnout-progress-fill {
+  display: block;
+  width: 100%;
   height: 100%;
-  min-width: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+}
+
+.turnout-progress-fill::-webkit-progress-bar {
+  background: transparent;
+}
+
+.turnout-progress-fill::-webkit-progress-value {
   background: #0f5e79;
   border-radius: inherit;
-  transition: width 180ms ease;
+}
+
+.turnout-progress-fill::-moz-progress-bar {
+  background: #0f5e79;
+  border-radius: inherit;
 }
 
 .turnout-scale {
@@ -849,15 +846,24 @@ textarea:focus {
 }
 
 .progress-bar {
+  display: block;
+  width: 100%;
   height: 100%;
+  border: 0;
+  background: transparent;
+  appearance: none;
+}
+
+.progress-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress-bar::-webkit-progress-value {
   background: linear-gradient(90deg, #0f5e79 0%, #1a7a9d 100%);
-  border-radius: 8px;
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  min-width: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 8px;
+}
+
+.progress-bar::-moz-progress-bar {
+  background: linear-gradient(90deg, #0f5e79 0%, #1a7a9d 100%);
 }
 
 .percentage {
