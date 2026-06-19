@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Set;
 
 @Service
-public class PassayPasswordValidationService implements PasswordValidationService {
+public class PasswordValidationServiceImpl implements PasswordValidationService {
 
     private static final int MIN_LENGTH = 12;
     private static final int MAX_LENGTH = 64;
@@ -33,7 +33,7 @@ public class PassayPasswordValidationService implements PasswordValidationServic
     private final PasswordValidator passwordValidator;
     private final PasswordValidator usernameValidator;
 
-    public PassayPasswordValidationService() {
+    public PasswordValidationServiceImpl() {
         passwordValidator = new PasswordValidator(List.of(
             new LengthRule(MIN_LENGTH, MAX_LENGTH),
             new CharacterRule(EnglishCharacterData.UpperCase, MIN_CHARACTER_OCCURRENCES),
