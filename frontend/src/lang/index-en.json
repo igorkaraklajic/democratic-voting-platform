@@ -328,7 +328,7 @@
     "transferToEmailEmailPlaceholder": "Transfer to",
     "totalTransfers": "Total: {count} transfers",
     "privacyFinePrintTitle": "Data Privacy Notice: ",
-    "privacyFinePrint": "By submitting this vote transfer, you acknowledge that both you and the recipient will receive a notification containing each other's email addresses to facilitate the transparency of this transfer. By proceeding, you confirm that you have obtained the necessary consent from the involved parties to process and share this personal data in accordance with GDPR regulations.",
+    "privacyFinePrint": "This action will send both parties an email disclosing the other's email address — the voter will be informed that someone else cast their vote, and the proxy will be told on whose behalf they are voting. Make sure both parties have consented to this before continuing.",
     "noTransfers": "No transfers added yet."
   }
 }

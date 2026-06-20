@@ -584,6 +584,8 @@ const saveElection = async () => {
       }
     } else {
       notifications.success(t("createElection.messages.updated"));
+      const electionId = (result && result.electionId) || route.params.id;
+      router.push(`/review/${electionId}`);
     }
   } catch (error) {
     console.error("Error of button:", error);

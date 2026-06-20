@@ -4,6 +4,7 @@ import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionUpdateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionMailPreviewDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
@@ -98,47 +99,61 @@ public class ElectionServiceImpl implements ElectionService {
 
     @Override
     @Transactional
-    public ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate, String creatorEmail) throws NotFoundException, ValidationListException {
-        log.trace("updateElection(id={}, creatorEmail={}, questions={}, voters={})",
-            id, creatorEmail, toUpdate.questions().size(), toUpdate.voters().size());
+    public ElectionResponseDto updateElection(long id, ElectionUpdateDto toUpdate, String creatorEmail) throws NotFoundException, ValidationListException {
+        log.trace("updateElection(id={}, creatorEmail={}, questions={}, voters={})");
 
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("Creator not found"));
 
-
-        if (!electionRepository.existsById(id)) {
-            throw new NotFoundException("Election not found");
-        }
-        Election old = electionRepository.getReferenceById(id);
+        Election existing = electionRepository.findById(id)
+            .orElseThrow(() -> new NotFoundException("Election not found"));
 
         ArrayList<String> message = new ArrayList<>();
 
-        if (!old.getCreatorId().equals(creator.getId())) {
+        if (!existing.getCreatorId().equals(creator.getId())) {
             log.warn("Rejected election update for electionId={} by non-owner creatorId={}", id, creator.getId());
             message.add("Election created by someone else. Permission denied");
         }
 
-        if (!old.getStatus().equals(ElectionStatus.SCHEDULED)) {
-            log.warn("Rejected election update for electionId={} with status={}", id, old.getStatus());
+        if (!existing.getStatus().equals(ElectionStatus.SCHEDULED)) {
+            log.warn("Rejected election update for electionId={} with status={}", id, existing.getStatus());
             message.add("Election cant be updated after start");
         }
         if (!message.isEmpty()) {
             throw new ValidationListException("Validation failed", message);
         }
 
-        electionValidator.validate(toUpdate);
+        electionValidator.validateForUpdate(toUpdate);
 
-        Election election = electionMapper.toEntity(toUpdate);
+        Election mapped = electionMapper.toEntity(toUpdate);
 
-        election.setId(id);
-        election.setStatus(ElectionStatus.SCHEDULED);
-        election.setCreatorId(creator.getId());
-        setQuestionsAndOptions(election);
-        createVotersByElection(election);
+        // The election keeps its id, creator and (scheduled) status. Everything the
+        // creator is allowed to change is replaced with the incoming payload. The
+        // creatorId is never taken from the request, so it cannot be reassigned.
+        existing.setTitle(mapped.getTitle());
+        existing.setDescription(mapped.getDescription());
+        existing.setStartAt(mapped.getStartAt());
+        existing.setEndAt(mapped.getEndAt());
+        existing.setCustomMail(mapped.getCustomMail());
+        existing.setTransfers(toUpdate.transfers());
+        existing.setStatus(ElectionStatus.SCHEDULED);
 
-        log.info("Updated election id={} for creatorId={}", election.getId(), creator.getId());
+        existing.getQuestions().clear();
+        if (mapped.getQuestions() != null) {
+            existing.getQuestions().addAll(mapped.getQuestions());
+        }
+        existing.getVoters().clear();
+        if (mapped.getVoters() != null) {
+            existing.getVoters().addAll(mapped.getVoters());
+        }
 
-        return null; //TODO
+        setQuestionsAndOptions(existing);
+        createVotersByElection(existing);
+
+        Election saved = electionRepository.save(existing);
+        log.info("Updated election id={} for creatorId={}", saved.getId(), creator.getId());
+
+        return new ElectionResponseDto(saved.getId());
     }
 
     private void createVotersByElection(Election election) {
@@ -186,7 +201,7 @@ public class ElectionServiceImpl implements ElectionService {
         ApplicationUser currentCreator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
 
-        electionValidator.validate(toCreate);
+        electionValidator.validateForCreate(toCreate);
 
         Election election = electionMapper.toEntity(toCreate);
 
