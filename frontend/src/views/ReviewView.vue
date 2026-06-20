@@ -57,7 +57,7 @@
           <span>100%</span>
         </div>
       </div>
-    
+
 
       <div class="form-grid">
         <div class ="field field-full">
@@ -68,12 +68,12 @@
           <h3>{{ election.description }}</h3>
         </div>
       </div>
-      
 
-    </div>  
-      
 
-      
+    </div>
+
+
+
 
     <div class="form-section">
       <div class="form-grid">
@@ -124,6 +124,40 @@
                 </li>
               </ul>
               <p v-else>Keine Wähler für diese Wahl hinterlegt.</p>
+            </div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <h3>Voters ({{ election.voters?.length || 0 }})</h3>
+
+            <div class="container review-list-container">
+              <ul v-if="election.voters && election.voters.length > 0" class="review-list">
+                <li v-for="voter in election.voters" :key="voter.email" class="review-list-item">
+                  <span class="list-icon" aria-hidden="true">✉️</span>
+                  <span>{{ voter.email }}</span>
+                </li>
+              </ul>
+              <p v-else>{{ t("createElection.noVoters") }}</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <h3>{{ t("createElection.transfersLabel") }} ({{ election.transfers?.length || 0 }})</h3>
+
+            <div class="container review-list-container">
+              <ul v-if="election.transfers && election.transfers.length > 0" class="review-list">
+                <li
+                    v-for="transfer in election.transfers"
+                    :key="`${transfer.from}-${transfer.to}`"
+                    class="review-list-item transfer-list-item"
+                >
+                  <span>{{ transfer.from }}</span>
+                  <span aria-hidden="true">➔</span>
+                  <span>{{ transfer.to }}</span>
+                </li>
+              </ul>
+              <p v-else>{{ t("createElection.noTransfers") }}</p>
             </div>
           </div>
         </div>
@@ -372,7 +406,7 @@ onMounted(async () => {
 
 h1 {
   margin: 0;
-  font-weight: 900; 
+  font-weight: 900;
 }
 
 h3, h4 {
@@ -397,10 +431,10 @@ h3, h4 {
 }
 
 .grid-4-cols {
-  grid-template-columns: 2fr 2fr 1fr 1fr !important; 
+  grid-template-columns: 2fr 2fr 1fr 1fr !important;
   gap: 1.5rem;
   align-items: center;
-  
+
 }
 
 .align-end {
@@ -476,6 +510,38 @@ h3, h4 {
   padding: 20px;
   margin-bottom: 20px;
   border-radius: 4px;
+}
+
+.review-list-container {
+  margin-top: 10px;
+}
+
+.review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.review-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color, #eee);
+  overflow-wrap: anywhere;
+}
+
+.review-list-item:last-child {
+  border-bottom: 0;
+}
+
+.list-icon {
+  flex: 0 0 auto;
+}
+
+.transfer-list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 
 .turnout-card {
@@ -657,5 +723,23 @@ h3, h4 {
   width: 100%;
   cursor: pointer;
   margin-bottom: 20px;
+}
+
+.btn-primary:hover {
+  background-color: #206d87;
+}
+
+@media (max-width: 720px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .grid-action-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .align-end {
+    justify-self: stretch;
+  }
 }
 </style>
