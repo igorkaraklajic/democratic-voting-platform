@@ -145,27 +145,43 @@
           </div>
 
           <div class="field">
-            <label for="new-voter-email">{{ t("createElection.transfersLabel") }}</label>
+            <label for="transfer-from">{{ t("createElection.transfersLabel") }}</label>
 
             <div class="input-group">
-              <InputText id="new-voter-email" v-model="transferFrom" :placeholder="t('createElection.transferFromEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
+              <Select
+                  inputId="transfer-from"
+                  v-model="transferFrom"
+                  :options="transferSourceOptions"
+                  :placeholder="t('createElection.transferFromEmailPlaceholder')"
+                  filter
+                  class="flex-1"
+              />
               <span>➔</span>
-              <InputText id="new-voter-email" v-model="transferTo" :placeholder="t('createElection.transferToEmailEmailPlaceholder')" @keyup.enter="addEmail" class="flex-1" />
-              <Button type="button" @click="addTransfer" class="btn-primary btn-inline" :label="t('common.actions.add')" />
+              <Select
+                  inputId="transfer-to"
+                  v-model="transferTo"
+                  :options="transferTargetOptions"
+                  :placeholder="t('createElection.transferToEmailEmailPlaceholder')"
+                  filter
+                  class="flex-1"
+              />
+              <button type="button" @click="addTransfer" class="btn-primary btn-inline">
+                {{ t("common.actions.add") }}
+              </button>
             </div>
 
-            <div v-if="transfers.length > 1">
-              <div v-for="(item, index) in visibleTransfers" :key="index" class="email-row">
+            <div v-if="transfers.length > 0">
+              <div v-for="item in transfers" :key="`${item.from}-${item.to}`" class="email-row">
                 <div class="email-pill">{{ item.from }}</div>
                 <span>➔</span>
                 <div class="email-pill">{{ item.to }}</div>
                 <Button @click="removeTransfer(item)" class="btn-remove" icon="pi pi-times" text />
                 <div class="spacer"></div>
               </div>
-              <p class="helper-text">{{ t("createElection.totalTransfers", { count: transfers.length - 1 }) }}</p>
-              <p class="privacy-fineprint">
-                <strong>{{ t("createElection.privacyFinePrintTitle") }}</strong>
-                {{ t("createElection.privacyFinePrint") }}
+              <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalTransfers", { count: transfers.length }) }}</p>
+              <p style="margin-top: 1em">
+                <strong>{{t("createElection.privacyFinePrintTitle")}}</strong>
+                {{t("createElection.privacyFinePrint")}}
               </p>
             </div>
             <p v-else class="empty-state">{{ t("createElection.noTransfers") }}</p>
@@ -239,7 +255,7 @@ const minDate = ref(new Date());
 
 const voters = ref([]);
 const newEmail = ref("");
-const transfers = ref([{ from: "", to: "" }]);
+const transfers = ref([]);
 const transferFrom = ref("");
 const transferTo = ref("");
 const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
@@ -280,6 +296,9 @@ onMounted(async () => {
 
         customMail.value = data.customMail || "";
         voters.value = data.voters ? data.voters.map((v) => v.email) : [];
+        transfers.value = Array.isArray(data.transfers)
+            ? data.transfers.map(({ from, to }) => ({ from, to }))
+            : [];
       }
     } catch (error) {
       console.error("Error while loading election:", error);
@@ -400,15 +419,30 @@ const addEmail = () => {
 };
 
 const removeEmail = (index) => {
-  voters.value.splice(index, 1);
+  const [removedEmail] = voters.value.splice(index, 1);
+  transfers.value = transfers.value.filter(
+      (transfer) => transfer.from !== removedEmail && transfer.to !== removedEmail,
+  );
+
+  if (transferFrom.value === removedEmail) transferFrom.value = "";
+  if (transferTo.value === removedEmail) transferTo.value = "";
 };
 
-const visibleTransfers = computed(() => {
-  return transfers.value.filter((item) => item.from !== "" && item.to !== "");
-});
+const transferSourceOptions = computed(() =>
+    voters.value.filter(
+        (email) => !transfers.value.some((transfer) => transfer.from === email || transfer.to === email),
+    ),
+);
+
+const transferTargetOptions = computed(() =>
+    voters.value.filter(
+        (email) => email !== transferFrom.value && !transfers.value.some((transfer) => transfer.from === email),
+    ),
+);
+
 const addTransfer = () => {
-  const fromEmail = transferFrom.value.trim().toLowerCase();
-  const toEmail = transferTo.value.trim().toLowerCase();
+  const fromEmail = transferFrom.value;
+  const toEmail = transferTo.value;
 
   if (!fromEmail || !toEmail) return;
 
@@ -429,10 +463,13 @@ const addTransfer = () => {
     return;
   }
 
-  const isDuplicateToFromSide = transfers.value.some((t) => t.to === fromEmail);
-  const isDuplicateFromFromSide = transfers.value.some((t) => t.from === fromEmail);
+  const hasConflict = transfers.value.some(
+      (transfer) => transfer.from === fromEmail
+          || transfer.to === fromEmail
+          || transfer.from === toEmail,
+  );
 
-  if (isDuplicateToFromSide || isDuplicateFromFromSide) {
+  if (hasConflict) {
     notifications.warn(t("createElection.errors.duplicateTransfer"));
     return;
   }
@@ -540,7 +577,6 @@ const saveElection = async () => {
     if (!isEditMode.value) {
       notifications.success(t("createElection.messages.created"));
 
-      //console.log("API response after update:", result);
       if (result && result.electionId) {
         router.push(`/key-display?electionId=${result.electionId}`);
       } else {

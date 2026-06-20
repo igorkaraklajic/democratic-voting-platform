@@ -29,13 +29,11 @@ public class ElectionProcessor {
     private static final Logger log = LoggerFactory.getLogger(ElectionProcessor.class);
     private final ElectionRepository electionRepository;
     private final EmailService emailService;
-    private final VoterRepository voterRepository;
     private final UserRepository userRepository;
 
-    public ElectionProcessor(ElectionRepository electionRepository, EmailService emailService, VoterRepository voterRepository, UserRepository userRepository) {
+    public ElectionProcessor(ElectionRepository electionRepository, EmailService emailService, UserRepository userRepository) {
         this.electionRepository = electionRepository;
         this.emailService = emailService;
-        this.voterRepository = voterRepository;
         this.userRepository = userRepository;
     }
 
@@ -52,7 +50,7 @@ public class ElectionProcessor {
     public void sendMailsToPendingVoters(Election election) {
         List<Voter> voterList = election.getVoters();
         ApplicationUser creator = userRepository.getReferenceById(election.getCreatorId());
-        List<TransferCreateDto> transfers = election.getTransfers();
+        List<TransferCreateDto> transfers = Optional.ofNullable(election.getTransfers()).orElseGet(List::of);
         log.trace("transfers: ({})", transfers);
         Map<Voter, List<String>> votingMap = voterList.stream()
                                                       .collect(Collectors.toMap(

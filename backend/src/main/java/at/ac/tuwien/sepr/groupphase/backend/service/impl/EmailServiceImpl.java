@@ -83,15 +83,17 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private String buildElectionInvitationText(String customBody, ApplicationUser creator, String voterFingerprint, List<Voter> transferredEmails) {
+        StringBuilder text = new StringBuilder();
         if (customBody != null && !customBody.isBlank()) {
-            return customBody + "\n\n" + baseTextInvitation(voterFingerprint, creator, transferredEmails);
+            text.append(customBody.strip()).append("\n\n");
         }
-        return baseTextInvitation(voterFingerprint, creator, transferredEmails);
+        String baseInv = baseTextInvitation(voterFingerprint, creator, transferredEmails);
+        return text.append(baseInv).toString();
     }
 
     private String baseTextInvitation(String voterFingerprint, ApplicationUser creator, List<Voter> transferredEmails) {
         final String baseTextPre = "Click on this Link to Vote:\n";
-        final String baseTextPost = "\n\nDo not forward this email to others. \n\n Best regards,\n" + creator.getUserName()
+        final String baseTextPost = "\n\nDo not forward this email to others. \n\nBest regards,\n" + creator.getUserName()
             + "\n" + creator.getEmail();
 
         StringBuilder baseString = new StringBuilder(baseTextPre + frontendUrl + "/verify?fingerprint=" + voterFingerprint + "\n\n");
@@ -108,8 +110,11 @@ public class EmailServiceImpl implements EmailService {
         return baseString + baseTextPost;
     }
 
-    private String baseTextTransfer(Voter voter, ApplicationUser creator) {
-        return "Your vote has been transferred to " + voter.getEmail() + "\n\n" + "In case of a mistake please contact the administrator of the election" + "\n\n" + "Do not forward this email to others. \n\nBest regards,\n"
+
+    private String baseTextTransfer(Voter transferedTo, ApplicationUser creator) {
+        return "Your vote has been transferred to " + transferedTo.getEmail() + ".\n\n"
+            + "If this transfer is incorrect, please contact the election administrator listed below.\n\n"
+            + "Do not forward this email.\n\nBest regards,\n"
             + creator.getUserName() + "\n" + creator.getEmail();
     }
 
