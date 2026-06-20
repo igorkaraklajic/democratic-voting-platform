@@ -8,7 +8,6 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
-import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService.CustomEmailRequest;
 import jakarta.transaction.Transactional;
@@ -18,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.Map;
 import java.util.stream.Collectors;

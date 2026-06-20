@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionUpdateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionMailPreviewDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
@@ -43,7 +44,7 @@ public interface ElectionService {
      * @param toUpdate content of election to update
      * @return the corresponding election as Dto
      */
-    ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate, String creatorEmail) throws NotFoundException, ValidationListException;
+    ElectionResponseDto updateElection(long id, ElectionUpdateDto toUpdate, String creatorEmail) throws NotFoundException, ValidationListException;
 
     /**
      * Returns the final results.

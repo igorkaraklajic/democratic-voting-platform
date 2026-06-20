@@ -1,5 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.mapper;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionUpdateDto;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
@@ -17,6 +19,8 @@ public interface ElectionMapper {
     ElectionContextDto toContextDto(Election election);
 
     Election toEntity(ElectionCreateDto dto);
+
+    Election toEntity(ElectionUpdateDto dto);
 
     /**
      * Calculates live turnout from already persisted ballots and eligible voters.

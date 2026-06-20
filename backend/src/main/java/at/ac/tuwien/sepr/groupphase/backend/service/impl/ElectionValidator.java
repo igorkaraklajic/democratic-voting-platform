@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionUpdateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.OptionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.TransferCreateDto;
@@ -26,27 +27,43 @@ public class ElectionValidator {
     private static final Logger log = LoggerFactory.getLogger(ElectionValidator.class);
     private static final Cleaner cleaner = new Cleaner(Safelist.none());
 
-    public void validate(ElectionCreateDto dto) throws ValidationListException {
+    public void validateForCreate(ElectionCreateDto dto) throws ValidationListException {
         log.trace("validate(dtoPresent={})", dto != null);
-
-        List<String> validationErrors = new ArrayList<>();
         if (dto == null) {
             throw new ValidationListException("Election data cannot be empty", null);
         }
+        // The public key is the only create-only field and is already enforced by @NotEmpty bean
+        // validation; everything else shares the same domain rules as an update.
+        validateCommon(dto.title(), dto.description(), dto.startAt(), dto.endAt(),
+            dto.questions(), dto.customMail(), dto.transfers());
+    }
 
-        validateDates(dto, validationErrors);
-        validateContent(dto.title(), "Title", 255, true, validationErrors);
-        validateTransfers(dto.transfers(), validationErrors);
-
-        if (dto.description() != null) {
-            validateContent(dto.description(), "Description", 1023, false, validationErrors);
+    public void validateForUpdate(ElectionUpdateDto dto) throws ValidationListException {
+        if (dto == null) {
+            throw new ValidationListException("Election data cannot be empty", null);
         }
-        if (dto.customMail() != null) {
-            validateContent(dto.customMail(), "Custom mail", 4096, false, validationErrors);
+        validateCommon(dto.title(), dto.description(), dto.startAt(), dto.endAt(),
+            dto.questions(), dto.customMail(), dto.transfers());
+    }
+
+    private void validateCommon(String title, String description, OffsetDateTime startAt, OffsetDateTime endAt,
+                                List<QuestionCreateDto> questions, String customMail, List<TransferCreateDto> transfers)
+            throws ValidationListException {
+        List<String> validationErrors = new ArrayList<>();
+
+        validateDates(startAt, endAt, validationErrors);
+        validateContent(title, "Title", 255, true, validationErrors);
+        validateTransfers(transfers, validationErrors);
+
+        if (description != null) {
+            validateContent(description, "Description", 1023, false, validationErrors);
+        }
+        if (customMail != null) {
+            validateContent(customMail, "Custom mail", 4096, false, validationErrors);
         }
 
-        for (int i = 0; i < dto.questions().size(); i++) {
-            validateQuestion(dto.questions().get(i), i + 1, validationErrors);
+        for (int i = 0; i < questions.size(); i++) {
+            validateQuestion(questions.get(i), i + 1, validationErrors);
         }
 
         if (!validationErrors.isEmpty()) {
@@ -56,16 +73,16 @@ public class ElectionValidator {
     }
 
 
-    private void validateDates(ElectionCreateDto dto, List<String>  validationErrors) {
-        log.trace("validateDates(startAt={}, endAt={})", dto.startAt(), dto.endAt());
+    private void validateDates(OffsetDateTime startAt, OffsetDateTime endAt, List<String> validationErrors) {
+        log.trace("validateDates(startAt={}, endAt={})", startAt, endAt);
 
         OffsetDateTime now = OffsetDateTime.now();
 
-        if (dto.startAt() != null && dto.startAt().isBefore(now)) {
+        if (startAt != null && startAt.isBefore(now)) {
             validationErrors.add("Election start date cannot be in the past");
         }
 
-        if (dto.endAt() != null && dto.startAt() != null && dto.endAt().isBefore(dto.startAt())) {
+        if (endAt != null && startAt != null && endAt.isBefore(startAt)) {
             validationErrors.add("Election end date must be after the start date");
         }
     }
