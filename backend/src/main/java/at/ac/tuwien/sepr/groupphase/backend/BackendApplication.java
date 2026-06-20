@@ -1,6 +1,8 @@
 package at.ac.tuwien.sepr.groupphase.backend;
 
 import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -17,6 +19,7 @@ public class BackendApplication {
     private static final Logger log = LoggerFactory.getLogger(BackendApplication.class);
 
     public static void main(String[] args) {
+        log.trace("main()");
         SpringApplication.run(BackendApplication.class, args);
     }
 
@@ -66,6 +69,7 @@ public class BackendApplication {
 
     @PostConstruct
     public void init() {
+        log.trace("init()");
         Locale.setDefault(Locale.ENGLISH);
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Vienna"));
     }

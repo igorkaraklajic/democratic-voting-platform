@@ -1,5 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -7,27 +9,33 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SecurityPropertiesConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityPropertiesConfig.class);
+
     @Bean
     @ConfigurationProperties(prefix = "security.auth")
     protected Auth auth() {
+        log.trace("auth()");
         return new Auth();
     }
 
     @Bean
     @ConfigurationProperties(prefix = "security.jwt")
     protected Jwt jwt() {
+        log.trace("jwt()");
         return new Jwt();
     }
 
     @Bean
     @ConfigurationProperties(prefix = "security.password")
     protected Password password() {
+        log.trace("password()");
         return new Password();
     }
 
     @Bean
     @ConfigurationProperties(prefix = "security.login-attempts")
     protected LoginAttempts loginAttempts() {
+        log.trace("loginAttempts()");
         return new LoginAttempts();
     }
 

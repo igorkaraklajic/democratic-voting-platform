@@ -1,13 +1,5 @@
 package at.ac.tuwien.sepr.groupphase.backend.config;
 
-import java.io.IOException;
-import java.lang.invoke.MethodHandles;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,15 +9,23 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import java.io.IOException;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
 /**
  * ServletFilter to log every request.
  */
 public class LogFilter extends OncePerRequestFilter {
-    private static final Logger LOG = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
 
-    private static final DecimalFormat REQUEST_RUNTIME_FORMAT = new DecimalFormat("#.###", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
-    private static final Long NANOSECONDS_PER_MS = 1000_000L;
-    private static final List<String> MUTED_PATHS = Arrays.asList(
+    private static final Logger log = LoggerFactory.getLogger(LogFilter.class);
+    private static final DecimalFormat requestRuntimeFormat = new DecimalFormat("#.###", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
+    private static final long nanosecondsPerMs = 1_000_000L;
+    private static final List<String> mutedPaths = Arrays.asList(
         "/swagger-ui/",
         "/swagger.yaml"
     );
@@ -33,8 +33,10 @@ public class LogFilter extends OncePerRequestFilter {
 
     @Override
     public void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) {
-        var runtime = -1L;
-        var shouldLog = shouldLog(request);
+        log.trace("doFilterInternal(method={}, path={})", request.getMethod(), request.getRequestURI());
+
+        long runtime = -1L;
+        boolean shouldLog = shouldLog(request);
         if (shouldLog) {
             populateMdc(request);
             beforeRequest(request);
@@ -45,6 +47,7 @@ public class LogFilter extends OncePerRequestFilter {
             //do the work
             filterChain.doFilter(request, response);
         } catch (ServletException | IOException e) {
+            log.error("Request filter failed for method={} path={}", request.getMethod(), request.getRequestURI(), e);
             throw new RuntimeException(e);
         } finally {
             //runtime = end - start
@@ -57,17 +60,21 @@ public class LogFilter extends OncePerRequestFilter {
     }
 
     private void beforeRequest(HttpServletRequest request) {
-        var b = getUrlString(">>> ", request);
-        var agent = request.getHeader("User-Agent");
+        log.trace("beforeRequest(method={}, path={})", request.getMethod(), request.getRequestURI());
+
+        StringBuilder b = getUrlString(">>> ", request);
+        String agent = request.getHeader("User-Agent");
         if (agent != null) {
             b.append(" UA=").append(agent);
         }
         logWithRightCategory(200, b.toString());
     }
 
-    private void afterRequest(HttpServletRequest request, HttpServletResponse response, Long runtime) {
-        var b = getUrlString("<<< ", request);
-        var logStatus = HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+    private void afterRequest(HttpServletRequest request, HttpServletResponse response, long runtime) {
+        log.trace("afterRequest(method={}, path={})", request.getMethod(), request.getRequestURI());
+
+        StringBuilder b = getUrlString("<<< ", request);
+        int logStatus = HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
         if (response != null) {
             logStatus = response.getStatus();
             MDC.put("status", "" + logStatus);
@@ -75,15 +82,16 @@ public class LogFilter extends OncePerRequestFilter {
         } else {
             b.append(" NO RESPONSE");
         }
-        var time = REQUEST_RUNTIME_FORMAT.format(runtime / NANOSECONDS_PER_MS);
+        String time = requestRuntimeFormat.format(runtime / nanosecondsPerMs);
         MDC.put("duration", time);
         b.append(" time=").append(time).append("ms");
         logWithRightCategory(logStatus, b.toString());
     }
 
     private void populateMdc(HttpServletRequest request) {
-        var forwarded = request.getHeader("X-Forwarded-For");
-        //ip of client
+        log.trace("populateMdc(method={}, path={})", request.getMethod(), request.getRequestURI());
+
+        String forwarded = request.getHeader("X-Forwarded-For");
         MDC.put("ip", forwarded != null ? forwarded : request.getRemoteAddr());
         //correlation-electionId if none is set
         if (MDC.get("r") == null) {
@@ -96,17 +104,20 @@ public class LogFilter extends OncePerRequestFilter {
     }
 
     private String generateRequestId() {
-        var uuid = UUID.randomUUID().toString();
-        uuid = uuid.substring(uuid.lastIndexOf("-") + 1);
-        return uuid;
+        log.trace("generateRequestId()");
+
+        String uuid = UUID.randomUUID().toString();
+        return uuid.substring(uuid.lastIndexOf("-") + 1);
     }
 
     private StringBuilder getUrlString(String prefix, HttpServletRequest request) {
-        var b = new StringBuilder(prefix)
+        log.trace("getUrlString(prefix={}, method={}, path={})", prefix, request.getMethod(), request.getRequestURI());
+
+        StringBuilder b = new StringBuilder(prefix)
             .append(request.getMethod())
             .append(" ")
             .append(request.getRequestURI());
-        var qs = request.getQueryString();
+        String qs = request.getQueryString();
         if (qs != null) {
             b.append("?").append(qs);
         }
@@ -114,22 +125,24 @@ public class LogFilter extends OncePerRequestFilter {
     }
 
     private boolean shouldLog(HttpServletRequest request) {
-        //Log everything in TRACE
-        if (LOG.isTraceEnabled()) {
+        log.trace("shouldLog(method={}, path={})", request.getMethod(), request.getRequestURI());
+
+        if (log.isTraceEnabled()) {
             return true;
         }
 
-        //is the url muted?
-        var url = request.getRequestURI();
-        return MUTED_PATHS.stream().noneMatch(url::startsWith);
+        String url = request.getRequestURI();
+        return mutedPaths.stream().noneMatch(url::startsWith);
     }
 
     private void logWithRightCategory(int status, String logMsg) {
-        var x = status / 100;
-        switch (x) {
-            case 2, 3 -> LOG.info(logMsg);
-            case 1, 4 -> LOG.warn(logMsg);
-            default -> LOG.error(logMsg);
+        log.trace("logWithRightCategory(status={})", status);
+
+        int category = status / 100;
+        switch (category) {
+            case 1, 2, 3 -> log.info(logMsg);
+            case 4 -> log.warn(logMsg);
+            default -> log.error(logMsg);
         }
     }
 

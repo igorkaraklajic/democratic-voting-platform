@@ -2,7 +2,6 @@ package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OverallZkpDto;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 
 import java.math.BigInteger;
 

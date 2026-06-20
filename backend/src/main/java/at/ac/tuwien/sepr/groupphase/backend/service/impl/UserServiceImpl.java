@@ -9,7 +9,6 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserLoginDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserResendCodeDto;
-import at.ac.tuwien.sepr.groupphase.backend.endpoint.ElectionEndpoint;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
 import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
@@ -35,7 +34,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.lang.invoke.MethodHandles;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -48,8 +46,8 @@ import java.util.Optional;
 @Service
 public class UserServiceImpl implements UserService {
 
-    private static final Logger log = LoggerFactory.getLogger(ElectionEndpoint.class);
-    private static final Logger LOGGER = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+    private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
+
     private final UserRepository userRepository;
     private final VerificationCodeRepository verificationCodeRepository;
     private final PasswordEncoder passwordEncoder;
@@ -78,7 +76,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        LOGGER.debug("Load user by email");
+        log.trace("loadUserByUsername(email={})", email);
         try {
             ApplicationUser applicationUser = findApplicationUserByEmail(email);
 
@@ -102,7 +100,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public ApplicationUser findApplicationUserByEmail(String email) {
-        LOGGER.debug("Find application user by email");
+        log.trace("findApplicationUserByEmail(email={})", email);
         return userRepository.findByEmailIgnoreCase(normalizeEmail(email))
             .orElseThrow(() -> new NotFoundException(String.format("Could not find the user with the email address %s", email)));
     }
@@ -111,12 +109,14 @@ public class UserServiceImpl implements UserService {
     public String login(UserLoginDto userLoginDto) {
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userLoginDto.getEmail()))
             .orElseThrow(() -> new BadCredentialsException("Username or password is incorrect"));
-
+        log.trace("login(email={})", applicationUser.getEmail());
         if (!isEnabled(applicationUser)) {
+            log.warn("Rejected login for disabled account {}", applicationUser.getEmail());
             throw new BadCredentialsException("Account has not been confirmed yet");
         }
 
         if (isLocked(applicationUser)) {
+            log.warn("Rejected login for locked account {}", applicationUser.getEmail());
             throw new BadCredentialsException("Username or password is incorrect");
         }
 
@@ -130,6 +130,8 @@ public class UserServiceImpl implements UserService {
             .stream()
             .map(GrantedAuthority::getAuthority)
             .toList();
+
+        log.info("User logged in {}", applicationUser.getEmail());
         return jwtTokenizer.getAuthToken(applicationUser.getEmail(), roles);
     }
 
@@ -137,7 +139,10 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserRegistrationResponseDto register(UserRegistrationDto userRegistrationDto) throws ValidationListException {
         String email = normalizeEmail(userRegistrationDto.email());
+        log.trace("register(email={})", email);
+
         if (userRepository.existsByEmailIgnoreCase(email)) {
+            log.warn("Rejected duplicate registration for {}", email);
             throw new DuplicateEmailException("An account with this e-mail address already exists");
         }
 
@@ -174,9 +179,10 @@ public class UserServiceImpl implements UserService {
             VerificationCode code = new VerificationCode(generateVerificationCode(), applicationUser.getId(), OffsetDateTime.now().plusHours(1));
             verificationCodeRepository.save(code);
             emailService.sendAccountConfirmationMail(email, code);
-            LOGGER.info("Account confirmation e-mail sent to {}", savedUser.getEmail());
+            log.info("Registered account and sent confirmation e-mail to {}", savedUser.getEmail());
             return new UserRegistrationResponseDto(savedUser.getId(), savedUser.getEmail(), savedUser.getUserName());
         } catch (DataIntegrityViolationException e) {
+            log.warn("Rejected duplicate registration after database constraint violation for {}", email);
             throw new DuplicateEmailException("An account with this e-mail address already exists");
         }
     }
@@ -184,7 +190,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void changePassword(UserChangePasswordDto changePwDto, String creatorEmail) throws ValidationListException {
-        log.warn("changePassword()");
+        log.trace("changePassword(email={})", creatorEmail);
 
         if (!Objects.equals(creatorEmail, changePwDto.email())) {
             throw new ValidationListException("You dont have the rights to change the password of another account", new ArrayList<>());
@@ -204,6 +210,7 @@ public class UserServiceImpl implements UserService {
         passwordValidationService.validatePassword(changePwDto.email(), changePwDto.newPassword());
 
         applicationUser.setPassword(passwordEncoder.encode(changePwDto.newPassword()));
+        log.info("Password changed for {}", applicationUser.getEmail());
     }
 
     @Override
@@ -272,10 +279,10 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserRegistrationResponseDto confirmAccount(UserConfirmCodeDto userConfirmCodeDto) throws ValidationListException {
-        log.warn("confirmAccount({})", userConfirmCodeDto); //TODO change to trace
+        log.trace("confirmAccount()");
+
         Optional<VerificationCode> optionalCodeEntity = verificationCodeRepository.findByCode(userConfirmCodeDto.code());
 
-        log.warn(optionalCodeEntity.toString()); //TODO delete line
         if (optionalCodeEntity.isEmpty()) {
             ArrayList<String> list = new ArrayList<>();
             list.add("Code not found");
@@ -304,11 +311,14 @@ public class UserServiceImpl implements UserService {
         user.setEnabled(true);
         verificationCodeRepository.deleteByUserId(user.getId());
 
+        log.info("Account confirmed for {}", user.getEmail());
         return new UserRegistrationResponseDto(user.getId(), user.getEmail(), user.getUserName());
     }
 
     @Transactional
     public UserRegistrationResponseDto resendCode(UserResendCodeDto userResendCodeDto) throws ValidationListException {
+        log.trace("resendCode(email={})", userResendCodeDto);
+
         Optional<ApplicationUser> user = userRepository.findByEmailIgnoreCase(userResendCodeDto.email());
 
         if (user.isEmpty()) {
@@ -329,11 +339,12 @@ public class UserServiceImpl implements UserService {
         try {
             emailService.sendAccountConfirmationMail(applicationUser.getEmail(), code);
         } catch (Exception e) {
+            log.error("Could not resend account confirmation e-mail to {}", applicationUser.getEmail(), e);
             ArrayList<String> list = new ArrayList<>();
             list.add("Could not resend email");
             throw new ValidationListException("Resending Code failed", list);
         }
-        LOGGER.info("Account confirmation e-mail sent to {}", applicationUser.getEmail());
+        log.info("Resent account confirmation e-mail to {}", applicationUser.getEmail());
         return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail(), applicationUser.getUserName());
     }
 
@@ -350,6 +361,7 @@ public class UserServiceImpl implements UserService {
         applicationUser.setLockedUntil(null);
         applicationUser.setFailedLoginAttempts(0);
         userRepository.save(applicationUser);
+        log.info("Unlocked account after lock timeout for {}", applicationUser.getEmail());
         return false;
     }
 
@@ -362,6 +374,9 @@ public class UserServiceImpl implements UserService {
         applicationUser.setFailedLoginAttempts(failedLoginAttempts);
         if (failedLoginAttempts >= securityProperties.getMaxFailedLoginAttempts()) {
             applicationUser.setLockedUntil(LocalDateTime.now().plusSeconds(securityProperties.getLoginLockDurationSeconds()));
+            log.warn("Locked account {} after {} failed login attempts", applicationUser.getEmail(), failedLoginAttempts);
+        } else {
+            log.warn("Failed login attempt {} for {}", failedLoginAttempts, applicationUser.getEmail());
         }
         userRepository.save(applicationUser);
     }

@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,15 +38,20 @@ public class ElectionProcessor {
 
     @Transactional
     public void startSingleElection(long electionId) {
-        log.info("startSingleElection({})", electionId);
+        log.trace("startSingleElection(electionId={})", electionId);
+
         Election election = electionRepository.getReferenceById(electionId);
         election.setStatus(ElectionStatus.ACTIVE);
         sendMailsToPendingVoters(election);
         electionRepository.save(election);
+
+        log.info("Started election id={}", electionId);
     }
 
     @Transactional
     public void sendMailsToPendingVoters(Election election) {
+        log.trace("sendMailsToPendingVoters(electionId={})", election.getId());
+
         List<Voter> voterList = election.getVoters();
         ApplicationUser creator = userRepository.getReferenceById(election.getCreatorId());
         List<TransferCreateDto> transfers = Optional.ofNullable(election.getTransfers()).orElseGet(List::of);
@@ -107,14 +111,19 @@ public class ElectionProcessor {
             }
         }
         emailService.sendCustomEmails(mails);
+
+        log.info("Sent {} invitation mails for election id={}", election.getId());
     }
 
     @Transactional
     public void stopSingleElection(long electionId) {
-        log.info("endSingleElection({})", electionId);
+        log.trace("stopSingleElection(electionId={})", electionId);
+
         Election election = electionRepository.getReferenceById(electionId);
         election.setStatus(ElectionStatus.CLOSED);
         electionRepository.save(election);
+
+        log.info("Stopped election id={}", electionId);
     }
 
     private List<String> getTransferredEmails(Voter voter, List<TransferCreateDto> transfers) {

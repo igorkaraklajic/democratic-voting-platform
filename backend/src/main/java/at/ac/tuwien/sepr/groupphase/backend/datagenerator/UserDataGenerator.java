@@ -11,8 +11,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import java.lang.invoke.MethodHandles;
-
 /**
  * Generates a development account only while the generateData profile is active.
  * This profile is intended for local development and QA containers, never for production.
@@ -21,7 +19,7 @@ import java.lang.invoke.MethodHandles;
 @Component
 public class UserDataGenerator {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+    private static final Logger log = LoggerFactory.getLogger(UserDataGenerator.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -46,15 +44,17 @@ public class UserDataGenerator {
 
     @PostConstruct
     private void generateUser() {
+        log.trace("generateUser()");
+
         if (userRepository.existsByEmailIgnoreCase(generatedUserEmail)) {
-            LOGGER.debug("development user already generated");
+            log.debug("Development user already exists: {}", generatedUserEmail);
         } else {
             passwordValidationService.validatePassword(generatedUserEmail, generatedUserPassword);
             ApplicationUser applicationUser = new ApplicationUser(generatedUserEmail, generatedUserName, passwordEncoder.encode(generatedUserPassword));
             applicationUser.setEnabled(true);
             applicationUser.setFailedLoginAttempts(0);
             userRepository.save(applicationUser);
-            LOGGER.info("generated development user {}", generatedUserEmail);
+            log.info("Generated development user {}", generatedUserEmail);
         }
 
         String secondUserEmail = "test@email.com";
@@ -62,14 +62,14 @@ public class UserDataGenerator {
         String secondUserPassword = "VoteFlow9!Safer";
 
         if (userRepository.existsByEmailIgnoreCase(secondUserEmail)) {
-            LOGGER.debug("second development user already generated");
+            log.debug("Second development user already exists: {}", secondUserEmail);
         } else {
             passwordValidationService.validatePassword(secondUserEmail, secondUserPassword);
             ApplicationUser secondUser = new ApplicationUser(secondUserEmail, secondUserName, passwordEncoder.encode(secondUserPassword));
             secondUser.setEnabled(true);
             secondUser.setFailedLoginAttempts(0);
             userRepository.save(secondUser);
-            LOGGER.info("generated second development user {}", secondUserEmail);
+            log.info("Generated second development user {}", secondUserEmail);
         }
 
     }
