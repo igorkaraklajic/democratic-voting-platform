@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint;
 
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionMailPreviewDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
@@ -50,14 +51,16 @@ public class ElectionEndpoint {
     @GetMapping("/{id}")
     public ElectionContextDto getElectionById(@PathVariable("id") long id, Principal principal) throws NotFoundException {
         String creatorEmail = principal.getName();
+        log.trace("getElectionById(id={}, creatorEmail={})", id, creatorEmail);
         return electionService.getElectionById(id, creatorEmail);
     }
 
     @Secured("ROLE_USER")
     @PutMapping("/{id}")
     public ElectionResponseDto updateElection(@PathVariable("id") long id, @Valid @RequestBody ElectionCreateDto toUpdate, Principal principal) throws NotFoundException, ValidationListException {
-        log.trace("updateElection({}, {})", id, toUpdate);
         String creatorEmail = principal.getName();
+        log.trace("updateElection(id={}, creatorEmail={}, questions={}, voters={})",
+            id, creatorEmail, toUpdate.questions().size(), toUpdate.voters().size());
         return electionService.updateElection(id, toUpdate, creatorEmail);
     }
 
@@ -65,7 +68,8 @@ public class ElectionEndpoint {
     @PostMapping
     public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate, Principal principal) throws ValidationListException {
         String creatorEmail = principal.getName();
-
+        log.trace("createElection(creatorEmail={}, questions={}, voters={})",
+            creatorEmail, toCreate.questions().size(), toCreate.voters().size());
         return electionService.createElection(toCreate, creatorEmail);
     }
 
@@ -75,6 +79,7 @@ public class ElectionEndpoint {
     //in memory called Principal. With it the method can easily read the user's name
     public List<ElectionContextDto> getElectionsByCreator(Principal principal) {
         String creatorEmail = principal.getName();
+        log.trace("getElectionsByCreator(creatorEmail={})", creatorEmail);
         return electionService.getElectionsByCreator(creatorEmail);
     }
 
@@ -84,6 +89,7 @@ public class ElectionEndpoint {
     public ElectionResultsDto getElectionResults(@RequestBody @Valid ElectionResultsRequestDto electionResultsRequestDto, Principal principal) throws NotFoundException, ValidationException {
         log.trace("getElectionResults({})", electionResultsRequestDto);
         String creatorEmail = principal.getName();
+        log.trace("getElectionResults(electionId={}, creatorEmail={})", electionResultsRequestDto.electionId(), creatorEmail);
         return electionService.getElectionResults(electionResultsRequestDto, creatorEmail);
     }
 
@@ -93,6 +99,7 @@ public class ElectionEndpoint {
     public void deleteElection(@PathVariable("id") long id, Principal principal) throws NotFoundException, ValidationListException {
         log.trace("deleteElection({})", id);
         String creatorEmail = principal.getName();
+        log.trace("deleteElection(id={}, creatorEmail={})", id, creatorEmail);
         electionService.deleteElection(id, creatorEmail);
     }
 }

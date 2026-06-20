@@ -3,9 +3,6 @@ package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OverallZkpDto;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Option;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
 import at.ac.tuwien.sepr.groupphase.backend.service.ZkpVerificationService;
 import org.bouncycastle.crypto.digests.SHA256Digest;
 import org.bouncycastle.util.BigIntegers;
@@ -41,6 +38,7 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
         try {
             if (stringX == null || stringY == null || zkp == null || h == null) {
                 log.debug("Verification failed: Input arguments cannot be null");
+                log.debug("Disjunctive ZKP verification failed because at least one required input is missing");
                 throw new IllegalArgumentException("Input arguments cannot be null");
             }
 
@@ -76,6 +74,7 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
                 }
             } catch (NumberFormatException e) {
                 log.debug("Converting payload strings to BigInteger failed");
+                log.debug("Disjunctive ZKP verification failed because a numeric value could not be parsed");
                 return false;
             }
 
@@ -142,7 +141,8 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
             }
 
         } catch (Exception e) {
-            log.debug("Unforeseen exception in verifyGeneralizedDisjunctiveZkp()", e);
+
+            log.debug("Disjunctive ZKP verification failed with unexpected exception", e);
             return false;
         }
     }
@@ -154,6 +154,7 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
         BigInteger s = new BigInteger(zkp.paramB()[0]);
 
         if (e.compareTo(valQ) >= 0 || s.compareTo(valQ) >= 0) {
+            log.debug("Overall ZKP verification failed because e or s is outside q");
             return false;
         }
 
@@ -164,6 +165,7 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
         BigInteger valB = h.modPow(s, valP).multiply(ydivided.modPow(valQ.subtract(e), valP)).mod(valP);
 
         if (valX.signum() <= 0 || valY.signum() <= 0 || valA.signum() <= 0 || valB.signum() <= 0) {
+            log.debug("Overall ZKP verification failed because a value signum was not positive");
             return false;
         }
 
@@ -172,6 +174,8 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
     }
 
     private BigInteger hashToBigIntModQ(BigInteger electionId, String label, List<?> items) {
+        log.trace("hashToBigIntModQ(label={}, items={})", label, items.size());
+
         SHA256Digest digest = new SHA256Digest();
 
         byte[] domainBytes = label.getBytes(StandardCharsets.UTF_8);

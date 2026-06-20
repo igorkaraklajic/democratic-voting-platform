@@ -37,44 +37,44 @@ import java.util.stream.Collectors;
 @ControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
      * Use the @ExceptionHandler annotation to write handler for custom exceptions.
      */
     @ExceptionHandler(value = {NotFoundException.class})
     protected ResponseEntity<Object> handleNotFound(RuntimeException ex, WebRequest request) {
-        LOGGER.warn(ex.getMessage());
+        log.warn("Returning 404 Not Found: {}", ex.getMessage());
         return handleExceptionInternal(ex, ex.getMessage(), new HttpHeaders(), HttpStatus.NOT_FOUND, request);
     }
 
     @ExceptionHandler(value = {DuplicateEmailException.class})
     protected ResponseEntity<Object> handleDuplicateEmail(DuplicateEmailException ex, WebRequest request) {
-        LOGGER.warn(ex.getMessage());
+        log.warn("Returning 409 Conflict for duplicate e-mail: {}", ex.getMessage());
         return handleExceptionInternal(ex, Map.of("errors", List.of(ex.getMessage())), new HttpHeaders(), HttpStatus.CONFLICT, request);
     }
 
     @ExceptionHandler(value = {PasswordPolicyViolationException.class})
     protected ResponseEntity<Object> handlePasswordPolicyViolation(PasswordPolicyViolationException ex, WebRequest request) {
-        LOGGER.warn(ex.getMessage());
+        log.warn("Returning 400 Bad Request for password policy violation with {} errors", ex.getErrors().size());
         return handleExceptionInternal(ex, Map.of("errors", ex.getErrors()), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
     @ExceptionHandler(value = {BadCredentialsException.class})
     protected ResponseEntity<Object> handleBadCredentials(BadCredentialsException ex, WebRequest request) {
-        LOGGER.warn("Rejected login attempt: {}", ex.getMessage());
+        log.warn("Returning 401 Unauthorized for rejected authentication attempt: {}", ex.getMessage());
         return handleExceptionInternal(ex, "Username or password is incorrect", new HttpHeaders(), HttpStatus.UNAUTHORIZED, request);
     }
 
     @ExceptionHandler(value = {ValidationException.class})
     protected ResponseEntity<Object> handleValidationException(ValidationException ex, WebRequest request) {
-        LOGGER.warn(ex.getMessage());
+        log.warn("Returning 400 Bad Request for validation exception: {}", ex.getMessage());
         return handleExceptionInternal(ex, Map.of("errors", List.of(ex.getMessage())), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
 
     /**
-     * Handles {@link ValidationListException} by returning a 422 Unprocessable Entity response.
+     * Handles {@link ValidationListException} by returning a 400 Bad Request response.
      *
      * @param e the validation exception
      * @return a {@link ValidationErrorRestDto} containing validation error details
@@ -83,13 +83,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ResponseBody
     public ValidationErrorRestDto handleValidationException(ValidationListException e) {
-        LOGGER.warn(e.getMessage(), e, HttpStatus.BAD_REQUEST);
+        List<String> errors = e.errors() == null ? List.of() : e.errors();
+        log.warn("Returning 400 Bad Request for validation list exception: summary={}, errors={}", e.summary(), errors.size());
         return new ValidationErrorRestDto(e.summary(), e.errors());
     }
 
     @ExceptionHandler(value = {DataIntegrityViolationException.class})
     protected ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException ex, WebRequest request) {
-        LOGGER.error("Database integrity violation: {}", ex.getMessage());
+        log.error("Returning 400 Bad Request after database integrity violation", ex);
         return handleExceptionInternal(ex, Map.of("errors", List.of("Database constraint violation")), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
@@ -108,6 +109,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .map(err -> err.getField() + " " + err.getDefaultMessage())
             .collect(Collectors.toList());
 
+        log.warn("Returning {} for invalid request body with {} field errors", status.value(), errors.size());
         ValidationErrorRestDto dto = new ValidationErrorRestDto("Validation failed", errors);
         return new ResponseEntity<>(dto, headers, status);
     }

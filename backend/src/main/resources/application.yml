@@ -3,8 +3,8 @@ logging:
   level:
     root: INFO
     org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
-    org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor: TRACE
-    org.springframework.web.converter.json.AbstractJackson2HttpMessageConverter: TRACE
+    org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor: INFO
+    org.springframework.web.converter.json.AbstractJackson2HttpMessageConverter: INFO
     org.springframework.scheduling: DEBUG
 
     at.ac.tuwien.sepr.groupphase.backend.service.impl.VoterServiceImpl: DEBUG

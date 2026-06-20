@@ -11,6 +11,8 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.safety.Cleaner;
 import org.jsoup.safety.Safelist;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.OffsetDateTime;
@@ -21,9 +23,12 @@ import java.util.List;
 @Component
 public class ElectionValidator {
 
+    private static final Logger log = LoggerFactory.getLogger(ElectionValidator.class);
     private static final Cleaner cleaner = new Cleaner(Safelist.none());
 
     public void validate(ElectionCreateDto dto) throws ValidationListException {
+        log.trace("validate(dtoPresent={})", dto != null);
+
         List<String> validationErrors = new ArrayList<>();
         if (dto == null) {
             throw new ValidationListException("Election data cannot be empty", null);
@@ -45,12 +50,15 @@ public class ElectionValidator {
         }
 
         if (!validationErrors.isEmpty()) {
+            log.warn("Election validation failed with {} errors", validationErrors.size());
             throw new ValidationListException("Error during Validation of Election Data", validationErrors);
         }
     }
 
 
     private void validateDates(ElectionCreateDto dto, List<String>  validationErrors) {
+        log.trace("validateDates(startAt={}, endAt={})", dto.startAt(), dto.endAt());
+
         OffsetDateTime now = OffsetDateTime.now();
 
         if (dto.startAt() != null && dto.startAt().isBefore(now)) {
@@ -63,6 +71,8 @@ public class ElectionValidator {
     }
 
     private void validateQuestion(QuestionCreateDto question, int index, List<String> validationErrors) {
+        log.trace("validateQuestion(index={}, options={})", index, question.options().size());
+
         String prefix = "Question " + (index) + ": ";
         validateContent(question.text(), prefix + "Text", 1023, true, validationErrors);
 
@@ -82,18 +92,25 @@ public class ElectionValidator {
     }
 
     private void validateOption(OptionCreateDto option, String prefix, List<String> validationErrors) {
+        log.trace("validateOption(prefix={})", prefix);
         validateContent(option.text(), prefix + "Text", 255, true, validationErrors);
     }
 
     public void validateDelete(Election election) throws ValidationListException {
+        log.trace("validateDelete(electionId={}, status={})", election.getId(), election.getStatus());
+
         if (election.getStatus().equals(ElectionStatus.ACTIVE)) {
             List<String> validationErrors = new ArrayList<>();
             validationErrors.add("Active election cannot be deleted");
+            log.warn("Rejected delete validation for active election id={}", election.getId());
             throw new ValidationListException("Active election cannot be deleted", validationErrors);
         }
     }
 
     private void validateContent(String content, String fieldName, int maxLength, boolean required, List<String> validationErrors) {
+        log.trace("validateContent(fieldName={}, maxLength={}, required={}, present={})",
+            fieldName, maxLength, required, content != null && !content.isBlank());
+
         if (content == null || content.isBlank()) {
             if (required) {
                 validationErrors.add(fieldName + " cannot be empty");

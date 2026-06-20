@@ -32,8 +32,8 @@ import java.security.Principal;
 public class LoginEndpoint {
 
     private final UserService userService;
-    private static final Logger log = LoggerFactory.getLogger(LoginEndpoint.class);
 
+    private static final Logger log = LoggerFactory.getLogger(LoginEndpoint.class);
 
     public LoginEndpoint(UserService userService) {
         this.userService = userService;
@@ -42,6 +42,7 @@ public class LoginEndpoint {
     @PermitAll
     @PostMapping
     public String login(@Valid @RequestBody UserLoginDto userLoginDto) {
+        log.trace("login(email={})", userLoginDto.getEmail());
         return userService.login(userLoginDto);
     }
 
@@ -49,6 +50,7 @@ public class LoginEndpoint {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserRegistrationResponseDto register(@Valid @RequestBody UserRegistrationDto userRegistrationDto) throws ValidationListException {
+        log.trace("register(email={})", userRegistrationDto.email());
         return userService.register(userRegistrationDto);
     }
 
@@ -90,14 +92,14 @@ public class LoginEndpoint {
     @PermitAll
     @PostMapping("/verify")
     public UserRegistrationResponseDto confirmAccount(@Valid @RequestBody UserConfirmCodeDto codeDto) throws ValidationListException {
-        log.trace("confirmAccount({})", codeDto);
+        log.trace("confirmAccount()");
         return userService.confirmAccount(codeDto);
     }
 
     @PermitAll
     @PostMapping("/resend-code")
     public UserRegistrationResponseDto resendCode(@Valid @RequestBody UserResendCodeDto userResendMailDto) throws ValidationListException {
-        log.trace("resendCode({})", userResendMailDto);
+        log.trace("resendCode(email={})", userResendMailDto.email());
         return userService.resendCode(userResendMailDto);
 
     }

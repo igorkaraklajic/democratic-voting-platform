@@ -4,10 +4,10 @@ import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedVoteEntity;
@@ -26,7 +26,6 @@ import java.security.SecureRandom;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +37,7 @@ import java.util.Objects;
 @Service
 public class VoterServiceImpl implements VoterService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-
+    private static final Logger log = LoggerFactory.getLogger(VoterServiceImpl.class);
     private final VoterRepository voterRepository;
     private final ZkpVerificationService zkpVerificationService;
     private final OptionRepository optionRepository;
@@ -59,10 +58,13 @@ public class VoterServiceImpl implements VoterService {
     @Override
     @Transactional
     public VoterValidationResponseDto validateVoterFingerprint(String fingerprint) {
+        log.trace("validateVoterFingerprint(fingerprintPresent={})", fingerprint != null && !fingerprint.isBlank());
+
         Voter voter = voterRepository.findByVoterFingerprint(fingerprint)
             .orElseThrow(() -> new ValidationException("Voter not found"));
 
         if (voter.getStatus().equals(VoterStatus.VOTED)) {
+            log.warn("Rejected voter validation because voterId={} already voted", voter.getId());
             throw new ValidationException("Voter has already voted for this election");
         }
 
@@ -79,6 +81,7 @@ public class VoterServiceImpl implements VoterService {
                 .toList()))
             .toList();
 
+        log.info("Created voting session for voterId={} electionId={}", voter.getId(), election.getId());
         return new VoterValidationResponseDto(
             sessionToken,
             election.getId(),
@@ -95,12 +98,14 @@ public class VoterServiceImpl implements VoterService {
     @Override
     @Transactional
     public void castBallot(VoterBallotDto toVote) throws ValidationException, ValidationListException {
+        log.trace("castBallot(electionId={}, questions={})", toVote.electionId(), toVote.questions().size());
 
         final BigInteger valP = CryptoConstants.valP;
         final BigInteger bigIntElectionId = new BigInteger(String.valueOf(toVote.electionId()));
         //TODO Validate that each question and option in the tovote entity references the election that it should reference according to the voter token
 
         if (toVote.voterToken() == null || toVote.voterToken().isBlank()) {
+            log.warn("Rejected ballot for electionId={} because no voting token was provided", toVote.electionId());
             throw new ValidationException("Invalid session: No voting token provided.");
         }
 
@@ -109,10 +114,12 @@ public class VoterServiceImpl implements VoterService {
             voter.setVotingToken(null);
             voter.setTokenExpiry(null);
             voterRepository.save(voter);
+            log.warn("Rejected ballot for voterId={} because voting session expired", voter.getId());
             throw new ValidationException("Your voting session has expired. Please reload the link from your email.");
         }
 
         if (!voter.getStatus().equals(VoterStatus.INVITED)) {
+            log.warn("Rejected ballot for voterId={} with status={}", voter.getId(), voter.getStatus());
             throw new ValidationException("Vote has already been cast.");
         }
 
@@ -181,6 +188,7 @@ public class VoterServiceImpl implements VoterService {
         }
 
         if (!errors.isEmpty()) {
+            log.warn("Rejected ballot for voterId={} electionId={} with {} validation errors", voter.getId(), election.getId(), errors.size());
             throw new ValidationListException("Casting the Vote Failed", errors);
         }
 
@@ -193,6 +201,7 @@ public class VoterServiceImpl implements VoterService {
         voterRepository.save(voter);
 
         encryptedBallotEntityRepository.save(ballotEntity);
+        log.info("Stored ballot for voterId={} electionId={} votes={}", voter.getId(), election.getId(), voteList.size());
     }
 }
 

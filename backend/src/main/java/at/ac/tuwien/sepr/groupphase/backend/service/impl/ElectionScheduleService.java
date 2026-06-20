@@ -1,6 +1,5 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
-import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
@@ -8,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -17,18 +15,16 @@ public class ElectionScheduleService {
     private static final Logger log = LoggerFactory.getLogger(ElectionScheduleService.class);
     private final ElectionRepository electionRepository;
     private final ElectionProcessor electionProcessor;
-    private final UserRepository userRepository;
 
     public ElectionScheduleService(ElectionRepository electionRepository,
                                    ElectionProcessor electionProcessor, UserRepository userRepository) {
         this.electionRepository = electionRepository;
         this.electionProcessor = electionProcessor;
-        this.userRepository = userRepository;
     }
 
     @Scheduled(fixedRate = 600, initialDelay = 0) //every minute
     public void updateElectionStatus() {
-        log.debug("Election schedule service");
+        log.trace("updateElectionStatus()");
 
         stopElections();
         startElections();
@@ -36,33 +32,44 @@ public class ElectionScheduleService {
     }
 
     private void stopElections() {
-        log.debug("Stopping election schedule service");
+        log.trace("stopElections()");
+
         List<Election> toStopList = electionRepository.getElectionsToStop();
+        log.debug("Found {} elections to stop", toStopList.size());
         for (Election election : toStopList) {
             try {
                 electionProcessor.stopSingleElection(election.getId());
             } catch (Exception ex) {
-                log.error("Could not stop election: \n{}", ex.getMessage(), ex);
+                log.error("Could not stop election id={}", election.getId(), ex);
             }
         }
     }
 
     private void startElections() {
-        log.debug("Starting election schedule service");
+        log.trace("startElections()");
 
         List<Election> toStartList = electionRepository.getElectionsToStart();
+        log.debug("Found {} elections to start", toStartList.size());
         for (Election election : toStartList) {
-            electionProcessor.startSingleElection(election.getId());
+            try {
+                electionProcessor.startSingleElection(election.getId());
+            } catch (Exception ex) {
+                log.error("Could not start election id={}", election.getId(), ex);
+            }
         }
     }
 
     private void resendMails() {
-        log.debug("retrying sending mails resendMails()");
+        log.trace("resendMails()");
 
         List<Election> electionsWithPendingVoters = electionRepository.getActiveElectionsWithPendingVoters();
+        log.debug("Found {} active elections with pending voters", electionsWithPendingVoters.size());
         for (Election election : electionsWithPendingVoters) {
-            electionProcessor.sendMailsToPendingVoters(election);
+            try {
+                electionProcessor.sendMailsToPendingVoters(election);
+            } catch (Exception ex) {
+                log.error("Could not resend pending voter mails for election id={}", election.getId(), ex);
+            }
         }
     }
 }
-

@@ -23,7 +23,6 @@ import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
-import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
 import jakarta.transaction.Transactional;
@@ -67,6 +66,8 @@ public class ElectionServiceImpl implements ElectionService {
     @Override
     @Transactional
     public ElectionContextDto getElectionById(long id, String creatorEmail) throws NotFoundException {
+        log.trace("getElectionById(id={}, creatorEmail={})", id, creatorEmail);
+
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
 
@@ -74,6 +75,7 @@ public class ElectionServiceImpl implements ElectionService {
             .orElseThrow(() -> new NotFoundException("Election not found"));
 
         if (!election.getCreatorId().equals(creator.getId())) {
+            log.warn("Rejected election read for electionId={} by non-owner creatorId={}", id, creator.getId());
             throw new ValidationException("Election created by someone else. Permission denied");
         }
 
@@ -83,6 +85,8 @@ public class ElectionServiceImpl implements ElectionService {
     @Override
     @Transactional
     public List<ElectionContextDto> getElectionsByCreator(String creatorEmail) {
+        log.trace("getElectionsByCreator(creatorEmail={})", creatorEmail);
+
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
 
@@ -95,7 +99,8 @@ public class ElectionServiceImpl implements ElectionService {
     @Override
     @Transactional
     public ElectionResponseDto updateElection(long id, ElectionCreateDto toUpdate, String creatorEmail) throws NotFoundException, ValidationListException {
-        log.trace("updateElection({}, {})", id, toUpdate);
+        log.trace("updateElection(id={}, creatorEmail={}, questions={}, voters={})",
+            id, creatorEmail, toUpdate.questions().size(), toUpdate.voters().size());
 
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("Creator not found"));
@@ -109,10 +114,12 @@ public class ElectionServiceImpl implements ElectionService {
         ArrayList<String> message = new ArrayList<>();
 
         if (!old.getCreatorId().equals(creator.getId())) {
+            log.warn("Rejected election update for electionId={} by non-owner creatorId={}", id, creator.getId());
             message.add("Election created by someone else. Permission denied");
         }
 
         if (!old.getStatus().equals(ElectionStatus.SCHEDULED)) {
+            log.warn("Rejected election update for electionId={} with status={}", id, old.getStatus());
             message.add("Election cant be updated after start");
         }
         if (!message.isEmpty()) {
@@ -129,10 +136,15 @@ public class ElectionServiceImpl implements ElectionService {
         setQuestionsAndOptions(election);
         createVotersByElection(election);
 
+        log.info("Updated election id={} for creatorId={}", election.getId(), creator.getId());
+
         return null; //TODO
     }
 
     private void createVotersByElection(Election election) {
+        log.trace("createVotersByElection(electionId={}, voters={})",
+            election.getId(), election.getVoters() == null ? 0 : election.getVoters().size());
+
         if (election.getVoters() != null) {
             for (Voter voter : election.getVoters()) {
                 voter.setElection(election);
@@ -150,6 +162,9 @@ public class ElectionServiceImpl implements ElectionService {
     and every option what its corresponding question is.
      */
     private void setQuestionsAndOptions(Election election) {
+        log.trace("setQuestionsAndOptions(electionId={}, questions={})",
+            election.getId(), election.getQuestions() == null ? 0 : election.getQuestions().size());
+
         if (election.getQuestions() != null) {
             for (Question question : election.getQuestions()) {
                 question.setElection(election);
@@ -165,7 +180,8 @@ public class ElectionServiceImpl implements ElectionService {
     @Override
     @Transactional
     public ElectionResponseDto createElection(ElectionCreateDto toCreate, String creatorEmail) throws ValidationListException {
-        log.trace("createElection({})",  toCreate);
+        log.trace("createElection(creatorEmail={}, questions={}, voters={})",
+            creatorEmail, toCreate.questions().size(), toCreate.voters().size());
 
         ApplicationUser currentCreator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
@@ -184,6 +200,7 @@ public class ElectionServiceImpl implements ElectionService {
 
         Election savedElection = electionRepository.save(election);
 
+        log.info("Created election id={} for creatorId={}", savedElection.getId(), currentCreator.getId());
         return new ElectionResponseDto(savedElection.getId());
 
     }
@@ -192,6 +209,7 @@ public class ElectionServiceImpl implements ElectionService {
     @Override
     @Transactional
     public ElectionResultsDto getElectionResults(ElectionResultsRequestDto electionResultsRequestDto, String creatorEmail) throws NotFoundException, ValidationException {
+        log.trace("getElectionResults(electionId={}, creatorEmail={})", electionResultsRequestDto.electionId(), creatorEmail);
 
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
@@ -200,11 +218,13 @@ public class ElectionServiceImpl implements ElectionService {
         Election election =  electionRepository.getReferenceById(electionResultsRequestDto.electionId());
 
         if (!election.getCreatorId().equals(creator.getId())) {
+            log.warn("Rejected result read for electionId={} by non-owner creatorId={}", election.getId(), creator.getId());
             throw new ValidationException("Election created by someone else. Permission denied");
         }
 
 
         if (!election.getStatus().equals(ElectionStatus.CLOSED)) {
+            log.warn("Rejected result read for electionId={} with status={}", election.getId(), election.getStatus());
             throw new ValidationException("Election has not been closed yet");
         }
 
@@ -248,6 +268,7 @@ public class ElectionServiceImpl implements ElectionService {
                 question.getMinChoices(), question.getMaxChoices(), optionResults));
         }
 
+        log.debug("Aggregated encrypted results for electionId={} with ballots={}", election.getId(), ballots.size());
         ElectionResultsDto resultDto = new ElectionResultsDto(election.getId(), election.getTitle(),
             election.getDescription(), election.getStartAt(), election.getEndAt(),
             eligibleVoterCount, castBallotCount, voterTurnout, questionResults);
@@ -258,7 +279,8 @@ public class ElectionServiceImpl implements ElectionService {
     @Override
     @Transactional
     public void deleteElection(long id, String creatorEmail) throws NotFoundException, ValidationListException {
-        log.trace("deleteElection({})", id);
+        log.trace("deleteElection(id={}, creatorEmail={})", id, creatorEmail);
+
         ApplicationUser creator = userRepository.findByEmailIgnoreCase(creatorEmail)
             .orElseThrow(() -> new NotFoundException("creator not found"));
 
@@ -266,12 +288,14 @@ public class ElectionServiceImpl implements ElectionService {
             .orElseThrow(() -> new NotFoundException("Election not found"));
 
         if (!election.getCreatorId().equals(creator.getId())) {
+            log.warn("Rejected election delete for electionId={} by non-owner creatorId={}", id, creator.getId());
             throw new ValidationException("Election created by someone else. Permission denied");
         }
 
         electionValidator.validateDelete(election);
 
         electionRepository.delete(election);
+        log.info("Deleted election id={} for creatorId={}", id, creator.getId());
     }
 
     @Override

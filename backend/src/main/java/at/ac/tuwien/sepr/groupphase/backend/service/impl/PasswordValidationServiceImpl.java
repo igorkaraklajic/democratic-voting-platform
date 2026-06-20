@@ -12,6 +12,8 @@ import org.passay.PasswordValidator;
 import org.passay.RepeatCharacterRegexRule;
 import org.passay.RuleResult;
 import org.passay.UsernameRule;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -23,6 +25,7 @@ import java.util.Set;
 @Service
 public class PasswordValidationServiceImpl implements PasswordValidationService {
 
+    private static final Logger log = LoggerFactory.getLogger(PasswordValidationService.class);
     private static final int MIN_LENGTH = 12;
     private static final int MAX_LENGTH = 64;
     private static final int MIN_CHARACTER_OCCURRENCES = 1;
@@ -50,6 +53,8 @@ public class PasswordValidationServiceImpl implements PasswordValidationService 
 
     @Override
     public void validatePassword(String email, String password) {
+        log.trace("validatePassword(email={}, passwordPresent={})", email, password != null && !password.isBlank());
+
         List<String> errors = new ArrayList<>();
         PasswordData passwordData = new PasswordData(password);
         RuleResult passwordResult = passwordValidator.validate(passwordData);
@@ -60,11 +65,14 @@ public class PasswordValidationServiceImpl implements PasswordValidationService 
         errors.addAll(validateAgainstEmailParts(email, password));
 
         if (!errors.isEmpty()) {
+            log.warn("Password policy validation failed for email={} with {} errors", email, errors.size());
             throw new PasswordPolicyViolationException(errors);
         }
     }
 
     private List<String> validateAgainstEmailParts(String email, String password) {
+        log.trace("validateAgainstEmailParts(email={})", email);
+
         Set<String> emailParts = extractEmailParts(email);
         List<String> errors = new ArrayList<>();
         for (String emailPart : emailParts) {
@@ -78,6 +86,8 @@ public class PasswordValidationServiceImpl implements PasswordValidationService 
     }
 
     private Set<String> extractEmailParts(String email) {
+        log.trace("extractEmailParts(email={})", email);
+
         Set<String> emailParts = new LinkedHashSet<>();
         if (email == null || email.isBlank()) {
             return emailParts;
