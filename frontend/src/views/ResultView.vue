@@ -34,7 +34,7 @@
           <div class="form-actions">
             <button type="button" class="btn-secondary btn-small" @click.prevent="triggerFileUpload">
               <i class="pi pi-upload"></i>
-              Upload Key File
+              {{ t('results.uploadKeyFile') }}
             </button>
 
             <input
@@ -61,11 +61,11 @@
           <p class="election-description">{{ election.description || t("home.noDescription") }}</p>
           <div class="election-meta">
             <div class="meta-item">
-              <span class="meta-label">Start Time:</span>
+              <span class="meta-label">{{ t('results.startTime') }}</span>
               <span class="meta-value">{{ formatDateTime(election.startAt) }}</span>
             </div>
             <div class="meta-item">
-              <span class="meta-label">End Time:</span>
+              <span class="meta-label">{{ t('results.endTime') }}</span>
               <span class="meta-value">{{ formatDateTime(election.endAt) }}</span>
             </div>
           </div>
@@ -74,9 +74,11 @@
         <div class="turnout-card">
           <div class="turnout-header">
             <div>
-              <h3>Voter turnout</h3>
-              <p>{{ getCastBallotCount(resultData) }} of {{ getEligibleVoterCount(resultData) }} eligible voters cast a
-                ballot.</p>
+              <h3>{{ t('results.voterTurnout') }}</h3>
+              <p>{{ t('results.voterTurnoutDescription', {
+                cast: getCastBallotCount(resultData),
+                eligible: getEligibleVoterCount(resultData),
+              }) }}</p>
             </div>
 
             <div class="turnout-actions">
@@ -87,7 +89,7 @@
           <div
               class="turnout-progress"
               role="progressbar"
-              :aria-label="`Voter turnout ${formatVoterTurnout(getVoterTurnout(resultData))}`"
+              :aria-label="t('results.voterTurnoutAriaLabel', { turnout: formatVoterTurnout(getVoterTurnout(resultData)) })"
               :aria-valuenow="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
               aria-valuemin="0"
               aria-valuemax="100"
@@ -97,8 +99,8 @@
           </div>
 
           <div class="turnout-scale">
-            <span>0%</span>
-            <span>100%</span>
+            <span>{{ t('results.zeroPercent') }}</span>
+            <span>{{ t('results.hundredPercent') }}</span>
           </div>
         </div>
 
@@ -115,16 +117,16 @@
                 <!-- 1. The Header: Handles renaming ABSTAIN to Abstain -->
                 <div class="option-header">
                   <span class="option-text">
-                    {{ option.text === 'ABSTAIN' ? 'Abstain' : option.text }}
+                    {{ option.text === 'ABSTAIN' ? t('results.abstain') : option.text }}
                   </span>
 
                   <span class="vote-count">
                     {{ option.numOfVotes }}
                     {{ option.text === 'ABSTAIN'
-                      ? (option.numOfVotes === 1 ? 'time' : 'times')
-                      : (option.numOfVotes === 1 ? 'vote' : 'votes')
+                      ? (option.numOfVotes === 1 ? t('results.time') : t('results.times'))
+                      : (option.numOfVotes === 1 ? t('results.vote') : t('results.votes'))
                     }}
-</span>
+                  </span>
                 </div>
 
                 <!-- 2. The Progress Bar: Only shows if the option is NOT 'ABSTAIN' -->
@@ -145,17 +147,14 @@
 
 
             <div class="question-footer">
-              <span class="total-votes">Total votes: {{ getTotalVotes(question.options) }}</span>
+              <span class="total-votes">
+                {{ t('results.totalVotes') }}: {{ getTotalVotes(question.options) }}
+              </span>
             </div>
           </div>
         </div>
 
-        <div v-if="showRawData" class="raw-data-section">
-          <h3>Raw JSON Data</h3>
-          <pre>{{ resultText }}</pre>
-        </div>
-
-        <Button label="Download Draft PDF" icon="pi pi-file-pdf" severity="info" @click="handlePDFExport"/>
+        <Button :label="t('results.downloadPdf')" icon="pi pi-file-pdf" severity="info" @click="handlePDFExport"/>
 
         <ElectionPDFExporter ref="pdfExporterRef" :election="election" :resultData="resultData"/>
       </section>
@@ -353,8 +352,15 @@ function decryptTallyValue(option, privateKey, fallbackLimit) {
 
   const {c1, c2} = getOptionCiphertext(option);
 
-  if (c1 === null || c2 === null || privateKey === null) {
-    return option.numOfVotes ?? null;
+  if (c1 === null || c2 === null) {
+    if (option.numOfVotes !== undefined && option.numOfVotes !== null && Number.isFinite(Number(option.numOfVotes))) {
+      return Number(option.numOfVotes);
+    }
+    return null;
+  }
+
+  if (privateKey === null) {
+    return null;
   }
 
   const p = CryptoConstants.P;
@@ -493,6 +499,12 @@ async function fetchResults({preserveResult = false} = {}) {
     const secretKeyPayload = parseSecretKeyInput(secretKeyText.value);
     const privateKey = getPrivateKeyFromSecret(parseSecretKeyInput(secretKeyText.value)) ?? getPrivateKeyFromSecret(keyStore.privateKey);
 
+    if (privateKey === null) {
+      resultError.value = t("results.invalidKeyFormat");
+      isSubmitting.value = false;
+      return;
+    }
+    
     const payload = {
       creatorId: election.value.creatorId,
       electionId: election.value.id,
@@ -510,8 +522,39 @@ async function fetchResults({preserveResult = false} = {}) {
     const parsedData = typeof data === "string" ? JSON.parse(data) : data;
     const fallbackLimit = Number(election.value.voterCount ?? election.value.voters?.length ?? election.value.maxVotes ?? 1000);
 
-    resultText.value = JSON.stringify(parsedData, null, 2);
-    resultData.value = normalizeResultsPayload(parsedData, privateKey, fallbackLimit);
+    //this is a check if key correct
+    const normalizedData = normalizeResultsPayload(parsedData, privateKey, fallbackLimit);
+    let totalOptionsChecked = 0;
+    let failedDecryptions = 0;
+
+    if (normalizedData && Array.isArray(normalizedData.questions)) {
+      normalizedData.questions.forEach(question => {
+        if (Array.isArray(question.options)) {
+          question.options.forEach(option => {
+            const c1 = option.c1 ?? option.cypherX ?? option.x ?? option.C1 ?? option.ciphertext?.c1 ?? option.ciphertext?.x;
+            const c2 = option.c2 ?? option.cypherY ?? option.y ?? option.C2 ?? option.ciphertext?.c2 ?? option.ciphertext?.y;
+            
+
+            if (c1 !== undefined && c2 !== undefined && c1 !== null && c2 !== null) {
+              totalOptionsChecked++;
+              if (option.numOfVotes === null) {
+                failedDecryptions++;
+              }
+            }
+          });
+        }
+      });
+    }
+    
+
+    if (totalOptionsChecked > 0 && failedDecryptions === totalOptionsChecked) {
+      resultError.value = t("results.wrongKey");
+      resultData.value = null; // Bleibt auf der Formular-Seite
+    } else {
+      resultText.value = JSON.stringify(parsedData, null, 2);
+      resultData.value = normalizedData;
+    }
+
   } catch (error) {
     console.error("Error while fetching results:", error);
     resultError.value = t("results.fetchError");
