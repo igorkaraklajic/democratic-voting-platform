@@ -227,7 +227,7 @@ public class VoterServiceImpl implements VoterService {
         }
 
         ballotEntity.setVotes(voteList);
-        ballotEntity.setVoterToken(toVote.voterToken()); //TODO discuss in the team when and how the voter token should be sent
+        ballotEntity.setVoterToken(toVote.voterToken());
 
         voter.setStatus(VoterStatus.VOTED);
         voter.setVotingToken(null);
