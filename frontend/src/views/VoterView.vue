@@ -52,10 +52,11 @@
       </form>
     </div>
 
-    <div v-else class="auth-card">
-      <p v-if="errorMessage" class="error-message-title">{{ errorMessage }}</p>
-      <p v-if="errorSubtitle" class="error-message-subtitle">{{ errorSubtitle }}</p>
-      <p v-else>{{ t("voter.loading") }}</p>
+    <div v-if="isSubmitting" class="loading-overlay">
+      <div class="loading-spinner-box">
+        <div class="spinner"></div>
+        <p class="loading-text">Ballot is being encrypted...</p>
+      </div>
     </div>
   </div>
 </template>
@@ -669,6 +670,55 @@ h1 {
   font-size: 0.98rem;
   line-height: 1.45;
   color: #6e4650;
+}
+
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(255, 255, 255, 0.75); /*grey out page*/
+  backdrop-filter: blur(4px);            /* blurrs background */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;                        
+  pointer-events: all;                
+}
+
+.loading-spinner-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: #ffffff;
+  padding: 32px 40px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(15, 32, 44, 0.1);
+  border: 1px solid #e2e9ee;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e3edf2;
+  border-top: 4px solid #0f5e79; /* Nutzt deine Primärfarbe aus den anderen Views */
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.loading-text {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #0d2d3a;
+  margin: 0;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 @media (max-width: 720px) {

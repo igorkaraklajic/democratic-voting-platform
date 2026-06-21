@@ -556,12 +556,14 @@ onMounted(() => {
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");
 
 .results-page {
-  max-height: 100vh;
+  min-height: 100vh;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding: 32px 20px 48px;
   color: #0d2d3a;
   font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  box-sizing: border-box;
 }
 
 .results-shell {
@@ -629,7 +631,6 @@ h1 {
   border-radius: 18px;
   padding: 20px 22px;
   box-shadow: 0 14px 26px rgba(15, 32, 44, 0.06);
-  max-width: 100vh;
 }
 
 .results-card {
