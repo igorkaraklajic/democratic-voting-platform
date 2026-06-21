@@ -139,7 +139,7 @@
 
                 <!-- 3. The Percentage: Only shows if the option is NOT 'ABSTAIN' -->
                 <span v-if="option.text !== 'ABSTAIN'" class="percentage">
-                  {{ getPercentage(option.numOfVotes, question.options) }}%
+                  {{ getSharePercentage(option.numOfVotes, question.options) }}%
                 </span>
 
               </div>
@@ -154,10 +154,24 @@
           </div>
         </div>
 
-        <Button :label="t('results.downloadPdf')" icon="pi pi-file-pdf" severity="info" @click="handlePDFExport"/>
+        <Button
+          :label="t('results.downloadPdf')"
+          icon="pi pi-file-pdf"
+          severity="info"
+          :loading="isExportingPdf"
+          :disabled="isExportingPdf"
+          @click="handlePDFExport"
+        />
 
         <ElectionPDFExporter ref="pdfExporterRef" :election="election" :resultData="resultData"/>
       </section>
+    </div>
+
+    <div v-if="isExportingPdf" class="pdf-loading-overlay">
+      <div class="pdf-loading-card">
+        <i class="pi pi-spin pi-spinner pdf-loading-spinner"></i>
+        <p class="pdf-loading-text">Generating PDF…</p>
+      </div>
     </div>
   </div>
 </template>
@@ -217,9 +231,19 @@ function formatDateTime(value) {
 }
 
 const pdfExporterRef = ref(null);
-const handlePDFExport = () => {
-  if (pdfExporterRef.value) {
-    pdfExporterRef.value.triggerDownload();
+const isExportingPdf = ref(false);
+const handlePDFExport = async () => {
+  if (!pdfExporterRef.value || isExportingPdf.value) {
+    return;
+  }
+
+  isExportingPdf.value = true;
+  try {
+    await pdfExporterRef.value.triggerDownload();
+  } catch (error) {
+    console.error("Error while generating PDF:", error);
+  } finally {
+    isExportingPdf.value = false;
   }
 };
 
@@ -510,7 +534,7 @@ async function fetchResults({preserveResult = false} = {}) {
       isSubmitting.value = false;
       return;
     }
-    
+
     const payload = {
       creatorId: election.value.creatorId,
       electionId: election.value.id,
@@ -539,7 +563,7 @@ async function fetchResults({preserveResult = false} = {}) {
           question.options.forEach(option => {
             const c1 = option.c1 ?? option.cypherX ?? option.x ?? option.C1 ?? option.ciphertext?.c1 ?? option.ciphertext?.x;
             const c2 = option.c2 ?? option.cypherY ?? option.y ?? option.C2 ?? option.ciphertext?.c2 ?? option.ciphertext?.y;
-            
+
 
             if (c1 !== undefined && c2 !== undefined && c1 !== null && c2 !== null) {
               totalOptionsChecked++;
@@ -551,7 +575,7 @@ async function fetchResults({preserveResult = false} = {}) {
         }
       });
     }
-    
+
 
     if (totalOptionsChecked > 0 && failedDecryptions === totalOptionsChecked) {
       resultError.value = t("results.wrongKey");
@@ -583,6 +607,14 @@ function getPercentage(votes, options) {
   const maxVotes = Math.max(...validOptions.map(opt => opt.numOfVotes || 0));
   if (maxVotes === 0) return 0;
   return Math.round((votes / maxVotes) * 100);
+}
+
+// Share of all ballots cast for this question (sums to ~100% across options),
+// distinct from getPercentage() which scales the bar against the leading candidate.
+function getSharePercentage(votes, options) {
+  const total = getTotalVotes(options);
+  if (total === 0) return 0;
+  return Math.round((votes / total) * 100);
 }
 
 function toggleRawView() {
@@ -1146,5 +1178,37 @@ pre {
   .btn-secondary {
     width: 100%;
   }
+}
+
+.pdf-loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 45, 58, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.pdf-loading-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 24px 48px rgba(15, 32, 44, 0.28);
+}
+
+.pdf-loading-spinner {
+  font-size: 2rem;
+  color: #0f5e79;
+}
+
+.pdf-loading-text {
+  margin: 0;
+  font-weight: 600;
+  color: #0d2d3a;
 }
 </style>
