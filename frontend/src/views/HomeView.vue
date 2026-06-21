@@ -172,7 +172,7 @@ onMounted(async () => {
 
   try {
     const data = await apiFetch(`/api/elections`);
-    elections.value = Array.isArray(data) ? data : [];
+    elections.value = Array.isArray(data) ? data.sort((a, b) => b.id - a.id) : [];
   } catch (error) {
     console.error("Error while loading elections:", error);
     loadingError.value = true;

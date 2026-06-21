@@ -47,7 +47,7 @@ public class Voter {
     private String voterFingerprint;
 
     /**
-     * Please do not confuse this with the voterToken.
+     * Please do not confuse this with the voterToken of the ballot entity.
      * This is the security token for the voter to be able to cast a vote.
      * This has nothing to do with the ballot itself.
      */

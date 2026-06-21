@@ -32,10 +32,10 @@
 
       <div class="turnout-card container">
         <div class="turnout-header">
-          <h3>Live voter turnout</h3>
+          <h3>Voter turnout</h3>
           <div class="turnout-actions">
             <span class="turnout-value">{{ formatVoterTurnout(election.voterTurnout) }}</span>
-            <Button class="turnout-update-button" type="button" :disabled="isUpdatingTurnout" :label="isUpdatingTurnout ? 'Updating...' : 'Update voter turnout'" @click="refreshVoterTurnout" />
+            <Button v-if="election.status === 'ACTIVE'" class="turnout-update-button" type="button" :disabled="isUpdatingTurnout" :label="isUpdatingTurnout ? 'Updating...' : 'Update voter turnout'" @click="refreshVoterTurnout" />
           </div>
         </div>
 
@@ -58,6 +58,8 @@
         </div>
       </div>
 
+
+      <div class="divider"></div>
 
       <div class="form-grid">
         <div class ="field field-full">
@@ -113,25 +115,10 @@
       </div>
       <div class="form-section">
         <div class="form-grid">
-          <div class="field field-full">
-            <h3>Voters ({{ election.voters?.length || 0 }})</h3>
-
-            <div class="container voter-list-container">
-              <ul v-if="election.voters && election.voters.length > 0" class="voter-list">
-                <li v-for="(voter, vIndex) in election.voters" :key="vIndex" class="voter-list-item">
-                  <span class="voter-icon">✉️</span>
-                  <span>{{ voter.email }}</span>
-                </li>
-              </ul>
-              <p v-else>Keine Wähler für diese Wahl hinterlegt.</p>
-            </div>
-          </div>
-        </div>
-        <div class="form-grid">
           <div class="field">
             <h3>Voters ({{ election.voters?.length || 0 }})</h3>
 
-            <div class="container review-list-container">
+            <div class="container review-list-container scrollable-list">
               <ul v-if="election.voters && election.voters.length > 0" class="review-list">
                 <li v-for="voter in election.voters" :key="voter.email" class="review-list-item">
                   <span class="list-icon" aria-hidden="true">✉️</span>
@@ -145,7 +132,7 @@
           <div class="field">
             <h3>{{ t("createElection.transfersLabel") }} ({{ election.transfers?.length || 0 }})</h3>
 
-            <div class="container review-list-container">
+            <div class="container review-list-container scrollable-list">
               <ul v-if="election.transfers && election.transfers.length > 0" class="review-list">
                 <li
                     v-for="transfer in election.transfers"
@@ -516,6 +503,12 @@ h3, h4 {
   margin-top: 10px;
 }
 
+.scrollable-list {
+  height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--p-surface-300);
+}
+
 .review-list {
   list-style: none;
   margin: 0;
@@ -681,6 +674,13 @@ h3, h4 {
 .status-closed {
   background: #f1f1f1;
   color: #5a6b74;
+}
+
+.divider {
+  width: 100%;
+  height: 3px;
+  background: #0f5e79;
+  margin: 2rem 0;
 }
 
 
