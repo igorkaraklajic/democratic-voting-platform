@@ -25,6 +25,7 @@ import java.util.List;
  * @param voterTurnout current turnout as ballots divided by eligible voters, between 0.0 and 1.0
  * @param customMail text that will be sent to all voters
  * @param transfers configured vote transfers
+ * @param publicKey election public key used for ballot encryption
  */
 public record ElectionContextDto(
     Long id,
@@ -40,5 +41,6 @@ public record ElectionContextDto(
     int castBallotCount,
     float voterTurnout,
     String customMail,
-    List<TransferCreateDto> transfers
+    List<TransferCreateDto> transfers,
+    String publicKey
 ) {}
