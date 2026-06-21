@@ -56,6 +56,21 @@
       <section v-if="resultData" class="results-output">
         <h2>{{ t("results.resultHeading") }}</h2>
 
+        <div class="election-details">
+          <h3 class="election-title">{{ election.title }}</h3>
+          <p class="election-description">{{ election.description || t("home.noDescription") }}</p>
+          <div class="election-meta">
+            <div class="meta-item">
+              <span class="meta-label">Start Time:</span>
+              <span class="meta-value">{{ formatDateTime(election.startAt) }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">End Time:</span>
+              <span class="meta-value">{{ formatDateTime(election.endAt) }}</span>
+            </div>
+          </div>
+        </div>
+
         <div class="turnout-card">
           <div class="turnout-header">
             <div>
@@ -66,8 +81,6 @@
 
             <div class="turnout-actions">
               <span class="turnout-value">{{ formatVoterTurnout(getVoterTurnout(resultData)) }}</span>
-              <Button class="btn-secondary" type="button" :disabled="isSubmitting"
-                      :label="isSubmitting ? 'Updating...' : 'Update voter turnout'" @click="updateVoterTurnout"/>
             </div>
           </div>
 
@@ -135,11 +148,6 @@
               <span class="total-votes">Total votes: {{ getTotalVotes(question.options) }}</span>
             </div>
           </div>
-        </div>
-
-        <div class="results-actions">
-          <Button class="btn-secondary" @click="toggleRawView"
-                  :label="showRawData ? 'Hide Raw Data' : 'Show Raw Data'"/>
         </div>
 
         <div v-if="showRawData" class="raw-data-section">
@@ -645,6 +653,45 @@ h1 {
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
+}
+
+.election-details {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e2e9ee;
+  margin-bottom: 18px;
+}
+
+.election-meta {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meta-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #5c737f;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.meta-value {
+  font-size: 0.95rem;
+  color: #0d2d3a;
+  font-weight: 500;
+}
+
+@media (max-width: 780px) {
+  .election-meta {
+    grid-template-columns: 1fr;
+  }
 }
 
 .status-pill {

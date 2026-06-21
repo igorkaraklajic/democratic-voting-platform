@@ -144,16 +144,6 @@
               <label for="csv-upload" class="btn-secondary btn-small add-option-btn"> <i class="pi pi-upload"></i> {{ t("common.actions.upload") }} </label>
               <input id="csv-upload" type="file" accept=".csv" @change="handleCsvUpload" class="hidden-input" />
             </div>
-
-            <!-- List of voters -->
-            <div class="email-list" v-if="voters.length > 0">
-              <div v-for="(email, index) in voters" :key="index" class="email-item">
-                <span>{{ email }}</span>
-                <Button @click="removeEmail(index)" class="btn-remove" icon="pi pi-times" text />
-              </div>
-              <p class="helper-text">{{ t("createElection.totalVoters", { count: voters.length }) }}</p>
-            </div>
-            <p v-else class="empty-state">{{ t("createElection.noVoters") }}</p>
           </div>
 
           <div class="field">
@@ -167,8 +157,22 @@
                 {{ t("common.actions.add") }}
               </button>
             </div>
-
-            <div v-if="transfers.length > 0">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <!-- List of voters -->
+            <div class="email-list scrollable-list" v-if="voters.length > 0">
+              <div v-for="(email, index) in voters" :key="index" class="email-item">
+                <span>{{ email }}</span>
+                <Button @click="removeEmail(index)" class="btn-remove" icon="pi pi-times" text />
+              </div>
+            </div>
+            <p v-if="voters.length > 0" class="helper-text">{{ t("createElection.totalVoters", { count: voters.length }) }}</p>
+            <p v-else class="empty-state">{{ t("createElection.noVoters") }}</p>
+          </div>
+          <div class="field">
+            <div v-if="transfers.length > 0" class="field scrollable-list">
               <div v-for="item in transfers" :key="`${item.from}-${item.to}`" class="email-row">
                 <div class="email-pill">{{ item.from }}</div>
                 <span>➔</span>
@@ -176,18 +180,17 @@
                 <Button @click="removeTransfer(item)" class="btn-remove" icon="pi pi-times" text />
                 <div class="spacer"></div>
               </div>
-              <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalTransfers", { count: transfers.length }) }}</p>
-              <p style="margin-top: 1em">
-                <strong>{{ t("createElection.privacyFinePrintTitle") }}</strong>
-                {{ t("createElection.privacyFinePrint") }}
-              </p>
             </div>
+            <p v-if="transfers.length > 0" style="font-size: 0.8rem; color: #666">{{ t("createElection.totalTransfers", { count: transfers.length }) }}</p>
+            <p v-if="transfers.length > 0" style="margin-top: 1em">
+              <strong>{{ t("createElection.privacyFinePrintTitle") }}</strong>
+              {{ t("createElection.privacyFinePrint") }}
+            </p>
             <p v-else class="empty-state">{{ t("createElection.noTransfers") }}</p>
           </div>
         </div>
       </div>
     </div>
-
     <!-- Display global error message if exists -->
     <div v-if="globalErrorMessage" class="error-panel form-section field-full" role="alert">
       <h5>{{ globalErrorMessage }}</h5>
@@ -200,7 +203,7 @@
 
     <div class="form-section">
       <div class="button-container">
-        <Button @click="home" class="btn-primary" label="back" />
+        <Button @click="home" class="btn-primary" label="Back" />
 
         <!-- Save election Button, checked that can only be pressed once -->
         <Button
@@ -307,8 +310,10 @@ onMounted(async () => {
 
 const validateDates = () => {
   const now = new Date();
+  now.setSeconds(0, 0);
 
   const bufferTime = new Date(now.getTime() + 2 * 60 * 1000);
+  bufferTime.setSeconds(0, 0);
 
   if (startAt.value && new Date(startAt.value) < now) {
     startAt.value = bufferTime;
@@ -316,25 +321,17 @@ const validateDates = () => {
 
   if (endAt.value && startAt.value) {
     const startDateObj = new Date(startAt.value);
+    startDateObj.setSeconds(0, 0);
     const endDateObj = new Date(endAt.value);
+    endDateObj.setSeconds(0, 0);
 
     if (endDateObj <= startDateObj) {
       const suggestedEnd = new Date(startDateObj.getTime() + 60 * 60 * 1000);
+      suggestedEnd.setSeconds(0, 0)
       endAt.value = suggestedEnd;
     }
   }
 };
-/*
-const toLocalISOString = (dateObj) => {
-  //change format without timezone info, because backend expects local time without timezone  if (!dateObj) return null;
-  const date = new Date(dateObj);
-  if (isNaN(date.getTime())) return null;
-
-  const tzOffset = date.getTimezoneOffset() * 60000; 
-  const localISOTime = new Date(date.getTime() - tzOffset).toISOString();
-  
-  return localISOTime.split('.')[0]; 
-};*/
 
 const questionTypes = computed(() => [
   { name: t("common.questionTypes.singleChoice"), value: "SINGLE_CHOICE" },
@@ -723,6 +720,7 @@ h4 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+  align-items: start;
 }
 
 .grid-3-cols {
@@ -735,6 +733,7 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  margin-bottom: 0;
 }
 
 .field-full {
@@ -890,7 +889,7 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin-top: 10px;
+  margin-top: 0;
 }
 
 .email-item {
@@ -952,6 +951,7 @@ h3 {
   gap: 0.75rem;
   align-items: center;
   width: 100%;
+  min-height: 2.5rem;
 }
 .error-panel {
   background: #fff4f4;
@@ -976,6 +976,14 @@ h3 {
 .helper-text {
   font-size: 0.8rem;
   color: #666;
+}
+
+.scrollable-list {
+  height: 300px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  padding: 8px;
+  border-radius: 4px;
 }
 
 .empty-state {
