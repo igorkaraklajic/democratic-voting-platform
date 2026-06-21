@@ -244,7 +244,7 @@
     "noQuestions": "No questions available for this election.",
     "submit": "Submit",
     "submitLoading": "Submitting...",
-    "emptyVote": "Submit empty ballot",
+    "emptyVote": "Submit Blank Ballot",
     "loading": "Loading Data...",
     "chooseUpTo": "Choose up to {maxChoices} options.",
     "voteClosedTitle": "You can't vote anymore",
@@ -270,7 +270,9 @@
         "discord": "Discord",
         "notifications": "In-app notifications"
       }
-    }
+    },
+    "errorMin": "For question '{text}', you picked fewer than the minimum of {min} options.",
+    "errorMax": "For question '{text}', you picked more than the maximum of {max} options."
   },
   "createElection": {
     "title1": "Edit Election",

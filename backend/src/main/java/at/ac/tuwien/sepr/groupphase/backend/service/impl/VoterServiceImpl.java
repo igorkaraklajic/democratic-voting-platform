@@ -1,7 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
@@ -170,9 +169,11 @@ public class VoterServiceImpl implements VoterService {
                     errors.add("Overall Zero Knowledge Proof could not be verified.");
                 }
             } else if (Objects.equals(question.questionType(), "MULTIPLE_CHOICE")) {
-                DisjunctiveZkpDto disjunctiveZkpDto = new DisjunctiveZkpDto(question.overallZkp().paramA(), question.overallZkp().paramB());
-                if (!zkpVerificationService.verifyGeneralizedDisjunctiveZkp(bigIntElectionId, computedX.toString(), computedY.toString(), disjunctiveZkpDto, h, question.questionMin(), question.questionMax())) {
+                if (!zkpVerificationService.verifyOverallProofEmptyBallot(bigIntElectionId, question.blankProof(), question.overallZkp(), h, question.questionMin(), question.questionMax())) {
                     errors.add("Disjunctive Zero Knowledge Proof could not be verified.");
+                }
+                if (!zkpVerificationService.verifyBlankProof(bigIntElectionId, question.blankProof(), h)) {
+                    errors.add("Blank Proof could not be verified.");
                 }
             }
 

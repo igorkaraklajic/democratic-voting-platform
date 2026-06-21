@@ -37,6 +37,10 @@ public record QuestionBallotDto(
 
     @Valid
     @NotNull(message = "Overall Sum Zero-Knowledge Proof must be provided")
-    OverallZkpDto overallZkp
+    OverallZkpDto overallZkp,
+
+    @Valid
+    @NotNull(message = "Blank Zero-Knowledge Proof must be provided")
+    BlankProofDto blankProof
 ) {
 }

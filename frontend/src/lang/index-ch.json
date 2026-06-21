@@ -238,7 +238,9 @@
         "discord": "Discord",
         "notifications": "应用内通知"
       }
-    }
+    },
+    "errorMin": "对于问题“{text}”，您选择的选项少于最少要求的 {min} 个。",
+    "errorMax": "对于问题“{text}”，您选择的选项超过了最多允许的 {max} 个。"
   },
   "createElection": {
     "title1": "创建",

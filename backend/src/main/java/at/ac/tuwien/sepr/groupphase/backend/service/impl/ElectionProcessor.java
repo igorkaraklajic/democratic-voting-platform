@@ -112,7 +112,7 @@ public class ElectionProcessor {
         }
         emailService.sendCustomEmails(mails);
 
-        log.info("Sent {} invitation mails for election id={}", election.getId());
+        log.info("Sent {} invitation mails for election id={}", mails.size(), election.getId());
     }
 
     @Transactional
