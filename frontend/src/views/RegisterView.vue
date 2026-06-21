@@ -136,14 +136,23 @@ function handleRegister() {
       form.password = "";
       form.confirmPassword = "";
       await router.push({ name: "verification-code" });
+
     } catch (error) {
-      globalErrorMessage.value = error.message || t("register.errors.failed");
-      if (Array.isArray(error?.backendErrors)) {
-        backendErrors.value = error.backendErrors;
+      const fullMessage = error.message || t("register.errors.failed");
+      
+      if (fullMessage.includes("\n")) {
+        const lines = fullMessage.split("\n");
+        globalErrorMessage.value = lines[0];
+        backendErrors.value = lines.slice(1).filter(line => line.trim() !== "");
+      } else {
+        globalErrorMessage.value = fullMessage;
+        backendErrors.value = [];
       }
     } finally {
       isLoading.value = false;
     }
+
+
   })();
 }
 
@@ -396,6 +405,10 @@ h1 {
   padding: 1rem;
 }
 
+.error-panel--spaced {
+  margin-top: 24px !important; 
+}
+
 .error-panel h5 {
   font-size: 1rem;
   margin: 0 0 0.5rem;
@@ -406,7 +419,12 @@ h1 {
   padding-left: 1.25rem;
 }
 
-.error-panel--spaced {
-  margin-top: 18px;
+.field-full {
+  grid-column: 1 / -1;
+}
+.form-section {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 0.25rem 0.25rem 1rem;
 }
 </style>

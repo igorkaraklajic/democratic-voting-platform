@@ -1,14 +1,13 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.exception.PasswordPolicyViolationException;
-import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
+import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidator;
 import org.passay.CharacterRule;
 import org.passay.EnglishCharacterData;
 import org.passay.EnglishSequenceData;
 import org.passay.IllegalSequenceRule;
 import org.passay.LengthRule;
 import org.passay.PasswordData;
-import org.passay.PasswordValidator;
 import org.passay.RepeatCharacterRegexRule;
 import org.passay.RuleResult;
 import org.passay.UsernameRule;
@@ -23,9 +22,9 @@ import java.util.Locale;
 import java.util.Set;
 
 @Service
-public class PasswordValidationServiceImpl implements PasswordValidationService {
+public class PasswordValidatorImpl implements PasswordValidator {
 
-    private static final Logger log = LoggerFactory.getLogger(PasswordValidationService.class);
+    private static final Logger log = LoggerFactory.getLogger(PasswordValidator.class);
     private static final int MIN_LENGTH = 12;
     private static final int MAX_LENGTH = 64;
     private static final int MIN_CHARACTER_OCCURRENCES = 1;
@@ -33,11 +32,11 @@ public class PasswordValidationServiceImpl implements PasswordValidationService 
     private static final int REPEATED_CHARACTER_LENGTH = 3;
     private static final int MIN_USERNAME_TOKEN_LENGTH = 3;
 
-    private final PasswordValidator passwordValidator;
-    private final PasswordValidator usernameValidator;
+    private final org.passay.PasswordValidator passwordValidator;
+    private final org.passay.PasswordValidator usernameValidator;
 
-    public PasswordValidationServiceImpl() {
-        passwordValidator = new PasswordValidator(List.of(
+    public PasswordValidatorImpl() {
+        passwordValidator = new org.passay.PasswordValidator(List.of(
             new LengthRule(MIN_LENGTH, MAX_LENGTH),
             new CharacterRule(EnglishCharacterData.UpperCase, MIN_CHARACTER_OCCURRENCES),
             new CharacterRule(EnglishCharacterData.LowerCase, MIN_CHARACTER_OCCURRENCES),
@@ -48,7 +47,7 @@ public class PasswordValidationServiceImpl implements PasswordValidationService 
             new IllegalSequenceRule(EnglishSequenceData.USQwerty, ILLEGAL_SEQUENCE_LENGTH, false),
             new RepeatCharacterRegexRule(REPEATED_CHARACTER_LENGTH)
         ));
-        usernameValidator = new PasswordValidator(List.of(new UsernameRule(true, true)));
+        usernameValidator = new org.passay.PasswordValidator(List.of(new UsernameRule(true, true)));
     }
 
     @Override

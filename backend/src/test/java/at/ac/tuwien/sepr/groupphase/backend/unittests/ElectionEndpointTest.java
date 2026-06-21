@@ -140,7 +140,7 @@ public class ElectionEndpointTest extends AbstractElectionEndpointTest {
         assertEquals(0, electionRepository.count());
     }
 
-    // ----- domain validation (ElectionValidator -> 400) -----
+    // ----- domain validation (ElectionValidatorImpl -> 400) -----
 
     @Test
     public void givenStartDateInPast_whenPost_thenBadRequest() throws Exception {
