@@ -24,7 +24,7 @@ import java.util.Set;
 @Service
 public class PasswordValidatorImpl implements PasswordValidator {
 
-    private static final Logger log = LoggerFactory.getLogger(PasswordValidator.class);
+    private static final Logger log = LoggerFactory.getLogger(PasswordValidatorImpl.class);
     private static final int MIN_LENGTH = 12;
     private static final int MAX_LENGTH = 64;
     private static final int MIN_CHARACTER_OCCURRENCES = 1;
