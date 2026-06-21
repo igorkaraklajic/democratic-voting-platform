@@ -324,10 +324,7 @@ async function submitVote() {
       questions: encryptedQuestions,
     };
 
-    console.log("Submitting filled ballot payload:", payload);
-
-    const trackingCode = await postVote(payload);
-    console.log("Vote submitted successfully. Tracking code:", trackingCode);
+    await postVote(payload);
 
     navigateToThankYou();
   } catch (error) {
