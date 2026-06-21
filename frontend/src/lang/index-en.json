@@ -248,7 +248,7 @@
     "loading": "Loading Data...",
     "chooseUpTo": "Choose up to {maxChoices} options.",
     "voteClosedTitle": "You can't vote anymore",
-    "voteClosedSubtitle": "If you haven't voted, please contact your admin.",
+    "voteClosedSubtitle": "The election is closed.",
     "mock": {
       "title": "Sample Election",
       "questions": {
