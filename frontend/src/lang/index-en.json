@@ -224,8 +224,8 @@
     "title": "Review your Election",
     "subtitle": "Here you can review your election details.",
     "previewNotice": "Editing the election will only be possible until the election has started.",
-    "startAt": "Start at",
-    "endAt": "End at",
+    "startAt": "Election start time",
+    "endAt": "Election end time",
     "selected": "Selected",
     "max": "Max",
     "edit": "Edit",
@@ -273,7 +273,13 @@
       }
     },
     "errorMin": "For question '{text}', you picked fewer than the minimum of {min} options.",
-    "errorMax": "For question '{text}', you picked more than the maximum of {max} options."
+    "errorMax": "For question '{text}', you picked more than the maximum of {max} options.",
+    "abstain": "Abstain",
+    "abstainActive": "Abstaining",
+    "emptyBallotConfirmTitle": "Submit a blank ballot?",
+    "emptyBallotConfirmMessage": "If you continue, you will abstain from voting on every question. Your ballot will be submitted as blank and you will not be able to vote again.",
+    "emptyBallotConfirm": "Yes, abstain from all",
+    "emptyBallotCancel": "Cancel"
   },
   "createElection": {
     "title1": "Edit Election",
@@ -284,8 +290,8 @@
     "titlePlaceholder": "Election title",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Election description",
-    "startAtLabel": "Start At",
-    "endAtLabel": "End At",
+    "startAtLabel": "Election start time",
+    "endAtLabel": "Election end time",
     "questionLabel": "Question {index}",
     "questionTitleLabel": "Question title",
     "questionPlaceholder": "What is your question?",

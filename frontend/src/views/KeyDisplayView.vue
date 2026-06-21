@@ -37,20 +37,23 @@
 
 
 <script setup>
-import { computed, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import Checkbox from "primevue/checkbox";
+import { useApi } from "@/composables/useApi";
 import { useNotifications } from "@/composables/useNotifications";
 import { useElectionPrivateKeyStore } from "@/stores/ElectionPrivateKeyStore";
 
 const keyStore = useElectionPrivateKeyStore();
 const { t } = useI18n();
+const { apiFetch } = useApi();
 const route = useRoute();
 const router = useRouter();
 const notifications = useNotifications();
 
 const hasAcknowledgedKey = ref(false);
+const electionTitle = ref("");
 
 const displaySecretKey = computed(() => {
   if (keyStore.privateKey === null || keyStore.privateKey === undefined) {
@@ -67,13 +70,24 @@ const electionId = computed(() => {
 
 const canContinue = computed(() => Boolean(displaySecretKey.value && hasAcknowledgedKey.value && electionId.value));
 
+const slugifyTitle = (title) => {
+  return title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+};
+
 const createDownloadFileName = () => {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
 
-  return `election_key_${year}${month}${day}.txt`;
+  const titleSlug = slugifyTitle(electionTitle.value);
+  const prefix = titleSlug ? `${titleSlug}_key` : "election_key";
+
+  return `${prefix}_${year}${month}${day}.txt`;
 };
 
 const copyKey = async () => {
@@ -121,6 +135,19 @@ const continueToReview = () => {
 
   router.push({ name: "review", params: { id: electionId.value } });
 };
+
+onMounted(async () => {
+  if (!electionId.value) {
+    return;
+  }
+
+  try {
+    const data = await apiFetch(`/api/elections/${electionId.value}`);
+    electionTitle.value = data?.title ?? "";
+  } catch (error) {
+    console.error("Could not load election title:", error);
+  }
+});
 
 onUnmounted(() => {
   keyStore.clearPrivateKey();
