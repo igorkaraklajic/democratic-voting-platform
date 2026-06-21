@@ -258,7 +258,7 @@ const newEmail = ref("");
 const transfers = ref([]);
 const transferFrom = ref("");
 const transferTo = ref("");
-const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
+const EMPTY_BALLOT_OPTION_TEXT = "Abstain";
 
 const getEditableOptions = (question) => {
   const options = question.options || [];
@@ -558,7 +558,12 @@ const saveElection = async () => {
         type: q.type,
         minChoices: Number(q.minChoices),
         maxChoices: Number(q.maxChoices),
-        options: [...q.options.filter((opt) => opt.text.trim() !== "").map((opt) => ({ text: opt.text })), ...(q.type === "SINGLE_CHOICE" ? [{ text: EMPTY_BALLOT_OPTION_TEXT }] : [])],
+        options: [
+          ...q.options
+              .filter((opt) => opt.text.trim() !== "")
+              .map((opt) => ({ text: opt.text })),
+          ...[{ text: EMPTY_BALLOT_OPTION_TEXT }]
+        ],
       })),
       voters: voters.value.map((address) => ({
         email: address,
@@ -567,7 +572,6 @@ const saveElection = async () => {
       publicKey: publicKey?.toString(),
       transfers: cleanTransfer,
     };
-    //console.log("Sende Payload:", JSON.stringify(payload, null, 2));
 
     const result = await apiFetch(url, {
       method: method,

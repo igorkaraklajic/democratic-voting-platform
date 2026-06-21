@@ -1,6 +1,7 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
+import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.BlankProofDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OverallZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.service.ZkpVerificationService;
@@ -15,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ZkpVerificationServiceImpl implements ZkpVerificationService {
@@ -173,6 +175,153 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
         return e.equals(expectedE);
     }
 
+    public boolean verifyBlankProof(BigInteger electionId, BlankProofDto zkp, BigInteger h) {
+
+        BigInteger ezero = new BigInteger(zkp.ezero());
+        BigInteger szero = new BigInteger(zkp.szero());
+        BigInteger esigma = new BigInteger(zkp.esigma());
+        BigInteger ssigma = new BigInteger(zkp.ssigma());
+
+        BigInteger alphaZero = new BigInteger(zkp.alphaZero());
+        BigInteger betaZero = new BigInteger(zkp.betaZero());
+        BigInteger alphaSigma = new BigInteger(zkp.alphaSigma());
+        BigInteger betaSigma = new BigInteger(zkp.betaSigma());
+
+        BigInteger invEzero = valQ.subtract(ezero);
+        BigInteger invEsigma = valQ.subtract(esigma);
+
+        // a_i = g^(s_i) * x^(Q - e_i) mod P
+        BigInteger azero = valG.modPow(szero, valP)
+                               .multiply(alphaZero.modPow(invEzero, valP))
+                               .mod(valP);
+
+        // b_i = h^(s_i) * y^(Q - e_i) mod P
+        BigInteger bzero = h.modPow(szero, valP)
+                            .multiply(betaZero.modPow(invEzero, valP))
+                            .mod(valP);
+
+
+
+        BigInteger asigma = valG.modPow(ssigma, valP)
+                                .multiply(alphaSigma.modPow(invEsigma, valP))
+                                .mod(valP);
+
+        BigInteger bsigma = h.modPow(ssigma, valP)
+                             .multiply(betaSigma.modPow(invEsigma, valP))
+                             .mod(valP);
+
+        if (azero.compareTo(BigInteger.ZERO) <= 0 || bzero.compareTo(BigInteger.ZERO) <= 0
+            || asigma.compareTo(BigInteger.ZERO) <= 0 || bsigma.compareTo(BigInteger.ZERO) <= 0) {
+            return false;
+        }
+
+        List<BigInteger> hashComponents = new ArrayList<>(List.of(valG, h));
+
+        hashComponents.add(azero);
+        hashComponents.add(bzero);
+        hashComponents.add(asigma);
+        hashComponents.add(bsigma);
+
+        BigInteger sumE = BigInteger.ZERO;
+        sumE = sumE.add(ezero).mod(valQ).add(esigma).mod(valQ);
+
+        String hexVector = hashComponents.stream()
+                                         .map(bi -> bi.toString(16))
+                                         .collect(Collectors.joining(", "));
+        BigInteger expectedE = hashToBigIntModQ(electionId, "BLANK_PROOF", hashComponents);
+
+        if (sumE.equals(expectedE)) {
+            log.debug("Successfully verified blank proof");
+            return true;
+        } else {
+            log.debug("Verification failed: Sum of commitments e ({}) does not equal expected hash challenge ({}).", sumE, expectedE);
+            return false;
+        }
+    }
+
+    public boolean verifyOverallProofEmptyBallot(BigInteger electionId, BlankProofDto zkpBp, OverallZkpDto zkpOv, BigInteger h, int min, int max) {
+        List<BigInteger> hashComponents = new ArrayList<>(List.of(valG, h));
+
+        BigInteger ezero = new BigInteger(zkpOv.paramA()[0]);
+        BigInteger szero = new BigInteger(zkpOv.paramB()[0]);
+
+        BigInteger alphaZero = new BigInteger(zkpBp.alphaZero());
+        BigInteger betaZero = new BigInteger(zkpBp.betaZero());
+
+        BigInteger invEzero = valQ.subtract(ezero);
+        BigInteger invg = valG.modInverse(valP);
+        BigInteger betaOverG = betaZero.multiply(invg).mod(valP);
+
+        // a_i = g^(s_i) * x^(Q - e_i) mod P
+        BigInteger azero = valG.modPow(szero, valP)
+                               .multiply(alphaZero.modPow(invEzero, valP))
+                               .mod(valP);
+
+        // b_i = h^(s_i) * y^(Q - e_i) mod P
+        BigInteger bzero = h.modPow(szero, valP)
+                            .multiply(betaOverG.modPow(invEzero, valP))
+                            .mod(valP);
+
+        hashComponents.add(azero);
+        hashComponents.add(bzero);
+
+
+        if (azero.compareTo(BigInteger.ZERO) <= 0 || bzero.compareTo(BigInteger.ZERO) <= 0) {
+            log.debug("Reconstructed values signature check failed");
+            return false;
+        }
+
+        BigInteger sumE = BigInteger.ZERO;
+        sumE = sumE.add(ezero).mod(valQ);
+
+        BigInteger alphaSigma = new BigInteger(zkpBp.alphaSigma());
+        BigInteger betaSigma = new BigInteger(zkpBp.betaSigma());
+        int range = max - min + 1;
+
+        for (int i = 0; i < range; i++) {
+            BigInteger ei = new BigInteger(zkpOv.paramA()[i + 1]);
+            BigInteger si = new BigInteger(zkpOv.paramB()[i + 1]);
+
+            BigInteger invEi = valQ.subtract(ei);
+
+            // a_i = g^(s_i) * x^(Q - e_i) mod P
+            BigInteger ai = valG.modPow(si, valP)
+                                .multiply(alphaSigma.modPow(invEi, valP))
+                                .mod(valP);
+
+            // y / g^m
+            BigInteger gtom = valG.modPow(new BigInteger(String.valueOf(min + i)), valP);
+            BigInteger invgtom = gtom.modInverse(valP);
+            BigInteger yoverg = betaSigma.multiply(invgtom).mod(valP);
+
+            // b_i = h^(s_i) * (y / g^choice)^(Q - e_i) mod P
+            BigInteger bi = h.modPow(si, valP)
+                             .multiply(yoverg.modPow(invEi, valP))
+                             .mod(valP);
+
+            if (ai.compareTo(BigInteger.ZERO) <= 0 || bi.compareTo(BigInteger.ZERO) <= 0) {
+                log.debug("Reconstructed values signature check failed at index {}", i);
+                return false;
+            }
+
+            hashComponents.add(ai);
+            hashComponents.add(bi);
+
+            sumE = sumE.add(ei).mod(valQ);
+        }
+
+        BigInteger expectedE = hashToBigIntModQ(electionId, "OVERALL_PROOF_EMPTY_BALLOT", hashComponents);
+
+        if (sumE.equals(expectedE)) {
+            log.debug("Successfully verified blank proof");
+            return true;
+        } else {
+            log.debug("Verification failed: Sum of commitments e ({}) does not equal expected hash challenge ({}).", sumE, expectedE);
+            return false;
+        }
+    }
+
+
     private BigInteger hashToBigIntModQ(BigInteger electionId, String label, List<?> items) {
         log.trace("hashToBigIntModQ(label={}, items={})", label, items.size());
 
@@ -213,6 +362,5 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
             digest.update(itemBytes, 0, itemBytes.length);
         }
     }
-
 }
 

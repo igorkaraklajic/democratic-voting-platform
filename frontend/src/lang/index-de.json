@@ -244,7 +244,9 @@
         "discord": "Discord",
         "notifications": "Benachrichtigungen in der App"
       }
-    }
+    },
+    "errorMin": "Bei der Frage '{text}' haben Sie weniger als die Mindestanzahl von {min} Optionen ausgewählt.",
+    "errorMax": "Bei der Frage '{text}' haben Sie mehr als die maximal zulässige Anzahl von {max} Optionen ausgewählt."
   },
   "createElection": {
     "title1": "Wahl bearbeiten",
