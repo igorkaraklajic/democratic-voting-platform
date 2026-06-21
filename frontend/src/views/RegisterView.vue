@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card">
       <p class="eyebrow">{{ t("register.brand") }}</p>
-      <h1>{{ t("register.title") }}</h1>
+      <h1 id="register-heading">{{ t("register.title") }}</h1>
 
       <form class="register-form" @submit.prevent="handleRegister">
         <div class="field">
@@ -28,10 +28,10 @@
           <InputText id="confirmPassword" v-model="form.confirmPassword" type="password" :placeholder="t('register.confirmPasswordPlaceholder')" autocomplete="new-password" required />
         </div>
 
-        <Button class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" :disabled="isLoading" />
+        <Button id="register-submit" class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" :disabled="isLoading" />
       </form>
 
-      <div v-if="globalErrorMessage" class="error-panel error-panel--spaced form-section field-full" role="alert">
+      <div v-if="globalErrorMessage" id="register-error" class="error-panel error-panel--spaced form-section field-full" role="alert">
         <h5>{{ globalErrorMessage }}</h5>
         <ul v-if="backendErrors.length > 0" class="error-list">
           <li v-for="(err, index) in backendErrors" :key="index">
@@ -42,7 +42,7 @@
 
       <div class="footer-links">
         <span>{{ t("register.alreadyRegistered") }}</span>
-        <RouterLink to="/">{{ t("register.loginLink") }}</RouterLink>
+        <RouterLink id="register-login-link" to="/">{{ t("register.loginLink") }}</RouterLink>
       </div>
     </div>
   </div>
@@ -155,13 +155,13 @@ function validateRegistrationForm() {
   }
 
   if (!form.userName) {
-    errors.push(t("register.errors.usernameEmpty")); 
+    errors.push(t("register.errors.usernameEmpty"));
   } else if (form.userName.length < 4 || form.userName.length > 20) {
     errors.push(t("register.errors.usernameLength"));
   }
 
   if (errors.length > 0) {
-    globalErrorMessage.value = t("register.errors.failed"); 
+    globalErrorMessage.value = t("register.errors.failed");
     backendErrors.value = errors;
     return null;
   }
@@ -219,7 +219,6 @@ function formatErrorMessage(backendError) {
   }
   return String(backendError);
 }
-
 </script>
 
 <style scoped>

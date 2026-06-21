@@ -1,7 +1,7 @@
 <template>
   <div class="create-election-page app-page-layout">
     <div class="page-header">
-      <h1>{{ isEditMode ? t("createElection.title1") : t("createElection.title2") }}</h1>
+      <h1 id="create-election-heading">{{ isEditMode ? t("createElection.title1") : t("createElection.title2") }}</h1>
       <p>{{ t("createElection.subtitle") }}</p>
     </div>
 
@@ -148,23 +148,9 @@
             <label for="transfer-from">{{ t("createElection.transfersLabel") }}</label>
 
             <div class="input-group">
-              <Select
-                  inputId="transfer-from"
-                  v-model="transferFrom"
-                  :options="transferSourceOptions"
-                  :placeholder="t('createElection.transferFromEmailPlaceholder')"
-                  filter
-                  class="flex-1"
-              />
+              <Select inputId="transfer-from" v-model="transferFrom" :options="transferSourceOptions" :placeholder="t('createElection.transferFromEmailPlaceholder')" filter class="flex-1" />
               <span>➔</span>
-              <Select
-                  inputId="transfer-to"
-                  v-model="transferTo"
-                  :options="transferTargetOptions"
-                  :placeholder="t('createElection.transferToEmailEmailPlaceholder')"
-                  filter
-                  class="flex-1"
-              />
+              <Select inputId="transfer-to" v-model="transferTo" :options="transferTargetOptions" :placeholder="t('createElection.transferToEmailEmailPlaceholder')" filter class="flex-1" />
               <button type="button" @click="addTransfer" class="btn-primary btn-inline">
                 {{ t("common.actions.add") }}
               </button>
@@ -180,8 +166,8 @@
               </div>
               <p style="font-size: 0.8rem; color: #666">{{ t("createElection.totalTransfers", { count: transfers.length }) }}</p>
               <p style="margin-top: 1em">
-                <strong>{{t("createElection.privacyFinePrintTitle")}}</strong>
-                {{t("createElection.privacyFinePrint")}}
+                <strong>{{ t("createElection.privacyFinePrintTitle") }}</strong>
+                {{ t("createElection.privacyFinePrint") }}
               </p>
             </div>
             <p v-else class="empty-state">{{ t("createElection.noTransfers") }}</p>
@@ -243,6 +229,7 @@ const router = useRouter();
 const route = useRoute();
 const backendErrors = ref([]);
 const globalErrorMessage = ref("");
+const publicKey = ref("");
 
 const title = ref("");
 const description = ref("");
@@ -295,10 +282,9 @@ onMounted(async () => {
         }
 
         customMail.value = data.customMail || "";
+        publicKey.value = data.publicKey || "";
         voters.value = data.voters ? data.voters.map((v) => v.email) : [];
-        transfers.value = Array.isArray(data.transfers)
-            ? data.transfers.map(({ from, to }) => ({ from, to }))
-            : [];
+        transfers.value = Array.isArray(data.transfers) ? data.transfers.map(({ from, to }) => ({ from, to })) : [];
       }
     } catch (error) {
       console.error("Error while loading election:", error);
@@ -420,25 +406,15 @@ const addEmail = () => {
 
 const removeEmail = (index) => {
   const [removedEmail] = voters.value.splice(index, 1);
-  transfers.value = transfers.value.filter(
-      (transfer) => transfer.from !== removedEmail && transfer.to !== removedEmail,
-  );
+  transfers.value = transfers.value.filter((transfer) => transfer.from !== removedEmail && transfer.to !== removedEmail);
 
   if (transferFrom.value === removedEmail) transferFrom.value = "";
   if (transferTo.value === removedEmail) transferTo.value = "";
 };
 
-const transferSourceOptions = computed(() =>
-    voters.value.filter(
-        (email) => !transfers.value.some((transfer) => transfer.from === email || transfer.to === email),
-    ),
-);
+const transferSourceOptions = computed(() => voters.value.filter((email) => !transfers.value.some((transfer) => transfer.from === email || transfer.to === email)));
 
-const transferTargetOptions = computed(() =>
-    voters.value.filter(
-        (email) => email !== transferFrom.value && !transfers.value.some((transfer) => transfer.from === email),
-    ),
-);
+const transferTargetOptions = computed(() => voters.value.filter((email) => email !== transferFrom.value && !transfers.value.some((transfer) => transfer.from === email)));
 
 const addTransfer = () => {
   const fromEmail = transferFrom.value;
@@ -463,11 +439,7 @@ const addTransfer = () => {
     return;
   }
 
-  const hasConflict = transfers.value.some(
-      (transfer) => transfer.from === fromEmail
-          || transfer.to === fromEmail
-          || transfer.from === toEmail,
-  );
+  const hasConflict = transfers.value.some((transfer) => transfer.from === fromEmail || transfer.to === fromEmail || transfer.from === toEmail);
 
   if (hasConflict) {
     notifications.warn(t("createElection.errors.duplicateTransfer"));
@@ -531,13 +503,12 @@ const saveElection = async () => {
 
   isSaving.value = true;
 
-  let publicKey = null;
   let privateKey = null;
 
   try {
     if (!isEditMode.value) {
       const keyPair = createKeyPair();
-      publicKey = keyPair.publicKey;
+      publicKey.value = keyPair.publicKey;
       privateKey = keyPair.privateKey;
 
       keyStore.setPrivateKey(privateKey);
@@ -564,7 +535,7 @@ const saveElection = async () => {
         email: address,
       })),
       customMail: customMail.value,
-      publicKey: publicKey?.toString(),
+      publicKey: publicKey.value?.toString(),
       transfers: cleanTransfer,
     };
     //console.log("Sende Payload:", JSON.stringify(payload, null, 2));

@@ -41,7 +41,7 @@ e2e-test:
     - npm run dev &
     - cd ../backend
     - mvn -B clean install -DskipTests
-    - mvn spring-boot:run -Dspring-boot.run.profiles=generateData &
+    - mvn spring-boot:run -Dspring-boot.run.profiles=test &
     - sleep 60
     - cd ../e2e
     - npm ci --legacy-peer-deps
