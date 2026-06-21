@@ -1,5 +1,5 @@
 {
   "adminUser": "admin@email.com",
   "adminPw": "VoteFlow9!Safe",
-  "baseUrl": "http://localhost:5173/"
+  "baseUrl": "https://localhost:5173/"
 }
