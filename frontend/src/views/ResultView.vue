@@ -31,8 +31,8 @@
         <form class="results-form" @submit.prevent="fetchResults">
           <textarea id="secret-key" v-model="secretKeyText" :placeholder="t('results.secretKeyPlaceholder')" rows="6"></textarea>
 
-          <div>
-            <button type="button" class="btn-primary" @click.prevent="triggerFileUpload">
+          <div class="form-actions">
+            <button type="button" class="btn-secondary btn-small" @click.prevent="triggerFileUpload">
               <i class="pi pi-upload"></i>
               Upload Key File
             </button>
@@ -45,9 +45,7 @@
                 accept=".txt"
                 @change="handleFileUpload"
             />
-          </div>
 
-          <div class="form-actions">
             <Button class="btn-primary" type="submit" :disabled="isSubmitting || isReadingFile" :label="isSubmitting ? t('results.fetching') : t('results.loadButton')" />
           </div>
 
@@ -672,7 +670,13 @@ textarea:focus {
 
 .form-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-small {
+  padding: 8px 12px;
+  font-size: 0.85rem;
 }
 
 .btn-primary {
