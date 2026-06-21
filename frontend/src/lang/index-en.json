@@ -156,7 +156,7 @@
     "changePassword": "Change Password",
     "deleteAccount": "Delete Account",
     "deleteAccountLoading": "Deleting account...",
-    "deleteAccountConfirm": "Do you really want to permanently delete your account? This action cannot be undone.",
+    "deleteAccountConfirm": "Do you really want to permanently delete your account? All your elections, including active elections, will be permanently deleted. Active elections will end immediately and their results will be lost. This action cannot be undone.",
     "deleteAccountError": "Account could not be deleted.",
     "appearance": "Appearance",
     "language": "Language",

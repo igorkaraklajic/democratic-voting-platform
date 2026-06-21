@@ -129,7 +129,7 @@
     "changePassword": "更改密码",
     "deleteAccount": "删除账户",
     "deleteAccountLoading": "正在删除账户...",
-    "deleteAccountConfirm": "您确定要永久删除您的账户吗？此操作无法撤销。",
+    "deleteAccountConfirm": "您确定要永久删除您的账户吗？您的所有选举（包括正在进行的选举）都将被永久删除。正在进行的选举将立即终止，其结果也将丢失。此操作无法撤销。",
     "deleteAccountError": "无法删除账户。",
     "appearance": "外观",
     "language": "语言",

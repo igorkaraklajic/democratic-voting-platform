@@ -14,6 +14,7 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
 import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VerificationCodeRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
 import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
@@ -49,6 +50,7 @@ public class UserServiceImpl implements UserService {
     private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserRepository userRepository;
+    private final ElectionRepository electionRepository;
     private final VerificationCodeRepository verificationCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenizer jwtTokenizer;
@@ -59,6 +61,7 @@ public class UserServiceImpl implements UserService {
     @Autowired
     public UserServiceImpl(EmailService emailService,
                            UserRepository userRepository,
+                           ElectionRepository electionRepository,
                            VerificationCodeRepository verificationCodeRepository,
                            PasswordEncoder passwordEncoder,
                            JwtTokenizer jwtTokenizer,
@@ -66,6 +69,7 @@ public class UserServiceImpl implements UserService {
                            SecurityProperties securityProperties) {
         this.emailService = emailService;
         this.userRepository = userRepository;
+        this.electionRepository = electionRepository;
         this.verificationCodeRepository = verificationCodeRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenizer = jwtTokenizer;
@@ -272,6 +276,7 @@ public class UserServiceImpl implements UserService {
     public void deleteAccount(String email) {
         ApplicationUser applicationUser = findApplicationUserByEmail(email);
 
+        electionRepository.deleteAll(electionRepository.findByCreatorId(applicationUser.getId()));
         verificationCodeRepository.deleteByUserId(applicationUser.getId());
         userRepository.delete(applicationUser);
     }
