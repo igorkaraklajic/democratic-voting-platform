@@ -114,12 +114,12 @@ public class VoterServiceImpl implements VoterService {
             voter.setVotingToken(null);
             voter.setTokenExpiry(null);
             voterRepository.save(voter);
-            log.warn("Rejected ballot for voterId={} because voting session expired", voter.getId());
+            log.warn("Rejected ballot for electionId={} because voting session expired", toVote.electionId());
             throw new ValidationException("Your voting session has expired. Please reload the link from your email.");
         }
 
         if (!voter.getStatus().equals(VoterStatus.INVITED)) {
-            log.warn("Rejected ballot for voterId={} with status={}", voter.getId(), voter.getStatus());
+            log.warn("Rejected ballot for electionId={} with voter status={}", toVote.electionId(), voter.getStatus());
             throw new ValidationException("Vote has already been cast.");
         }
 
@@ -188,7 +188,7 @@ public class VoterServiceImpl implements VoterService {
         }
 
         if (!errors.isEmpty()) {
-            log.warn("Rejected ballot for voterId={} electionId={} with {} validation errors", voter.getId(), election.getId(), errors.size());
+            log.warn("Rejected ballot for electionId={} with {} validation errors", election.getId(), errors.size());
             throw new ValidationListException("Casting the Vote Failed", errors);
         }
 
@@ -201,7 +201,7 @@ public class VoterServiceImpl implements VoterService {
         voterRepository.save(voter);
 
         encryptedBallotEntityRepository.save(ballotEntity);
-        log.info("Stored ballot for voterId={} electionId={} votes={}", voter.getId(), election.getId(), voteList.size());
+        log.info("Stored ballot for electionId={} votes={}", election.getId(), voteList.size());
     }
 }
 
