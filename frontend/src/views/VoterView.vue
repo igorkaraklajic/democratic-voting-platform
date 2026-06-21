@@ -88,7 +88,7 @@ const sessionToken = ref(null);
 const errorMessage = ref("");
 const errorSubtitle = ref("");
 const isSubmitting = ref(false);
-const EMPTY_BALLOT_OPTION_TEXT = "Abstain";
+const EMPTY_BALLOT_OPTION_TEXT = "ABSTAIN";
 const hasSelectableEmptyBallotOptions = computed(() => {
   const questions = election.value?.questions ?? [];
   return questions.length > 0 && questions.every((question) => getEmptyBallotOption(question));
@@ -658,6 +658,10 @@ h1 {
   font-size: 1.25rem;
   font-weight: 700;
   color: #ce3e4f;
+}
+
+.error-message {
+  color: #ce3e4f; /* oder jede andere rot-ähnliche Farbe */
 }
 
 .error-message-subtitle {

@@ -89,7 +89,19 @@
                 </div>
               </div>
 
-              <Button @click="addOption(qIndex)" type="button" class="btn-secondary btn-small add-option-btn" :label="t('createElection.addOption')" />
+              <p v-if="hasDuplicateOptions(question)" class="error-text">
+                ⚠
+                <span class="helper-text" style="font-style: italic;">
+                  {{ t('createElection.duplicateOption', 'Duplicate options are not recommended. Please check your selection.') }}
+                </span>
+              </p>
+
+              <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                <Button @click="addOption(qIndex)" type="button" class="btn-secondary btn-small add-option-btn" :label="t('createElection.addOption')" />
+                <span class="helper-text" style="font-style: italic;">
+                  {{ t('createElection.abstainFinePrint', 'Additionally the option to abstain will be included') }}
+                </span>
+              </div>
             </div>
             <div class="question-header">
               <Button v-if="questions.length > 1" @click="removeQuestion(qIndex)" class="btn-danger btn-small" severity="danger" icon="pi pi-trash" :label="t('createElection.removeQuestion')" />
@@ -245,7 +257,7 @@ const newEmail = ref("");
 const transfers = ref([]);
 const transferFrom = ref("");
 const transferTo = ref("");
-const EMPTY_BALLOT_OPTION_TEXT = "Abstain";
+const EMPTY_BALLOT_OPTION_TEXT = "ABSTAIN";
 
 const getEditableOptions = (question) => {
   const options = question.options || [];
@@ -489,6 +501,21 @@ const createKeyPair = () => {
     publicKey: h,
   };
 };
+const isDuplicateOption = (question, oIndex) => {
+  const text = question.options[oIndex].text.trim().toLowerCase();
+  if (!text) return false;
+
+  const firstIndex = question.options.findIndex(o => o.text.trim().toLowerCase() === text);
+  const lastIndex = question.options.findLastIndex(o => o.text.trim().toLowerCase() === text);
+
+  // The logic is: If the first occurrence isn't the last occurrence, it's a duplicate
+  return firstIndex !== lastIndex;
+};
+
+// Helper to check if a question has any duplicates at all
+const hasDuplicateOptions = (question) => {
+  return question.options.some((_, idx) => isDuplicateOption(question, idx));
+};
 
 const saveElection = async () => {
   if (isSaving.value) {
@@ -501,7 +528,6 @@ const saveElection = async () => {
     return;
   }
 
-  isSaving.value = true;
 
   let privateKey = null;
 
