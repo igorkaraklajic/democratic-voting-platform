@@ -2,7 +2,7 @@ package at.ac.tuwien.sepr.groupphase.backend.service;
 
 import at.ac.tuwien.sepr.groupphase.backend.exception.PasswordPolicyViolationException;
 
-public interface PasswordValidationService {
+public interface PasswordValidator {
 
     /**
      * Validates a raw password against the backend password policy.

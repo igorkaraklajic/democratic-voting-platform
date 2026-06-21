@@ -8,6 +8,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.create.TransferCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
+import at.ac.tuwien.sepr.groupphase.backend.service.ElectionValidator;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.safety.Cleaner;
@@ -22,9 +23,9 @@ import java.util.Collections;
 import java.util.List;
 
 @Component
-public class ElectionValidator {
+public class ElectionValidatorImpl implements ElectionValidator {
 
-    private static final Logger log = LoggerFactory.getLogger(ElectionValidator.class);
+    private static final Logger log = LoggerFactory.getLogger(ElectionValidatorImpl.class);
     private static final Cleaner cleaner = new Cleaner(Safelist.none());
 
     public void validateForCreate(ElectionCreateDto dto) throws ValidationListException {

@@ -25,6 +25,7 @@ import at.ac.tuwien.sepr.groupphase.backend.mapper.ElectionMapper;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import at.ac.tuwien.sepr.groupphase.backend.service.ElectionValidator;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ValidationException;

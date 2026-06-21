@@ -17,7 +17,7 @@ import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.repository.ElectionRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VerificationCodeRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
-import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
+import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidator;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.security.JwtTokenizer;
 import at.ac.tuwien.sepr.groupphase.backend.service.UserService;
@@ -54,7 +54,7 @@ public class UserServiceImpl implements UserService {
     private final VerificationCodeRepository verificationCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenizer jwtTokenizer;
-    private final PasswordValidationService passwordValidationService;
+    private final PasswordValidator passwordValidator;
     private final SecurityProperties securityProperties;
     private final EmailService emailService;
 
@@ -65,7 +65,7 @@ public class UserServiceImpl implements UserService {
                            VerificationCodeRepository verificationCodeRepository,
                            PasswordEncoder passwordEncoder,
                            JwtTokenizer jwtTokenizer,
-                           PasswordValidationService passwordValidationService,
+                           PasswordValidator passwordValidator,
                            SecurityProperties securityProperties) {
         this.emailService = emailService;
         this.userRepository = userRepository;
@@ -73,7 +73,7 @@ public class UserServiceImpl implements UserService {
         this.verificationCodeRepository = verificationCodeRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenizer = jwtTokenizer;
-        this.passwordValidationService = passwordValidationService;
+        this.passwordValidator = passwordValidator;
         this.securityProperties = securityProperties;
     }
 
@@ -150,7 +150,7 @@ public class UserServiceImpl implements UserService {
             throw new DuplicateEmailException("An account with this e-mail address already exists");
         }
 
-        passwordValidationService.validatePassword(email, userRegistrationDto.password());
+        passwordValidator.validatePassword(email, userRegistrationDto.password());
 
         String userName = userRegistrationDto.userName();
 
@@ -211,7 +211,7 @@ public class UserServiceImpl implements UserService {
             throw new ValidationListException("Username or password is incorrect", new ArrayList<>());
         }
 
-        passwordValidationService.validatePassword(changePwDto.email(), changePwDto.newPassword());
+        passwordValidator.validatePassword(changePwDto.email(), changePwDto.newPassword());
 
         applicationUser.setPassword(passwordEncoder.encode(changePwDto.newPassword()));
         log.info("Password changed for {}", applicationUser.getEmail());
