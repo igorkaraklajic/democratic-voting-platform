@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card">
       <p class="eyebrow">{{ t("register.brand") }}</p>
-      <h1>{{ t("register.title") }}</h1>
+      <h1 id="register-heading">{{ t("register.title") }}</h1>
 
       <form class="register-form" @submit.prevent="handleRegister">
         <div class="field">
@@ -28,10 +28,10 @@
           <InputText id="confirmPassword" v-model="form.confirmPassword" type="password" :placeholder="t('register.confirmPasswordPlaceholder')" autocomplete="new-password" required />
         </div>
 
-        <Button class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" :disabled="isLoading" />
+        <Button id="register-submit" class="btn-primary" type="submit" :label="isLoading ? t('register.submitLoading') : t('register.submit')" :loading="isLoading" :disabled="isLoading" />
       </form>
 
-      <div v-if="globalErrorMessage" class="error-panel error-panel--spaced form-section field-full" role="alert">
+      <div v-if="globalErrorMessage" id="register-error" class="error-panel error-panel--spaced form-section field-full" role="alert">
         <h5>{{ globalErrorMessage }}</h5>
         <ul v-if="backendErrors.length > 0" class="error-list">
           <li v-for="(err, index) in backendErrors" :key="index">
@@ -42,7 +42,7 @@
 
       <div class="footer-links">
         <span>{{ t("register.alreadyRegistered") }}</span>
-        <RouterLink to="/">{{ t("register.loginLink") }}</RouterLink>
+        <RouterLink id="register-login-link" to="/">{{ t("register.loginLink") }}</RouterLink>
       </div>
     </div>
   </div>
@@ -136,14 +136,23 @@ function handleRegister() {
       form.password = "";
       form.confirmPassword = "";
       await router.push({ name: "verification-code" });
+
     } catch (error) {
-      globalErrorMessage.value = error.message || t("register.errors.failed");
-      if (Array.isArray(error?.backendErrors)) {
-        backendErrors.value = error.backendErrors;
+      const fullMessage = error.message || t("register.errors.failed");
+      
+      if (fullMessage.includes("\n")) {
+        const lines = fullMessage.split("\n");
+        globalErrorMessage.value = lines[0];
+        backendErrors.value = lines.slice(1).filter(line => line.trim() !== "");
+      } else {
+        globalErrorMessage.value = fullMessage;
+        backendErrors.value = [];
       }
     } finally {
       isLoading.value = false;
     }
+
+
   })();
 }
 
@@ -155,13 +164,13 @@ function validateRegistrationForm() {
   }
 
   if (!form.userName) {
-    errors.push(t("register.errors.usernameEmpty")); 
+    errors.push(t("register.errors.usernameEmpty"));
   } else if (form.userName.length < 4 || form.userName.length > 20) {
     errors.push(t("register.errors.usernameLength"));
   }
 
   if (errors.length > 0) {
-    globalErrorMessage.value = t("register.errors.failed"); 
+    globalErrorMessage.value = t("register.errors.failed");
     backendErrors.value = errors;
     return null;
   }
@@ -219,7 +228,6 @@ function formatErrorMessage(backendError) {
   }
   return String(backendError);
 }
-
 </script>
 
 <style scoped>
@@ -397,6 +405,10 @@ h1 {
   padding: 1rem;
 }
 
+.error-panel--spaced {
+  margin-top: 24px !important; 
+}
+
 .error-panel h5 {
   font-size: 1rem;
   margin: 0 0 0.5rem;
@@ -407,7 +419,12 @@ h1 {
   padding-left: 1.25rem;
 }
 
-.error-panel--spaced {
-  margin-top: 18px;
+.field-full {
+  grid-column: 1 / -1;
+}
+.form-section {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 0.25rem 0.25rem 1rem;
 }
 </style>

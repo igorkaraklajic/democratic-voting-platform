@@ -60,24 +60,27 @@
           <div class="turnout-header">
             <div>
               <h3>Voter turnout</h3>
-              <p>{{ getCastBallotCount(resultData) }} of {{ getEligibleVoterCount(resultData) }} eligible voters cast a ballot.</p>
+              <p>{{ getCastBallotCount(resultData) }} of {{ getEligibleVoterCount(resultData) }} eligible voters cast a
+                ballot.</p>
             </div>
 
             <div class="turnout-actions">
               <span class="turnout-value">{{ formatVoterTurnout(getVoterTurnout(resultData)) }}</span>
-              <Button class="btn-secondary" type="button" :disabled="isSubmitting" :label="isSubmitting ? 'Updating...' : 'Update voter turnout'" @click="updateVoterTurnout" />
+              <Button class="btn-secondary" type="button" :disabled="isSubmitting"
+                      :label="isSubmitting ? 'Updating...' : 'Update voter turnout'" @click="updateVoterTurnout"/>
             </div>
           </div>
 
           <div
-            class="turnout-progress"
-            role="progressbar"
-            :aria-label="`Voter turnout ${formatVoterTurnout(getVoterTurnout(resultData))}`"
-            :aria-valuenow="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
-            aria-valuemin="0"
-            aria-valuemax="100"
+              class="turnout-progress"
+              role="progressbar"
+              :aria-label="`Voter turnout ${formatVoterTurnout(getVoterTurnout(resultData))}`"
+              :aria-valuenow="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
+              aria-valuemin="0"
+              aria-valuemax="100"
           >
-            <progress class="turnout-progress-fill" :value="getVoterTurnoutPercentage(getVoterTurnout(resultData))" max="100"></progress>
+            <progress class="turnout-progress-fill" :value="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
+                      max="100"></progress>
           </div>
 
           <div class="turnout-scale">
@@ -95,18 +98,38 @@
 
             <div class="options-list">
               <div v-for="option in question.options" :key="option.optionId" class="option-item">
+
+                <!-- 1. The Header: Handles renaming ABSTAIN to Abstain -->
                 <div class="option-header">
-                  <span class="option-text">{{ option.text }}</span>
-                  <span class="vote-count">{{ option.numOfVotes }} {{ option.numOfVotes === 1 ? "vote" : "votes" }}</span>
+                  <span class="option-text">
+                    {{ option.text === 'ABSTAIN' ? 'Abstain' : option.text }}
+                  </span>
+
+                  <span class="vote-count">
+                    {{ option.numOfVotes }}
+                    {{ option.text === 'ABSTAIN'
+                      ? (option.numOfVotes === 1 ? 'time' : 'times')
+                      : (option.numOfVotes === 1 ? 'vote' : 'votes')
+                    }}
+</span>
                 </div>
 
-                <div class="progress-bar-container">
-                  <progress class="progress-bar" :value="getPercentage(option.numOfVotes, question.options)" max="100"></progress>
+                <!-- 2. The Progress Bar: Only shows if the option is NOT 'ABSTAIN' -->
+                <div v-if="option.text !== 'ABSTAIN'" class="progress-bar-container">
+                  <progress
+                      class="progress-bar"
+                      :value="getPercentage(option.numOfVotes, question.options)"
+                      max="100"></progress>
                 </div>
 
-                <span class="percentage">{{ getPercentage(option.numOfVotes, question.options) }}%</span>
+                <!-- 3. The Percentage: Only shows if the option is NOT 'ABSTAIN' -->
+                <span v-if="option.text !== 'ABSTAIN'" class="percentage">
+                  {{ getPercentage(option.numOfVotes, question.options) }}%
+                </span>
+
               </div>
             </div>
+
 
             <div class="question-footer">
               <span class="total-votes">Total votes: {{ getTotalVotes(question.options) }}</span>
@@ -115,7 +138,8 @@
         </div>
 
         <div class="results-actions">
-          <Button class="btn-secondary" @click="toggleRawView" :label="showRawData ? 'Hide Raw Data' : 'Show Raw Data'" />
+          <Button class="btn-secondary" @click="toggleRawView"
+                  :label="showRawData ? 'Hide Raw Data' : 'Show Raw Data'"/>
         </div>
 
         <div v-if="showRawData" class="raw-data-section">
@@ -123,9 +147,9 @@
           <pre>{{ resultText }}</pre>
         </div>
 
-        <Button label="Download Draft PDF" icon="pi pi-file-pdf" severity="info" @click="handlePDFExport" />
+        <Button label="Download Draft PDF" icon="pi pi-file-pdf" severity="info" @click="handlePDFExport"/>
 
-        <ElectionPDFExporter ref="pdfExporterRef" :election="election" :resultData="resultData" />
+        <ElectionPDFExporter ref="pdfExporterRef" :election="election" :resultData="resultData"/>
       </section>
     </div>
   </div>
@@ -135,19 +159,19 @@
 //=================
 // Imports
 //=================
-import { onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
-import { useI18n } from "vue-i18n";
-import { useApi } from "@/composables/useApi";
-import { CryptoConstants } from "@/composables/CryptoConstants.js";
-import { useElectionPrivateKeyStore } from "@/stores/ElectionPrivateKeyStore.js";
+import {onMounted, ref} from "vue";
+import {useRoute} from "vue-router";
+import {useI18n} from "vue-i18n";
+import {useApi} from "@/composables/useApi";
+import {CryptoConstants} from "@/composables/CryptoConstants.js";
+import {useElectionPrivateKeyStore} from "@/stores/ElectionPrivateKeyStore.js";
 import ElectionPDFExporter from "@/components/pdfExporter.vue";
 
 //=================
 // Variables
 //=================
-const { t } = useI18n();
-const { apiFetch } = useApi();
+const {t} = useI18n();
+const {apiFetch} = useApi();
 const route = useRoute();
 const keyStore = useElectionPrivateKeyStore();
 
@@ -319,7 +343,7 @@ function decryptTallyValue(option, privateKey, fallbackLimit) {
     return Number(option.numOfVotes);
   }
 
-  const { c1, c2 } = getOptionCiphertext(option);
+  const {c1, c2} = getOptionCiphertext(option);
 
   if (c1 === null || c2 === null || privateKey === null) {
     return option.numOfVotes ?? null;
@@ -344,7 +368,7 @@ function decryptTallyValue(option, privateKey, fallbackLimit) {
 
 function normalizeResultQuestion(question, privateKey, fallbackLimit) {
   const options = Array.isArray(question.options)
-    ? question.options.map((option) => {
+      ? question.options.map((option) => {
         const decryptedVotes = decryptTallyValue(option, privateKey, fallbackLimit);
 
         return {
@@ -353,7 +377,7 @@ function normalizeResultQuestion(question, privateKey, fallbackLimit) {
           numOfVotes: decryptedVotes,
         };
       })
-    : [];
+      : [];
 
   return {
     ...question,
@@ -437,7 +461,7 @@ async function loadElection() {
   }
 }
 
-async function fetchResults({ preserveResult = false } = {}) {
+async function fetchResults({preserveResult = false} = {}) {
   resultError.value = "";
   resultText.value = "";
   if (!preserveResult) {
@@ -489,7 +513,7 @@ async function fetchResults({ preserveResult = false } = {}) {
 }
 
 async function updateVoterTurnout() {
-  await fetchResults({ preserveResult: true });
+  await fetchResults({preserveResult: true});
 }
 
 function getTotalVotes(options) {
@@ -497,9 +521,11 @@ function getTotalVotes(options) {
 }
 
 function getPercentage(votes, options) {
-  const total = getTotalVotes(options);
-  if (total === 0) return 0;
-  return Math.round((votes / total) * 100);
+  const validOptions = (options || []).filter(opt => opt.text !== 'ABSTAIN');
+  if (validOptions.length === 0) return 0;
+  const maxVotes = Math.max(...validOptions.map(opt => opt.numOfVotes || 0));
+  if (maxVotes === 0) return 0;
+  return Math.round((votes / maxVotes) * 100);
 }
 
 function toggleRawView() {
@@ -576,10 +602,9 @@ h1 {
   color: #0d2d3a;
   font-weight: 600;
   text-decoration: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+  transition: border-color 0.2s ease,
+  box-shadow 0.2s ease,
+  transform 0.2s ease;
 }
 
 .btn-ghost:hover {
@@ -688,9 +713,8 @@ textarea:focus {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: transform 0.2s ease,
+  box-shadow 0.2s ease;
   box-shadow: 0 12px 22px rgba(15, 94, 121, 0.22);
 }
 
@@ -942,10 +966,9 @@ textarea:focus {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    background 0.2s ease,
-    color 0.2s ease;
+  transition: transform 0.2s ease,
+  background 0.2s ease,
+  color 0.2s ease;
 }
 
 .btn-secondary:hover {

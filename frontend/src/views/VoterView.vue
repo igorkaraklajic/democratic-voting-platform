@@ -4,8 +4,15 @@
       <p class="eyebrow">{{ t("common.brand") }}</p>
       <h1>{{ election.title }}</h1>
       <p class="subtitle">{{ election.description }}</p>
-      <p v-if="errorMessage" class="error-message-title">{{ errorMessage }}</p>
-      <p v-if="errorSubtitle" class="error-message-subtitle">{{ errorSubtitle }}</p>
+      <div v-if="errorMessageArray.length > 0" class="error-list">
+        <p v-for="(err, index) in errorMessageArray" :key="index" class="error-message">
+          {{ t(err.key, err.params) }}
+        </p>
+      </div>
+
+      <p v-else-if="errorMessage" class="error-message-title">{{ errorMessage }}</p>
+      <p v-else-if="errorSubtitle" class="error-message-subtitle">{{ errorSubtitle }}</p>
+
 
       <form class="login-form" @submit.prevent="submitVote">
         <div v-if="election.questions?.length" class="question-list">
@@ -75,18 +82,18 @@ const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
 const { apiFetch } = useApi();
-
 const election = ref(null);
 const answers = ref({});
 const sessionToken = ref(null);
 const errorMessage = ref("");
 const errorSubtitle = ref("");
 const isSubmitting = ref(false);
-const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
+const EMPTY_BALLOT_OPTION_TEXT = "ABSTAIN";
 const hasSelectableEmptyBallotOptions = computed(() => {
   const questions = election.value?.questions ?? [];
-  return questions.length > 0 && questions.every((question) => question.type === "SINGLE_CHOICE" && getEmptyBallotOption(question));
+  return questions.length > 0 && questions.every((question) => getEmptyBallotOption(question));
 });
+const errorMessageArray = ref([]);
 
 //=================
 // Helper Functions
@@ -120,7 +127,7 @@ function hasOptions(question) {
 }
 
 function getEmptyBallotOption(question) {
-  if (question.type !== "SINGLE_CHOICE" || !Array.isArray(question.options) || question.options.length === 0) {
+  if (!Array.isArray(question.options) || question.options.length === 0) {
     return null;
   }
 
@@ -133,11 +140,7 @@ function visibleOptions(question) {
     return [];
   }
 
-  if (!getEmptyBallotOption(question)) {
-    return question.options;
-  }
-
-  return question.options.slice(0, -1);
+  return question.options;
 }
 
 function initializeAnswers(questions) {
@@ -157,6 +160,13 @@ function handleSelection(question, qIndex) {
   }
 
   const selected = answers.value[qIndex];
+  const lastOptionId = question.options[question.options.length - 1].id;
+
+  if (selected.includes(lastOptionId)) {
+    answers.value[qIndex] = [lastOptionId];
+    return;
+  }
+
   if (selected.length > question.maxChoices) {
     selected.pop();
     answers.value[qIndex] = [...selected];
@@ -165,20 +175,32 @@ function handleSelection(question, qIndex) {
 
 function selectEmptyBallotOptions() {
   election.value?.questions?.forEach((question, qIndex) => {
-    if (question.type !== "SINGLE_CHOICE") {
-      return;
-    }
-
     const emptyBallotOption = getEmptyBallotOption(question);
     if (emptyBallotOption) {
-      answers.value[qIndex] = emptyBallotOption.id;
+      if (question.type === "MULTIPLE_CHOICE") {
+        answers.value[qIndex] = [emptyBallotOption.id];
+      } else {
+        answers.value[qIndex] = emptyBallotOption.id;
+      }
     }
   });
+}
+
+function checkLastOptionChecked(question, qIndex) {
+  const selected = answers.value[qIndex];
+  const lastOptionId = question.options[question.options.length - 1].id;
+  return selected.includes(lastOptionId);
 }
 
 async function submitEmptyBallot() {
   selectEmptyBallotOptions();
   await submitVote();
+}
+
+function generateNonce() {
+  const array = new BigUint64Array(1);
+  crypto.getRandomValues(array);
+  return array[0];
 }
 
 function postVote(payload) {
@@ -241,6 +263,7 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
       };
     });
     let overallZkpValues = null;
+    let blankProof = null;
 
     // Generate the overall sum ZKP for this entire question
     if (q.type === "SINGLE_CHOICE") {
@@ -251,28 +274,70 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
         x: overallZkp.x,
         y: overallZkp.y,
       };
+      blankProof = {
+        eZero: generateNonce(),
+        sZero: generateNonce(),
+        eSigma: generateNonce(),
+        sSigma: generateNonce(),
+        alphaZero: generateNonce(),
+        betaZero: generateNonce(),
+        alphaSigma: generateNonce(),
+        betaSigma: generateNonce()
+      }
     } else if (q.type === "MULTIPLE_CHOICE") {
-      const overallValues = CryptoUtils.generateOverallZkp(election.value.id, encryptedOptionsData, h);
+
+      const mZero = checkLastOptionChecked(q, qIndex) ? 1n : 0n;
+      const candidateOptionsData = encryptedOptionsData.slice(0, -1);
+      const overallValues = CryptoUtils.generateOverallZkp(election.value.id, candidateOptionsData, h);
+
+      let actualSelectionsCount = 0n;
+      const emptyBallotEncryptedValues = encryptedOptionsData.at(-1);
+      const r = mZero === 1n ? BigInt(emptyBallotEncryptedValues.r) : BigInt(overallValues.r);
+
       try {
-        let actualSelectionsCount = 0n;
         if (Array.isArray(currentAnswer)) {
-          actualSelectionsCount = BigInt(q.options.filter((opt) => currentAnswer.includes(opt.id)).length);
+          actualSelectionsCount = BigInt(currentAnswer.filter(Boolean).length);
+        } else if (currentAnswer) {
+          actualSelectionsCount = 1n;
         }
-        const overallZkp = CryptoUtils.generateGeneralizedDisjunctiveZkp(
-          election.value.id,
-          actualSelectionsCount,
-          BigInt(overallValues.x),
-          BigInt(overallValues.y),
-          BigInt(overallValues.r),
-          h,
-          q.minChoices,
-          q.maxChoices,
-        );
+
+        const minChoices = BigInt(q.minChoices || 0);
+        const maxChoices = BigInt(q.maxChoices || 0);
+
+        if (mZero === 0n && (actualSelectionsCount < minChoices || actualSelectionsCount > maxChoices)) {
+          console.error("Message 'm' is out of the specified [min, max] range.");
+        }
+
+        if (mZero === 1n) {
+          actualSelectionsCount = -1n;
+        }
+
+        const overallZkp = CryptoUtils.generateOverallProofEmptyBallot(election.value.id, actualSelectionsCount,
+                                                                      BigInt(emptyBallotEncryptedValues.x), BigInt(emptyBallotEncryptedValues.y),
+                                                                      BigInt(overallValues.x), BigInt(overallValues.y), r, h, q.minChoices,
+                                                                      q.maxChoices, mZero);
         overallZkpValues = {
           e: overallZkp.e,
           s: overallZkp.s,
           x: overallValues.x,
           y: overallValues.y,
+        };
+      } catch (error) {
+        console.error(error.message);
+      }
+
+      try {
+        const rBlank = mZero === 1n ? BigInt(overallValues.r) : BigInt(emptyBallotEncryptedValues.r);
+        const {eZero, sZero, eSigma, sSigma} = CryptoUtils.generateBlankProof(election.value.id, emptyBallotEncryptedValues.x, emptyBallotEncryptedValues.y, overallValues.x, overallValues.y, h, rBlank, mZero);
+        blankProof = {
+          eZero: eZero,
+          sZero: sZero,
+          eSigma: eSigma,
+          sSigma: sSigma,
+          alphaZero: emptyBallotEncryptedValues.x.toString(),
+          betaZero: emptyBallotEncryptedValues.y.toString(),
+          alphaSigma: overallValues.x.toString(),
+          betaSigma: overallValues.y.toString()
         };
       } catch (error) {
         console.error(error.message);
@@ -291,8 +356,8 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
         y: o.y,
         disjunctiveZkp: o.disjunctiveZkp,
       })),
-
-      overallZkp: overallZkpValues,
+      blankProof: blankProof,
+      overallZkp: overallZkpValues
     };
   });
 }
@@ -301,7 +366,42 @@ function encryptBallotData(questionsList, answersState, publicKeyStr) {
 // Lifecycle
 //=================
 
+function sanitizePayload(obj) {
+  return JSON.parse(JSON.stringify(obj, (key, value) =>
+      typeof value === 'bigint' ? value.toString() : value
+  ));
+}
+
+function validateBallot() {
+  const errors = [];
+
+  election.value.questions.forEach((q, index) => {
+    if (q.type !== "MULTIPLE_CHOICE") return;
+
+    const currentAnswer = answers.value[index] || [];
+    const isBlank = getEmptyBallotOption(q) && currentAnswer.includes(getEmptyBallotOption(q).id);
+
+    if (!isBlank) {
+      const count = currentAnswer.length;
+      if (count < q.minChoices) {
+        errors.push({ key: "voter.errorMin", params: { text: q.text, min: q.minChoices } });
+      } else if (count > q.maxChoices) {
+        errors.push({ key: "voter.errorMax", params: { text: q.text, max: q.maxChoices } });
+      }
+    }
+  });
+
+  return errors;
+}
+
 async function submitVote() {
+  const validationErrors = validateBallot();
+  if (validationErrors.length > 0) {
+    errorMessageArray.value = validationErrors;
+    errorMessage.value = "";
+    return;
+  }
+
   if (isSubmitting.value) {
     return;
   }
@@ -324,7 +424,11 @@ async function submitVote() {
       questions: encryptedQuestions,
     };
 
-    await postVote(payload);
+    const safePayload = sanitizePayload(payload);
+    console.log("Submitting filled ballot payload:", safePayload);
+
+    const trackingCode = await postVote(safePayload);
+    console.log("Vote submitted successfully. Tracking code:", trackingCode);
 
     navigateToThankYou();
   } catch (error) {
@@ -554,6 +658,10 @@ h1 {
   font-size: 1.25rem;
   font-weight: 700;
   color: #ce3e4f;
+}
+
+.error-message {
+  color: #ce3e4f; /* oder jede andere rot-ähnliche Farbe */
 }
 
 .error-message-subtitle {

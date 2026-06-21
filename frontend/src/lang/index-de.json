@@ -131,7 +131,7 @@
     "changePassword": "Passwort ändern",
     "deleteAccount": "Konto löschen",
     "deleteAccountLoading": "Konto wird gelöscht...",
-    "deleteAccountConfirm": "Möchten Sie Ihr Konto wirklich endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "deleteAccountConfirm": "Möchten Sie Ihr Konto wirklich endgültig löschen? Alle Ihre Wahlen, einschließlich aktiver Wahlen, werden dauerhaft gelöscht. Aktive Wahlen werden sofort beendet und ihre Ergebnisse gehen verloren. Diese Aktion kann nicht rückgängig gemacht werden.",
     "deleteAccountError": "Konto konnte nicht gelöscht werden.",
     "appearance": "Darstellung",
     "language": "Sprache",
@@ -245,7 +245,9 @@
         "discord": "Discord",
         "notifications": "Benachrichtigungen in der App"
       }
-    }
+    },
+    "errorMin": "Bei der Frage '{text}' haben Sie weniger als die Mindestanzahl von {min} Optionen ausgewählt.",
+    "errorMax": "Bei der Frage '{text}' haben Sie mehr als die maximal zulässige Anzahl von {max} Optionen ausgewählt."
   },
   "createElection": {
     "title1": "Wahl bearbeiten",

@@ -12,8 +12,9 @@
   },
   "devDependencies": {},
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "cypress": "cypress run"
+    "test": "cypress run",
+    "cypress": "cypress run",
+    "cypress:open": "cypress open"
   },
   "author": "Heimo Stranner",
   "license": "ISC"

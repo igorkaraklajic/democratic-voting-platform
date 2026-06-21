@@ -2,7 +2,7 @@ package at.ac.tuwien.sepr.groupphase.backend.datagenerator;
 
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
-import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidationService;
+import at.ac.tuwien.sepr.groupphase.backend.service.PasswordValidator;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,20 +23,20 @@ public class UserDataGenerator {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final PasswordValidationService passwordValidationService;
+    private final PasswordValidator passwordValidator;
     private final String generatedUserEmail;
     private final String generatedUserPassword;
     private final String generatedUserName;
 
     public UserDataGenerator(UserRepository userRepository,
                              PasswordEncoder passwordEncoder,
-                             PasswordValidationService passwordValidationService,
+                             PasswordValidator passwordValidator,
                              @Value("${dev-data.generated-user.email:admin@email.com}") String generatedUserEmail,
                              @Value("${dev-data.generated-user.email:VoteFlowTeam}") String generatedUserName,
                              @Value("${dev-data.generated-user.password:VoteFlow9!Safe}") String generatedUserPassword) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.passwordValidationService = passwordValidationService;
+        this.passwordValidator = passwordValidator;
         this.generatedUserEmail = generatedUserEmail;
         this.generatedUserName = generatedUserName;
         this.generatedUserPassword = generatedUserPassword;
@@ -49,7 +49,7 @@ public class UserDataGenerator {
         if (userRepository.existsByEmailIgnoreCase(generatedUserEmail)) {
             log.debug("Development user already exists: {}", generatedUserEmail);
         } else {
-            passwordValidationService.validatePassword(generatedUserEmail, generatedUserPassword);
+            passwordValidator.validatePassword(generatedUserEmail, generatedUserPassword);
             ApplicationUser applicationUser = new ApplicationUser(generatedUserEmail, generatedUserName, passwordEncoder.encode(generatedUserPassword));
             applicationUser.setEnabled(true);
             applicationUser.setFailedLoginAttempts(0);
@@ -64,7 +64,7 @@ public class UserDataGenerator {
         if (userRepository.existsByEmailIgnoreCase(secondUserEmail)) {
             log.debug("Second development user already exists: {}", secondUserEmail);
         } else {
-            passwordValidationService.validatePassword(secondUserEmail, secondUserPassword);
+            passwordValidator.validatePassword(secondUserEmail, secondUserPassword);
             ApplicationUser secondUser = new ApplicationUser(secondUserEmail, secondUserName, passwordEncoder.encode(secondUserPassword));
             secondUser.setEnabled(true);
             secondUser.setFailedLoginAttempts(0);

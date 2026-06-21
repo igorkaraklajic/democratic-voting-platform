@@ -1,7 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.service.impl;
 
 import at.ac.tuwien.sepr.groupphase.backend.config.CryptoConstants;
-import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.DisjunctiveZkpDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.OptionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.QuestionBallotDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ballot.VoterBallotDto;
@@ -9,8 +8,10 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.response.OptionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.QuestionResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.VoterValidationResponseDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
+import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedBallotEntity;
 import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedVoteEntity;
+import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
@@ -31,8 +32,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class VoterServiceImpl implements VoterService {
@@ -68,12 +71,17 @@ public class VoterServiceImpl implements VoterService {
             throw new ValidationException("Voter has already voted for this election");
         }
 
+        Election election = voter.getElection();
+
+        if (!election.getStatus().equals(ElectionStatus.ACTIVE)) {
+            throw new ValidationException("Election is already closed");
+        }
+
         String sessionToken = java.util.UUID.randomUUID().toString();
         voter.setVotingToken(sessionToken);
         voter.setTokenExpiry(OffsetDateTime.now().plusMinutes(15));
 
         voterRepository.save(voter);
-        Election election = voter.getElection();
         List<QuestionResponseDto> questionDto = election.getQuestions().stream()
             .map(q -> new QuestionResponseDto(
                 q.getId(), q.getText(), q.getType(), q.getMinChoices(), q.getMaxChoices(), q.getOptions().stream()
@@ -102,7 +110,6 @@ public class VoterServiceImpl implements VoterService {
 
         final BigInteger valP = CryptoConstants.valP;
         final BigInteger bigIntElectionId = new BigInteger(String.valueOf(toVote.electionId()));
-        //TODO Validate that each question and option in the tovote entity references the election that it should reference according to the voter token
 
         if (toVote.voterToken() == null || toVote.voterToken().isBlank()) {
             log.warn("Rejected ballot for electionId={} because no voting token was provided", toVote.electionId());
@@ -124,6 +131,31 @@ public class VoterServiceImpl implements VoterService {
         }
 
         Election election = voter.getElection();
+
+        if (!election.getStatus().equals(ElectionStatus.ACTIVE)) {
+            throw new ValidationException("Election is already closed");
+        }
+
+        List<QuestionBallotDto> questions = toVote.questions();
+        List<Question> electionQuestions = election.getQuestions();
+
+        Set<Long> dtoIds = new HashSet<>();
+        for (QuestionBallotDto questionDto : questions) {
+            if (!dtoIds.add(questionDto.questionId())) {
+                throw new ValidationException("Duplicate ID found in request: " + questionDto.questionId());
+            }
+        }
+
+        Set<Long> electionIds = new HashSet<>();
+        for (Question q : electionQuestions) {
+            electionIds.add(q.getId());
+        }
+
+        if (dtoIds.size() != electionIds.size() || !electionIds.containsAll(dtoIds)) {
+            throw new ValidationException("The questions provided do not match the election.");
+        }
+
+
         BigInteger h = new BigInteger(election.getPublicKey());
 
         ArrayList<String> errors = new ArrayList<>();
@@ -170,9 +202,11 @@ public class VoterServiceImpl implements VoterService {
                     errors.add("Overall Zero Knowledge Proof could not be verified.");
                 }
             } else if (Objects.equals(question.questionType(), "MULTIPLE_CHOICE")) {
-                DisjunctiveZkpDto disjunctiveZkpDto = new DisjunctiveZkpDto(question.overallZkp().paramA(), question.overallZkp().paramB());
-                if (!zkpVerificationService.verifyGeneralizedDisjunctiveZkp(bigIntElectionId, computedX.toString(), computedY.toString(), disjunctiveZkpDto, h, question.questionMin(), question.questionMax())) {
+                if (!zkpVerificationService.verifyOverallProofEmptyBallot(bigIntElectionId, question.blankProof(), question.overallZkp(), h, question.questionMin(), question.questionMax())) {
                     errors.add("Disjunctive Zero Knowledge Proof could not be verified.");
+                }
+                if (!zkpVerificationService.verifyBlankProof(bigIntElectionId, question.blankProof(), h)) {
+                    errors.add("Blank Proof could not be verified.");
                 }
             }
 

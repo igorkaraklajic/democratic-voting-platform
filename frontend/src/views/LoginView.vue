@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card">
       <p class="eyebrow">{{ t("login.brand") }}</p>
-      <h1>{{ t("login.title") }}</h1>
+      <h1 id="login-heading">{{ t("login.title") }}</h1>
 
       <form class="login-form" @submit.prevent="handleLogin">
         <div class="field">
@@ -21,14 +21,14 @@
           </RouterLink>
         </div>
 
-        <Button class="btn-primary" type="submit" :label="isLoading ? t('login.submitLoading') : t('login.submit')" :loading="isLoading" />
+        <Button id="login-submit" class="btn-primary" type="submit" :label="isLoading ? t('login.submitLoading') : t('login.submit')" :loading="isLoading" />
       </form>
 
-      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+      <p v-if="errorMessage" id="login-error" class="error-message">{{ errorMessage }}</p>
 
       <div class="footer-links">
         <span>{{ t("login.noAccount") }}</span>
-        <RouterLink to="/register">{{ t("login.register") }}</RouterLink>
+        <RouterLink id="login-register-link" to="/register">{{ t("login.register") }}</RouterLink>
       </div>
     </div>
   </div>

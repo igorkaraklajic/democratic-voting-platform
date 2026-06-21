@@ -4,12 +4,12 @@
       <header class="home-header">
         <div class="header-copy">
           <p class="eyebrow">{{ t("common.brand") }}</p>
-          <h1>{{ t("home.title") }}</h1>
+          <h1 id="home-heading">{{ t("home.title") }}</h1>
           <p class="subtitle">{{ t("home.subtitle") }}</p>
         </div>
 
         <div class="header-actions">
-          <router-link to="/createEdit" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
+          <router-link id="home-create-election-link" to="/createEdit" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
 
           <div class="user-menu" ref="userMenuRef">
             <Button class="user-avatar-button" type="button" icon="pi pi-user" text :aria-label="t('home.userMenu.ariaLabel')" @click="toggleUserMenu" />
@@ -63,7 +63,7 @@
       <div v-else class="state-box empty-state">
         <p v-if="searchTerm">{{ t("home.empty.noSearchResults") }}</p>
         <p v-else>{{ t("home.empty.noElections") }}</p>
-        <router-link to="/createEdit" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
+        <router-link id="home-create-election-link-empty" to="/createEdit" class="btn-primary link-button">{{ t("home.createElection") }}</router-link>
       </div>
     </div>
   </div>

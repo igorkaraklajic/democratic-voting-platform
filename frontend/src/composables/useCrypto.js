@@ -1,6 +1,6 @@
-import { sha256 } from '@noble/hashes/sha2.js';
-import { CryptoConstants } from './CryptoConstants.js';
-import { concatBytes, bytesToHex } from '@noble/hashes/utils.js';
+import {sha256} from '@noble/hashes/sha2.js';
+import {CryptoConstants} from './CryptoConstants.js';
+import {bytesToHex, concatBytes} from '@noble/hashes/utils.js';
 
 export class CryptoUtils {
 
@@ -173,51 +173,10 @@ export class CryptoUtils {
      * { e: ["e_min", ..., "e_max"], s: ["s_min", ..., "s_max"] }
      */
     static generateGeneralizedDisjunctiveZkp(electionId, m, x, y, r, h, min, max) {
-        const P = CryptoConstants.P;
         const G = CryptoConstants.G;
         const Q = CryptoConstants.Q;
 
-        const minBig = BigInt(min);
-        const maxBig = BigInt(max);
-
-        if (m < minBig || m > maxBig) {
-            throw new Error("Message 'm' is out of the specified [min, max] range.");
-        }
-
-        const rangeSize = Number(maxBig - minBig + 1n);
-
-        const a = new Array(rangeSize);
-        const b = new Array(rangeSize);
-        const e = new Array(rangeSize);
-        const s = new Array(rangeSize);
-
-        let w;
-        let realIndex = Number(m - minBig);
-
-        for (let i = 0; i < rangeSize; i++) {
-            const currentChoice = minBig + BigInt(i);
-
-            if (i === realIndex) {
-                // real side
-                w = this.getSecureRandomBigInt(Q);
-                a[i] = this.Exp(G, w, P);
-                b[i] = this.Exp(h, w, P);
-            } else {
-                // fake side
-                e[i] = this.getSecureRandomBigInt(Q);
-                s[i] = this.getSecureRandomBigInt(Q);
-
-                // a_i = g^(s_i) * x^(-e_i) mod p
-                a[i] = (this.Exp(G, s[i], P) * this.Exp(x, Q - e[i], P)) % P;
-
-                const gToM = this.Exp(G, currentChoice, P);
-                const invGToM = this.Exp(gToM, P - 2n, P); // modular inverse via Fermat's Little Theorem
-                const yDividedByG = (y * invGToM) % P;
-
-                // b_i = h^(s_i) * (y / g^currentChoice)^(-e_i) mod p
-                b[i] = (this.Exp(h, s[i], P) * this.Exp(yDividedByG, Q - e[i], P)) % P;
-            }
-        }
+        const { w, a, b, e, s, realIndex} = this.generateDisjunctiveComponents(x, y, h, min, max, m, 0);
 
         const hashComponents = [
             BigInt(G),
@@ -227,7 +186,7 @@ export class CryptoUtils {
         ];
 
         // Concat all individual commitments into the hash array to bind them to the challenge
-        for (let i = 0; i < rangeSize; i++) {
+        for (let i = 0; i < a.length; i++) {
             hashComponents.push(BigInt(a[i]));
             hashComponents.push(BigInt(b[i]));
         }
@@ -235,20 +194,72 @@ export class CryptoUtils {
         const E = this.hashToBigIntModQ(electionId, 'DISJUNCTIVE', hashComponents);
 
         // e_real = E - sum(e_fake) mod Q
+        const realIndexNumber = Number(realIndex);
         let sumFakeE = 0n;
-        for (let i = 0; i < rangeSize; i++) {
-            if (i !== realIndex) {
+        for (let i = 0; i < a.length; i++) {
+            if (i !== realIndexNumber) {
                 sumFakeE = (sumFakeE + e[i]) % Q;
             }
         }
 
-        e[realIndex] = (E - sumFakeE + Q) % Q;
-        s[realIndex] = (w + (r * e[realIndex])) % Q;
+        e[realIndexNumber] = (E - sumFakeE + Q) % Q;
+        s[realIndexNumber] = (w + (r * e[realIndexNumber])) % Q;
 
         return {
             e: e.map(val => val.toString()),
             s: s.map(val => val.toString())
         };
+    }
+
+    /**
+     * Generates the components for a generalized disjunctive ZKP branch.
+     *
+     * @param {bigint} x - Public part of ElGamal: x = g^r (mod p)
+     * @param {bigint} y - Encrypted vote value: y = h^r * g^m (mod p)
+     * @param {bigint} h - The election public key
+     * @param {number} min - The minimum value of the range
+     * @param {number} max - The maximum value of the range
+     * @param {bigint} m - The actual message value between min and max
+     * @param {number} increment - The incrementation to the array (no increment for single choice needed, but multiple choice has the zero message )
+     */
+    static generateDisjunctiveComponents(x, y, h, min, max, m, increment) {
+        const P = CryptoConstants.P;
+        const G = CryptoConstants.G;
+        const Q = CryptoConstants.Q;
+
+        const minBig = BigInt(min);
+        const maxBig = BigInt(max);
+        const rangeSize = Number(maxBig - minBig + 1n); //to account for the zero element before the [min,max] numbers
+
+        const a = new Array(rangeSize + increment);
+        const b = new Array(rangeSize + increment);
+        const e = new Array(rangeSize + increment);
+        const s = new Array(rangeSize + increment);
+
+        let w = this.getSecureRandomBigInt(Q);
+        let realIndex = m - minBig;
+
+        for (let i = 0; i < rangeSize; i++) {
+            const currentChoice = minBig + BigInt(i);
+
+            if (BigInt(i) === realIndex) {
+                a[i + increment] = this.Exp(G, w, P);
+                b[i + increment] = this.Exp(h, w, P);
+            } else {
+                e[i + increment] = this.getSecureRandomBigInt(Q);
+                s[i + increment] = this.getSecureRandomBigInt(Q);
+
+                a[i + increment] = (this.Exp(G, s[i + increment], P) * this.Exp(x, Q - e[i + increment], P)) % P;
+
+                const gToM = this.Exp(G, currentChoice, P);
+                const invGToM = this.Exp(gToM, P - 2n, P);
+                const yDividedByG = (y * invGToM) % P;
+
+                b[i + increment] = (this.Exp(h, s[i + increment], P) * this.Exp(yDividedByG, Q - e[i + increment], P)) % P;
+            }
+        }
+
+        return { w, a, b, e, s, realIndex };
     }
 
     /**
@@ -300,6 +311,206 @@ export class CryptoUtils {
             x: X.toString(),
             y: Y.toString(),
             r: R_total.toString(),
+        };
+    }
+
+
+    /**
+     * Gives the proof of m0 = 0 ∨ mΣ = 0 to the backend to verify
+     *
+     * This will work similarly to a disjunctive proof, with the exception that one of two conditions
+     * hold and not the basic interval inclusion.
+     *
+     * @param {bigint} electionId - that needs ot be serialized and pushed to the hash concatenation.
+     * @param {bigint} alphaZero - x element of the Zero message (encrypted).
+     * @param {bigint} betaZero - y element of the Zero message (encrypted).
+     * @param {bigint} alphaSigma - x element of the Sum of message (encrypted).
+     * @param {bigint} betaSigma - y element of the Sum of message (encrypted).
+     * @param {bigint} h - Public Key.
+     * @param {bigint} r - The randomness used in the ElGamal encryption.
+     * @param {bigint} mZero - Acts as a boolean if the empty ballot was picked or not, needed for branching
+     */
+    static generateBlankProof(electionId, alphaZero, betaZero, alphaSigma, betaSigma, h, r, mZero) {
+        const biElectionId = BigInt(electionId);
+        const biAlphaZero = BigInt(alphaZero);
+        const biBetaZero = BigInt(betaZero);
+        const biAlphaSigma = BigInt(alphaSigma);
+        const biBetaSigma = BigInt(betaSigma);
+        const biH = BigInt(h);
+        const biR = BigInt(r);
+        const biMZero = BigInt(mZero);
+
+        const P = CryptoConstants.P;
+        const G = CryptoConstants.G;
+        const Q = CryptoConstants.Q;
+
+        let eSigma;
+        let sSigma;
+        let eZero;
+        let sZero;
+        const w = this.getSecureRandomBigInt(Q);
+
+        if (biMZero === 0n) {
+            eSigma = this.getSecureRandomBigInt(Q);
+            sSigma = this.getSecureRandomBigInt(Q);
+
+            const aSigma = (this.Exp(G, sSigma, P) * this.Exp(biAlphaSigma, Q - eSigma, P)) % P;
+            const bSigma = (this.Exp(biH, sSigma, P) * this.Exp(biBetaSigma, Q - eSigma, P)) % P;
+
+            const aZero = this.Exp(G, w, P);
+            const bZero = this.Exp(biH, w, P);
+
+            const hashComponents = [
+                BigInt(G),
+                biH,
+                aZero,
+                bZero,
+                aSigma,
+                bSigma
+            ];
+
+            const E = this.hashToBigIntModQ(biElectionId, 'BLANK_PROOF', hashComponents);
+
+            eZero = (E - eSigma + Q) % Q;
+            sZero = (w + (biR * eZero % Q) + Q) % Q;
+        } else if (biMZero === 1n) {
+            eZero = this.getSecureRandomBigInt(Q);
+            sZero = this.getSecureRandomBigInt(Q);
+
+            const aZero = (this.Exp(G, sZero, P) * this.Exp(biAlphaZero, Q - eZero, P)) % P;
+            const bZero = (this.Exp(biH, sZero, P) * this.Exp(biBetaZero, Q - eZero, P)) % P;
+
+            const aSigma = this.Exp(G, w, P);
+            const bSigma = this.Exp(biH, w, P);
+
+            const hashComponents = [
+                BigInt(G),
+                biH,
+                aZero,
+                bZero,
+                aSigma,
+                bSigma
+            ];
+            const E = this.hashToBigIntModQ(biElectionId, 'BLANK_PROOF', hashComponents);
+
+            eSigma = (E - eZero + Q) % Q;
+            sSigma = (w + (biR * eSigma % Q) + Q) % Q;
+        }
+        return {
+            eZero: eZero.toString(),
+            sZero: sZero.toString(),
+            eSigma: eSigma.toString(),
+            sSigma: sSigma.toString()
+        };
+    }
+
+    /**
+     * Generates a generalized disjunctive ZKP that 'm' is within the range [min, max] or that m0 = 1
+     * This method proves to the verifier that the encrypted value 'm' is strictly a member
+     * of the valid options set {min, min+1, ..., max} or that m0 = 1 without revealing which one it is.
+     *
+     * @params {bigint} electionId - Election data to be serialized and pushed to the hash
+     * @params {bigint} m - The actual message value (must be between min and max)
+     * @params {bigint} alphaZero - Public part of ElGamal for the zero message
+     * @params {bigint} betaZero - Encrypted vote value part of ElGamal for the zero message
+     * @params {bigint} x - Public part of ElGamal: x = g^r (mod p)
+     * @params {bigint} y - Encrypted vote value part of ElGamal: y = h^r * g^m (mod p)
+     * @params {bigint} r - The randomness used in the ElGamal encryption
+     * @params {bigint} h - The election public key
+     * @params {number} min - The minimum allowable value in the selection choice range
+     * @params {number} max - The maximum allowable value in the selection choice range
+     * @params {bigint} mZero - The message zero which can be either 0n (empty choice not picked) or 1n (empty choice picked)
+     *
+     * @returns {Object} An object containing arrays of challenges (e) and responses (s) as strings:
+     * { e: ["e_min", ..., "e_max"], s: ["s_min", ..., "s_max"] }
+     */
+    static generateOverallProofEmptyBallot(electionId, m, alphaZero, betaZero, x, y, r, h, min, max, mZero) {
+        const P = CryptoConstants.P;
+        const G = CryptoConstants.G;
+        const Q = CryptoConstants.Q;
+
+        let eZero;
+        let sZero;
+
+        const hashComponents = [
+            BigInt(G),
+            BigInt(h)
+        ];
+
+        if (mZero === 0n) {
+            eZero = this.getSecureRandomBigInt(Q);
+            sZero = this.getSecureRandomBigInt(Q);
+
+            const aZero = (this.Exp(G, sZero, P) * this.Exp(alphaZero, Q - eZero, P)) % P;
+
+            const invG = this.Exp(G, P - 2n, P); // modular inverse of g
+            const Y_divided = (betaZero * invG) % P;
+            const bZero = (this.Exp(h, sZero, P) * this.Exp(Y_divided, Q - eZero, P)) % P;
+
+            const { w, a, b, e, s, realIndex} = this.generateDisjunctiveComponents(x, y, h, min, max, m, 1);
+
+            e[0] = eZero;
+            s[0] = sZero;
+            a[0] = aZero;
+            b[0] = bZero;
+
+            return this.createAllResponsesAndChallenges(hashComponents, aZero, bZero, electionId, e, s, realIndex + 1n, r, w, a, b);
+
+        } else if (mZero === 1n) {
+            const { w, a, b, e, s} = this.generateDisjunctiveComponents(x, y, h, min, max, m, 1);
+            const aZero = CryptoUtils.Exp(G, w, P);
+            const bZero = CryptoUtils.Exp(h, w, P);
+            a[0] = aZero;
+            b[0] = bZero;
+            return this.createAllResponsesAndChallenges(hashComponents, aZero, bZero, electionId, e, s, 0n, r, w, a, b);
+        }
+    }
+
+    /**
+     * Calculates the hash from the given information and uses it to calculate the challenge and
+     * response of the real challenge/response.
+     *
+     * @params {bigint[]} hashComponents - The hash components array to be populated
+     * @params {bigint} aZero - The first commitment of message zero
+     * @params {bigint} bZero - The second commitment of message zero
+     * @params {bigint} electionId - The election id to be hashed
+     * @params {bigint[]} e - The challenge array
+     * @params {bigint[]} s - The response array
+     * @params {bigint} realIndex - The real index of the actual message being picked
+     * @params {bigint} r - The randomness from El Gamal
+     * @params {bigint} w - The random exponent that was picked
+     * @params {bigint[]} a - The array of first commitments so far
+     * @params {bigint[]} b - The array of first commitments so far
+     *
+     * @returns {Object} An object containing arrays of challenges (e) and responses (s) as strings:
+     * { e: ["e_min", ..., "e_max"], s: ["s_min", ..., "s_max"] }
+     */
+    static createAllResponsesAndChallenges(hashComponents, aZero, bZero, electionId, e, s, realIndex, r, w, a, b) {
+        const Q = CryptoConstants.Q;
+        const rangeSize = a.length;
+
+        for (let i = 0; i < rangeSize; i++) {
+            hashComponents.push(BigInt(a[i]));
+            hashComponents.push(BigInt(b[i]));
+        }
+
+        const E = this.hashToBigIntModQ(electionId, 'OVERALL_PROOF_EMPTY_BALLOT', hashComponents);
+
+        // e_real = E - sum(e_fake) mod Q
+        const realIndexNumber = Number(realIndex);
+        let sumFakeE = 0n;
+        for (let i = 0; i < rangeSize; i++) {
+            if (i !== realIndexNumber) {
+                sumFakeE = (sumFakeE + e[i]) % Q;
+            }
+        }
+
+        e[realIndexNumber] = (E - sumFakeE + Q) % Q;
+        s[realIndexNumber] = ((w + (r * e[realIndexNumber])) % Q + Q) % Q;
+
+        return {
+            e: e.map(val => val.toString()),
+            s: s.map(val => val.toString())
         };
     }
 }

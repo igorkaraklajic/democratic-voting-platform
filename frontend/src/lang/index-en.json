@@ -157,7 +157,7 @@
     "changePassword": "Change Password",
     "deleteAccount": "Delete Account",
     "deleteAccountLoading": "Deleting account...",
-    "deleteAccountConfirm": "Do you really want to permanently delete your account? This action cannot be undone.",
+    "deleteAccountConfirm": "Do you really want to permanently delete your account? All your elections, including active elections, will be permanently deleted. Active elections will end immediately and their results will be lost. This action cannot be undone.",
     "deleteAccountError": "Account could not be deleted.",
     "appearance": "Appearance",
     "language": "Language",
@@ -245,11 +245,11 @@
     "noQuestions": "No questions available for this election.",
     "submit": "Submit",
     "submitLoading": "Submitting...",
-    "emptyVote": "Submit empty ballot",
+    "emptyVote": "Submit Blank Ballot",
     "loading": "Loading Data...",
     "chooseUpTo": "Choose up to {maxChoices} options.",
     "voteClosedTitle": "You can't vote anymore",
-    "voteClosedSubtitle": "If you haven't voted, please contact your admin.",
+    "voteClosedSubtitle": "The election is closed.",
     "mock": {
       "title": "Sample Election",
       "questions": {
@@ -271,7 +271,9 @@
         "discord": "Discord",
         "notifications": "In-app notifications"
       }
-    }
+    },
+    "errorMin": "For question '{text}', you picked fewer than the minimum of {min} options.",
+    "errorMax": "For question '{text}', you picked more than the maximum of {max} options."
   },
   "createElection": {
     "title1": "Edit Election",

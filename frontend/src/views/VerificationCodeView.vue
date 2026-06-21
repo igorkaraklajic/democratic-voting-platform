@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card">
       <p class="eyebrow">Verify your Account</p>
-      <h1>{{ t("verification.title", "Enter Verification Code") }}</h1>
+      <h1 id="verification-heading">{{ t("verification.title", "Enter Verification Code") }}</h1>
 
       <form class="verification-form" @submit.prevent="handleVerify">
         <div class="field">
@@ -10,28 +10,48 @@
           <InputText id="code" v-model="verificationCode" type="text" :placeholder="t('verification.codePlaceholder', 'Enter your code')" required autofocus />
         </div>
 
-        <Button class="btn-primary" type="submit" :label="isLoading ? t('verification.submitLoading', 'Verifying...') : t('verification.submit', 'Verify')" :loading="isLoading" />
+        <Button
+          id="verification-submit"
+          class="btn-primary"
+          type="submit"
+          :label="isLoading ? t('verification.submitLoading', 'Verifying...') : t('verification.submit', 'Verify')"
+          :loading="isLoading"
+        />
       </form>
 
-      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+      <p v-if="errorMessage" id="verification-error" class="error-message">{{ errorMessage }}</p>
 
       <div class="resend-section">
-        <Button v-if="!showResendForm" type="button" class="link-btn" text :label="t('verification.noEmail', 'Didn\'t receive an email?')" @click="showResendForm = true" />
+        <Button
+          v-if="!showResendForm"
+          id="verification-resend-toggle"
+          type="button"
+          class="link-btn"
+          text
+          :label="t('verification.noEmail', 'Didn\'t receive an email?')"
+          @click="showResendForm = true"
+        />
 
-        <form v-else class="resend-form" @submit.prevent="handleResendEmail">
+        <form v-else id="verification-resend-form" class="resend-form" @submit.prevent="handleResendEmail">
           <div class="field">
             <label for="resend-email">{{ t("verification.emailLabel", "Email Address") }}</label>
             <InputText id="resend-email" v-model="resendEmail" type="email" :placeholder="t('verification.emailPlaceholder', 'Enter your email')" required />
           </div>
 
-          <Button class="btn-primary" type="submit" :label="isResending ? t('verification.resendLoading', 'Sending...') : t('verification.resendSubmit', 'Resend Code')" :loading="isResending" />
+          <Button
+            id="verification-resend-submit"
+            class="btn-primary"
+            type="submit"
+            :label="isResending ? t('verification.resendLoading', 'Sending...') : t('verification.resendSubmit', 'Resend Code')"
+            :loading="isResending"
+          />
 
-          <p v-if="resendSuccessMessage" class="success-message">{{ resendSuccessMessage }}</p>
+          <p v-if="resendSuccessMessage" id="verification-resend-success" class="success-message">{{ resendSuccessMessage }}</p>
         </form>
       </div>
 
       <div class="footer-links">
-        <RouterLink to="/">{{ t("verification.back", "Back") }}</RouterLink>
+        <RouterLink id="verification-back-link" to="/">{{ t("verification.back", "Back") }}</RouterLink>
       </div>
     </div>
   </div>
