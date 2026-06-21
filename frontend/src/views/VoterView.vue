@@ -21,11 +21,23 @@
             <p class="question-hint">({{ formatQuestionType(question.type) }})</p>
 
             <div v-if="hasOptions(question)" class="options-list">
-              <div v-for="(option, oIndex) in visibleOptions(question)" :key="option.id" class="option-row">
+              <div v-for="(option, oIndex) in selectableOptions(question)" :key="option.id" class="option-row">
                 <RadioButton v-if="question.type === 'SINGLE_CHOICE'" :inputId="`q-${qIndex}-${oIndex}`" :name="`question-${qIndex}`" :value="option.id" v-model="answers[qIndex]" />
                 <Checkbox v-else :inputId="`q-${qIndex}-${oIndex}`" :value="option.id" v-model="answers[qIndex]" @change="handleSelection(question, qIndex)" />
                 <label :for="`q-${qIndex}-${oIndex}`">{{ option.text }}</label>
               </div>
+
+              <button
+                v-if="getEmptyBallotOption(question)"
+                type="button"
+                class="abstain-toggle"
+                :class="{ 'abstain-toggle--active': isAbstainSelected(question, qIndex) }"
+                :aria-pressed="isAbstainSelected(question, qIndex)"
+                @click="toggleAbstain(question, qIndex)"
+              >
+                <i :class="isAbstainSelected(question, qIndex) ? 'pi pi-check-circle' : 'pi pi-circle'"></i>
+                <span>{{ isAbstainSelected(question, qIndex) ? t("voter.abstainActive") : t("voter.abstain") }}</span>
+              </button>
             </div>
 
             <div v-else class="field">
@@ -56,6 +68,17 @@
       <div class="loading-spinner-box">
         <div class="spinner"></div>
         <p class="loading-text">Ballot is being encrypted...</p>
+      </div>
+    </div>
+
+    <div v-if="showEmptyBallotConfirm" class="modal-overlay" @click.self="cancelEmptyBallot">
+      <div class="modal-content" role="dialog" aria-modal="true">
+        <h2 class="modal-title">{{ t("voter.emptyBallotConfirmTitle") }}</h2>
+        <p class="modal-message">{{ t("voter.emptyBallotConfirmMessage") }}</p>
+        <div class="modal-actions">
+          <Button :label="t('voter.emptyBallotCancel')" type="button" class="btn-secondary" :disabled="isSubmitting" @click="cancelEmptyBallot" />
+          <Button :label="isSubmitting ? t('voter.submitLoading') : t('voter.emptyBallotConfirm')" type="button" class="btn-primary" :loading="isSubmitting" :disabled="isSubmitting" @click="confirmEmptyBallot" />
+        </div>
       </div>
     </div>
   </div>
@@ -89,6 +112,7 @@ const sessionToken = ref(null);
 const errorMessage = ref("");
 const errorSubtitle = ref("");
 const isSubmitting = ref(false);
+const showEmptyBallotConfirm = ref(false);
 const EMPTY_BALLOT_OPTION_TEXT = "ABSTAIN";
 const hasSelectableEmptyBallotOptions = computed(() => {
   const questions = election.value?.questions ?? [];
@@ -144,6 +168,44 @@ function visibleOptions(question) {
   return question.options;
 }
 
+function selectableOptions(question) {
+  const abstainOption = getEmptyBallotOption(question);
+  if (!abstainOption) {
+    return visibleOptions(question);
+  }
+
+  return visibleOptions(question).filter((option) => option.id !== abstainOption.id);
+}
+
+function isAbstainSelected(question, qIndex) {
+  const abstainOption = getEmptyBallotOption(question);
+  if (!abstainOption) {
+    return false;
+  }
+
+  const selected = answers.value[qIndex];
+  if (Array.isArray(selected)) {
+    return selected.includes(abstainOption.id);
+  }
+
+  return selected === abstainOption.id;
+}
+
+function toggleAbstain(question, qIndex) {
+  const abstainOption = getEmptyBallotOption(question);
+  if (!abstainOption) {
+    return;
+  }
+
+  const currentlySelected = isAbstainSelected(question, qIndex);
+
+  if (question.type === "MULTIPLE_CHOICE") {
+    answers.value[qIndex] = currentlySelected ? [] : [abstainOption.id];
+  } else {
+    answers.value[qIndex] = currentlySelected ? null : abstainOption.id;
+  }
+}
+
 function initializeAnswers(questions) {
   questions?.forEach((question, index) => {
     if (hasOptions(question)) {
@@ -156,19 +218,20 @@ function initializeAnswers(questions) {
 }
 
 function handleSelection(question, qIndex) {
-  if (question.type !== "MULTIPLE_CHOICE" || !question.maxChoices) {
+  if (question.type !== "MULTIPLE_CHOICE") {
     return;
   }
 
-  const selected = answers.value[qIndex];
-  const lastOptionId = question.options[question.options.length - 1].id;
+  let selected = answers.value[qIndex] || [];
+  const abstainOption = getEmptyBallotOption(question);
 
-  if (selected.includes(lastOptionId)) {
-    answers.value[qIndex] = [lastOptionId];
-    return;
+  // Selecting a regular option clears any abstain selection.
+  if (abstainOption && selected.includes(abstainOption.id)) {
+    selected = selected.filter((id) => id !== abstainOption.id);
+    answers.value[qIndex] = selected;
   }
 
-  if (selected.length > question.maxChoices) {
+  if (question.maxChoices && selected.length > question.maxChoices) {
     selected.pop();
     answers.value[qIndex] = [...selected];
   }
@@ -193,9 +256,21 @@ function checkLastOptionChecked(question, qIndex) {
   return selected.includes(lastOptionId);
 }
 
-async function submitEmptyBallot() {
+function submitEmptyBallot() {
+  showEmptyBallotConfirm.value = true;
+}
+
+function cancelEmptyBallot() {
+  if (isSubmitting.value) {
+    return;
+  }
+  showEmptyBallotConfirm.value = false;
+}
+
+async function confirmEmptyBallot() {
   selectEmptyBallotOptions();
   await submitVote();
+  showEmptyBallotConfirm.value = false;
 }
 
 function generateNonce() {
@@ -596,6 +671,88 @@ h1 {
   flex: 0 0 auto;
 }
 
+.abstain-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  width: fit-content;
+  padding: 10px 16px;
+  background: #ffffff;
+  color: #4f6671;
+  border: 1px solid #d5dde3;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.abstain-toggle:hover {
+  border-color: #0f5e79;
+  color: #0f5e79;
+}
+
+.abstain-toggle--active {
+  background: #0f5e79;
+  border-color: #0f5e79;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 94, 121, 0.25);
+}
+
+.abstain-toggle--active:hover {
+  color: #ffffff;
+}
+
+.abstain-toggle i {
+  font-size: 1rem;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 32, 44, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.modal-content {
+  width: min(440px, 100%);
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 24px 48px rgba(15, 32, 44, 0.28);
+}
+
+.modal-title {
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: #0d2d3a;
+}
+
+.modal-message {
+  color: #4f6671;
+  line-height: 1.5;
+  margin: 0 0 24px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
 .form-actions {
   display: flex;
   gap: 12px;
@@ -732,3 +889,4 @@ h1 {
   }
 }
 </style>
+<!-- The fancy Abstain was done with help of AI -->

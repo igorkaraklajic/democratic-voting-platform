@@ -242,7 +242,13 @@
       }
     },
     "errorMin": "对于问题“{text}”，您选择的选项少于最少要求的 {min} 个。",
-    "errorMax": "对于问题“{text}”，您选择的选项超过了最多允许的 {max} 个。"
+    "errorMax": "对于问题“{text}”，您选择的选项超过了最多允许的 {max} 个。",
+    "abstain": "弃权",
+    "abstainActive": "已弃权",
+    "emptyBallotConfirmTitle": "提交空白选票？",
+    "emptyBallotConfirmMessage": "如果继续，您将对所有问题弃权。您的选票将作为空白提交，并且您将无法再次投票。",
+    "emptyBallotConfirm": "是的，全部弃权",
+    "emptyBallotCancel": "取消"
   },
   "createElection": {
     "title1": "创建",

@@ -247,7 +247,13 @@
       }
     },
     "errorMin": "Bei der Frage '{text}' haben Sie weniger als die Mindestanzahl von {min} Optionen ausgewählt.",
-    "errorMax": "Bei der Frage '{text}' haben Sie mehr als die maximal zulässige Anzahl von {max} Optionen ausgewählt."
+    "errorMax": "Bei der Frage '{text}' haben Sie mehr als die maximal zulässige Anzahl von {max} Optionen ausgewählt.",
+    "abstain": "Enthalten",
+    "abstainActive": "Enthaltung",
+    "emptyBallotConfirmTitle": "Leeren Stimmzettel abgeben?",
+    "emptyBallotConfirmMessage": "Wenn Sie fortfahren, enthalten Sie sich bei jeder Frage der Stimme. Ihr Stimmzettel wird als leer abgegeben und Sie können nicht erneut abstimmen.",
+    "emptyBallotConfirm": "Ja, bei allen enthalten",
+    "emptyBallotCancel": "Abbrechen"
   },
   "createElection": {
     "title1": "Wahl bearbeiten",

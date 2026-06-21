@@ -106,7 +106,7 @@
           <div v-for="question in resultData.questions" :key="question.questionId" class="question-card">
             <div class="question-header">
               <h3>{{ question.text }}</h3>
-              <span class="question-type">{{ question.type }}</span>
+              <span class="question-type">{{ formatQuestionType(question.type) }}</span>
             </div>
 
             <div class="options-list">
@@ -198,6 +198,12 @@ const isReadingFile = ref(false);
 //=================
 // Functions
 //=================
+function formatQuestionType(type) {
+  if (type === "SINGLE_CHOICE") return t("common.questionTypes.singleChoice");
+  if (type === "MULTIPLE_CHOICE") return t("common.questionTypes.multipleChoice");
+  return t("common.questionTypes.unknown");
+}
+
 function formatDateTime(value) {
   if (!value) return "";
   const date = new Date(value);

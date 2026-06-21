@@ -81,11 +81,11 @@
       <div class="form-grid">
         <div class="field field-full container" v-for="(question, qIndex) in election.questions" :key="qIndex">
           <p>
-            <strong>{{ question.text }}</strong> <small>({{ question.type }})</small>
+            <strong>{{ question.text }}</strong> <small>({{ formatQuestionType(question.type) }})</small>
           </p>
 
           <div class="options-container">
-            <div v-for="(option, oIndex) in visibleOptions(question)" :key="oIndex" class="option-row">
+            <div v-for="(option, oIndex) in selectableOptions(question)" :key="oIndex" class="option-row">
               <input
                 :type="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'"
                 :id="'opt-' + qIndex + '-' + oIndex"
@@ -98,6 +98,18 @@
                 {{ option.text }}
               </label>
             </div>
+
+            <button
+              v-if="getAbstainOption(question)"
+              type="button"
+              class="abstain-toggle"
+              :class="{ 'abstain-toggle--active': isAbstainSelected(question, qIndex) }"
+              :aria-pressed="isAbstainSelected(question, qIndex)"
+              @click="toggleAbstain(question, qIndex)"
+            >
+              <i :class="isAbstainSelected(question, qIndex) ? 'pi pi-check-circle' : 'pi pi-circle'"></i>
+              <span>{{ isAbstainSelected(question, qIndex) ? t("voter.abstainActive") : t("voter.abstain") }}</span>
+            </button>
           </div>
 
           <div class="preview-info" v-if="question.type === 'MULTIPLE_CHOICE'">
@@ -188,6 +200,7 @@ const election = ref(null);
 const previewData = ref({});
 const isUpdatingTurnout = ref(false);
 const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
+const ABSTAIN_OPTION_TEXT = "ABSTAIN";
 
 const visibleOptions = (question) => {
   const options = question.options || [];
@@ -198,6 +211,47 @@ const visibleOptions = (question) => {
   }
 
   return options;
+};
+
+const formatQuestionType = (type) => {
+  if (type === "SINGLE_CHOICE") return t("common.questionTypes.singleChoice");
+  if (type === "MULTIPLE_CHOICE") return t("common.questionTypes.multipleChoice");
+  return t("common.questionTypes.unknown");
+};
+
+const getAbstainOption = (question) => {
+  return visibleOptions(question).find((option) => option.text === ABSTAIN_OPTION_TEXT) ?? null;
+};
+
+const selectableOptions = (question) => {
+  return visibleOptions(question).filter((option) => option.text !== ABSTAIN_OPTION_TEXT);
+};
+
+const isAbstainSelected = (question, qIndex) => {
+  if (!getAbstainOption(question)) {
+    return false;
+  }
+
+  const selected = previewData.value[qIndex];
+  if (Array.isArray(selected)) {
+    return selected.includes(ABSTAIN_OPTION_TEXT);
+  }
+
+  return selected === ABSTAIN_OPTION_TEXT;
+};
+
+const toggleAbstain = (question, qIndex) => {
+  if (!getAbstainOption(question)) {
+    return;
+  }
+
+  const currentlySelected = isAbstainSelected(question, qIndex);
+
+  if (question.type === "MULTIPLE_CHOICE") {
+    previewData.value[qIndex] = currentlySelected ? [] : [ABSTAIN_OPTION_TEXT];
+  } else {
+    previewData.value[qIndex] = currentlySelected ? null : ABSTAIN_OPTION_TEXT;
+  }
 };
 
 
@@ -323,7 +377,14 @@ const deleteElection = async () => {
 
 const handleSelection = (question, qIndex) => {
   if (question.type === "MULTIPLE_CHOICE") {
-    const selected = previewData.value[qIndex] || [];
+    let selected = previewData.value[qIndex] || [];
+
+    // Selecting a regular option clears any abstain selection.
+    if (selected.includes(ABSTAIN_OPTION_TEXT)) {
+      selected = selected.filter((text) => text !== ABSTAIN_OPTION_TEXT);
+      previewData.value[qIndex] = selected;
+    }
+
     if (question.maxChoices && selected.length > question.maxChoices) {
       notifications.warn(t("review.maxChoicesExceeded", { maxChoices: question.maxChoices }));
       previewData.value[qIndex].pop();
@@ -649,6 +710,48 @@ h3, h4 {
   height: 12px;
 }
 
+.abstain-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: fit-content;
+  padding: 10px 16px;
+  background: #ffffff;
+  color: #4f6671;
+  border: 1px solid #d5dde3;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.abstain-toggle:hover {
+  border-color: #0f5e79;
+  color: #0f5e79;
+}
+
+.abstain-toggle--active {
+  background: #0f5e79;
+  border-color: #0f5e79;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 94, 121, 0.25);
+}
+
+.abstain-toggle--active:hover {
+  color: #ffffff;
+}
+
+.abstain-toggle i {
+  font-size: 1rem;
+}
+
 /* Status pill styles */
 .status-pill {
   display: inline-flex;
@@ -743,3 +846,4 @@ h3, h4 {
   }
 }
 </style>
+<!-- The fancy Abstain was done with help of AI -->
