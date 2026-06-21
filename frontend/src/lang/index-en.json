@@ -145,7 +145,8 @@
     "resultHeading": "Decrypted results",
     "noElection": "Election not found.",
     "missingKey": "Enter the secret key to view results.",
-    "fetchError": "Could not fetch results."
+    "fetchError": "Could not fetch results.",
+    "fileReadError": "Failed to read the key file."
   },
   "settings": {
     "title": "Settings",

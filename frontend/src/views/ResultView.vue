@@ -29,11 +29,26 @@
         </div>
 
         <form class="results-form" @submit.prevent="fetchResults">
-          <label for="secret-key">{{ t("results.secretKeyLabel") }}</label>
           <textarea id="secret-key" v-model="secretKeyText" :placeholder="t('results.secretKeyPlaceholder')" rows="6"></textarea>
 
+          <div>
+            <button type="button" class="btn-primary" @click.prevent="triggerFileUpload">
+              <i class="pi pi-upload"></i>
+              Upload Key File
+            </button>
+
+            <input
+                id="secret-key-upload"
+                type="file"
+                ref="fileInputRef"
+                style="display: none"
+                accept=".txt"
+                @change="handleFileUpload"
+            />
+          </div>
+
           <div class="form-actions">
-            <Button class="btn-primary" type="submit" :disabled="isSubmitting" :label="isSubmitting ? t('results.fetching') : t('results.loadButton')" />
+            <Button class="btn-primary" type="submit" :disabled="isSubmitting || isReadingFile" :label="isSubmitting ? t('results.fetching') : t('results.loadButton')" />
           </div>
 
           <p v-if="resultError" class="error-text">{{ resultError }}</p>
@@ -147,6 +162,8 @@ const resultData = ref(null);
 const resultError = ref("");
 const isSubmitting = ref(false);
 const showRawData = ref(false);
+const fileInputRef = ref(null);
+const isReadingFile = ref(false);
 
 //=================
 // Functions
@@ -205,7 +222,7 @@ function parseSecretKeyInput(value) {
   }
 
   if (!trimmedValue.startsWith("{") && !trimmedValue.startsWith("[") && !trimmedValue.startsWith('"')) {
-    return trimmedValue;
+    return trimmedValue.replace(/\D/g, '');
   }
 
   try {
@@ -215,17 +232,36 @@ function parseSecretKeyInput(value) {
   }
 }
 
-function serializeSecretKeyInput(value) {
-  const parsedValue = parseSecretKeyInput(value);
-  if (parsedValue === null) {
-    return null;
+function triggerFileUpload() {
+  if (fileInputRef.value) {
+    fileInputRef.value.click();
+  }
+}
+
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  isReadingFile.value = true;
+  resultError.value = "";
+
+  const reader = new FileReader();
+
+  reader.onload = (e) => {
+    const result = e.target?.result;
+    if (typeof result === "string") {
+      secretKeyText.value = result;
+    }
+    isReadingFile.value = false;
+  };
+
+  reader.onerror = () => {
+    resultError.value = t("results.fileReadError");
+    isReadingFile.value = false;
   }
 
-  if (typeof parsedValue === "string") {
-    return parsedValue;
-  }
-
-  return JSON.stringify(parsedValue);
+  reader.readAsText(file);
+  event.target.value = null;
 }
 
 function getPrivateKeyFromSecret(secretKey) {
@@ -424,7 +460,7 @@ async function fetchResults({ preserveResult = false } = {}) {
   isSubmitting.value = true;
 
   try {
-    const secretKeyPayload = serializeSecretKeyInput(secretKeyText.value);
+    const secretKeyPayload = parseSecretKeyInput(secretKeyText.value);
     const privateKey = getPrivateKeyFromSecret(parseSecretKeyInput(secretKeyText.value)) ?? getPrivateKeyFromSecret(keyStore.privateKey);
 
     const payload = {

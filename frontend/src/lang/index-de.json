@@ -119,7 +119,8 @@
     "resultHeading": "Entschlüsselte Ergebnisse",
     "noElection": "Wahl nicht gefunden.",
     "missingKey": "Geben Sie den Secret Key ein, um Ergebnisse zu sehen.",
-    "fetchError": "Ergebnisse konnten nicht abgerufen werden."
+    "fetchError": "Ergebnisse konnten nicht abgerufen werden.",
+    "fileReadError": "Datei konnte nicht gelesen werden."
   },
   "settings": {
     "title": "Einstellungen",
