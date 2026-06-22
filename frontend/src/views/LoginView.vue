@@ -17,7 +17,7 @@
 
         <div class="form-meta">
           <RouterLink to="/code" class="meta-link">
-            {{ t("login.verifyCodeLink", "Verification Code") }}
+            {{ t("login.verifyCodeLink") }}
           </RouterLink>
         </div>
 
@@ -77,7 +77,7 @@ const handleLogin = async () => {
     });
 
     if (!jwtToken) {
-      throw new Error("No token received from backend.");
+      throw new Error(t("login.errors.noToken"));
     }
 
     authStore.login({
@@ -87,7 +87,7 @@ const handleLogin = async () => {
 
     router.push({ name: "home" });
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : "Login failed";
+    errorMessage.value = error instanceof Error ? error.message : t("login.errors.failed");
   } finally {
     isLoading.value = false;
   }

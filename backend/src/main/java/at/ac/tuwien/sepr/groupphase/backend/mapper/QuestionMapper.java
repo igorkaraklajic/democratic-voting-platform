@@ -12,5 +12,8 @@ public interface QuestionMapper {
     @Mapping(source = "options", target = "options")
     QuestionResponseDto toDto(Question question);
 
+    // id and the back-reference to the election are assigned by JPA / the service, not the create DTO.
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "election", ignore = true)
     Question toEntity(QuestionCreateDto dto);
 }

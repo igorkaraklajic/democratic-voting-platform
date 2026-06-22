@@ -18,6 +18,7 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.OptionRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ZkpVerificationService;
 import at.ac.tuwien.sepr.groupphase.backend.service.impl.VoterServiceImpl;
@@ -69,12 +70,14 @@ public class VoterServiceTest {
         encryptedBallotEntityRepository = Mockito.mock(EncryptedBallotEntityRepository.class);
         zkpVerificationService = Mockito.mock(ZkpVerificationService.class);
         OptionRepository optionRepository = Mockito.mock(OptionRepository.class);
+        UserRepository userRepository = Mockito.mock(UserRepository.class);
 
         voterService = new VoterServiceImpl(
             voterRepository,
             encryptedBallotEntityRepository,
             zkpVerificationService,
-            optionRepository
+            optionRepository,
+            userRepository
         );
 
         zkp = new DisjunctiveZkpDto(
@@ -160,7 +163,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.validateVoterFingerprint("unknown")
         );
-        assertEquals("Voter not found", exception.getMessage());
+        assertEquals("voterNotFound", exception.getMessage());
     }
 
     @Test
@@ -171,7 +174,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.validateVoterFingerprint(VALID_FINGERPRINT)
         );
-        assertEquals("Voter has already voted for this election", exception.getMessage());
+        assertEquals("voterAlreadyVoted", exception.getMessage());
     }
 
     // ----- validation violations (Cast Ballot Session/Status) -----
@@ -183,7 +186,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.castBallot(ballotDto)
         );
-        assertEquals("Invalid session: No voting token provided.", exception.getMessage());
+        assertEquals("invalidSession", exception.getMessage());
     }
 
     @Test
@@ -200,7 +203,7 @@ public class VoterServiceTest {
             voterService.castBallot(ballotDto)
         );
         assertAll(
-            () -> assertEquals("Your voting session has expired. Please reload the link from your email.", exception.getMessage()),
+            () -> assertEquals("sessionExpired", exception.getMessage()),
             () -> assertNull(voter.getVotingToken()),
             () -> assertNull(voter.getTokenExpiry())
         );
@@ -220,7 +223,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.castBallot(ballotDto)
         );
-        assertEquals("Vote has already been cast.", exception.getMessage());
+        assertEquals("alreadyVoted", exception.getMessage());
     }
 
     // ----- validation violations (Crypto / ZKP Proofs) -----
@@ -254,7 +257,7 @@ public class VoterServiceTest {
         ValidationListException exception = assertThrows(ValidationListException.class, () ->
             voterService.castBallot(ballotDto)
         );
-        org.junit.jupiter.api.Assertions.assertTrue(exception.getMessage().contains("Casting the Vote Failed"));
+        org.junit.jupiter.api.Assertions.assertTrue(exception.getMessage().contains("castVoteFailed"));
 
     }
 
@@ -292,7 +295,7 @@ public class VoterServiceTest {
             voterService.castBallot(ballotDto)
         );
         org.junit.jupiter.api.Assertions.assertTrue(
-            exception.getMessage().contains("Option ciphertext components must be positive")
+            exception.getMessage().contains("invalidCiphertext")
         );
     }
 
@@ -308,7 +311,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.validateVoterFingerprint(VALID_FINGERPRINT)
         );
-        assertEquals("Election is already closed", exception.getMessage());
+        assertEquals("electionClosed", exception.getMessage());
     }
 
     @Test
@@ -324,7 +327,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.castBallot(ballotDto)
         );
-        assertEquals("Election is already closed", exception.getMessage());
+        assertEquals("electionClosed", exception.getMessage());
     }
 
     @Test
@@ -344,7 +347,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.castBallot(ballotDto)
         );
-        assertTrue(exception.getMessage().contains("Duplicate ID found in request"));
+        assertTrue(exception.getMessage().contains("duplicateOptionId"));
     }
 
     @Test
@@ -367,7 +370,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.castBallot(ballotDto)
         );
-        assertEquals("The questions provided do not match the election.", exception.getMessage());
+        assertEquals("questionsMismatch", exception.getMessage());
     }
 
     @Test
@@ -390,7 +393,7 @@ public class VoterServiceTest {
         ValidationException exception = assertThrows(ValidationException.class, () ->
             voterService.castBallot(ballotDto)
         );
-        assertEquals("The questions provided do not match the election.", exception.getMessage());
+        assertEquals("questionsMismatch", exception.getMessage());
     }
 
 

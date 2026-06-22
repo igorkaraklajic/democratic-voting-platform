@@ -92,14 +92,14 @@
               <p v-if="hasDuplicateOptions(question)" class="error-text">
                 ⚠
                 <span class="helper-text" style="font-style: italic;">
-                  {{ t('createElection.duplicateOption', 'Duplicate options are not recommended. Please check your selection.') }}
+                  {{ t('createElection.duplicateOption') }}
                 </span>
               </p>
 
               <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
                 <Button @click="addOption(qIndex)" type="button" class="btn-secondary btn-small add-option-btn" :label="t('createElection.addOption')" />
                 <span class="helper-text" style="font-style: italic;">
-                  {{ t('createElection.abstainFinePrint', 'Additionally the option to abstain will be included') }}
+                  {{ t('createElection.abstainFinePrint') }}
                 </span>
               </div>
             </div>
@@ -203,7 +203,7 @@
 
     <div class="form-section">
       <div class="button-container">
-        <Button @click="home" class="btn-primary" label="Back" />
+        <Button @click="home" class="btn-primary" :label="t('createElection.back')" />
 
         <!-- Save election Button, checked that can only be pressed once -->
         <Button
@@ -211,7 +211,7 @@
           class="btn-primary"
           :disabled="isSaving"
           :class="{ 'btn-disabled': isSaving }"
-          :label="isSaving ? 'Saving...' : isEditMode ? t('createElection.update') : t('createElection.save')"
+          :label="isSaving ? t('createElection.saving') : isEditMode ? t('createElection.update') : t('createElection.save')"
         />
       </div>
     </div>
@@ -612,12 +612,12 @@ const formatErrorMessage = (errorStr) => {
     const questionNumber = match ? parseInt(match[1]) + 1 : "";
 
     if (lowerError.includes(".text")) {
-      return `Question ${questionNumber}: Question text cannot be empty.`;
+      return t("createElection.errors.questionText", { number: questionNumber });
     }
     if (lowerError.includes(".options")) {
-      return `Question ${questionNumber}: Answer options must be provided.`;
+      return t("createElection.errors.questionOptions", { number: questionNumber });
     }
-    return `Error with question ${questionNumber}.`;
+    return t("createElection.errors.questionGeneric", { number: questionNumber });
   }
 
   return errorStr;

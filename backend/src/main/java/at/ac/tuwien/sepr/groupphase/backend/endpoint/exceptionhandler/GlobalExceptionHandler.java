@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.endpoint.exceptionhandler;
 
+import at.ac.tuwien.sepr.groupphase.backend.exception.BackendErrorCodes;
 import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.PasswordPolicyViolationException;
@@ -45,7 +46,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = {NotFoundException.class})
     protected ResponseEntity<Object> handleNotFound(RuntimeException ex, WebRequest request) {
         log.warn("Returning 404 Not Found: {}", ex.getMessage());
-        return handleExceptionInternal(ex, ex.getMessage(), new HttpHeaders(), HttpStatus.NOT_FOUND, request);
+        return handleExceptionInternal(ex, Map.of("message", ex.getMessage()), new HttpHeaders(), HttpStatus.NOT_FOUND, request);
     }
 
     @ExceptionHandler(value = {DuplicateEmailException.class})
@@ -63,7 +64,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = {BadCredentialsException.class})
     protected ResponseEntity<Object> handleBadCredentials(BadCredentialsException ex, WebRequest request) {
         log.warn("Returning 401 Unauthorized for rejected authentication attempt: {}", ex.getMessage());
-        return handleExceptionInternal(ex, "Username or password is incorrect", new HttpHeaders(), HttpStatus.UNAUTHORIZED, request);
+        return handleExceptionInternal(ex, Map.of("message", ex.getMessage()), new HttpHeaders(), HttpStatus.UNAUTHORIZED, request);
     }
 
     @ExceptionHandler(value = {ValidationException.class})
@@ -91,7 +92,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = {DataIntegrityViolationException.class})
     protected ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException ex, WebRequest request) {
         log.error("Returning 400 Bad Request after database integrity violation", ex);
-        return handleExceptionInternal(ex, Map.of("errors", List.of("Database constraint violation")), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+        return handleExceptionInternal(ex, Map.of("errors", List.of(BackendErrorCodes.DATABASE_CONSTRAINT)), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
 
@@ -106,11 +107,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<String> errors = ex.getBindingResult()
             .getFieldErrors()
             .stream()
-            .map(err -> err.getField() + " " + err.getDefaultMessage())
+            .map(err -> err.getDefaultMessage())
             .collect(Collectors.toList());
 
         log.warn("Returning {} for invalid request body with {} field errors", status.value(), errors.size());
-        ValidationErrorRestDto dto = new ValidationErrorRestDto("Validation failed", errors);
+        ValidationErrorRestDto dto = new ValidationErrorRestDto(BackendErrorCodes.VALIDATION_FAILED, errors);
         return new ResponseEntity<>(dto, headers, status);
     }
 }

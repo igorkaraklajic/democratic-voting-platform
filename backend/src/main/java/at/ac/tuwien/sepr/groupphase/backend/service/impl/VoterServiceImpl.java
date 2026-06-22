@@ -14,9 +14,11 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.EncryptedVoteEntity;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Question;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
+import at.ac.tuwien.sepr.groupphase.backend.exception.BackendErrorCodes;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.OptionRepository;
+import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ZkpVerificationService;
 import at.ac.tuwien.sepr.groupphase.backend.service.VoterService;
@@ -44,6 +46,7 @@ public class VoterServiceImpl implements VoterService {
     private final VoterRepository voterRepository;
     private final ZkpVerificationService zkpVerificationService;
     private final OptionRepository optionRepository;
+    private final UserRepository userRepository;
 
     private final EncryptedBallotEntityRepository encryptedBallotEntityRepository;
 
@@ -51,11 +54,13 @@ public class VoterServiceImpl implements VoterService {
         VoterRepository voterRepository,
         EncryptedBallotEntityRepository encryptedBallotEntityRepository,
         ZkpVerificationService zkpVerificationService,
-        OptionRepository optionRepository) {
+        OptionRepository optionRepository,
+        UserRepository userRepository) {
         this.optionRepository = optionRepository;
         this.voterRepository = voterRepository;
         this.zkpVerificationService = zkpVerificationService;
         this.encryptedBallotEntityRepository = encryptedBallotEntityRepository;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -64,17 +69,17 @@ public class VoterServiceImpl implements VoterService {
         log.trace("validateVoterFingerprint(fingerprintPresent={})", fingerprint != null && !fingerprint.isBlank());
 
         Voter voter = voterRepository.findByVoterFingerprint(fingerprint)
-            .orElseThrow(() -> new ValidationException("Voter not found"));
+            .orElseThrow(() -> new ValidationException(BackendErrorCodes.VOTER_NOT_FOUND));
 
         if (voter.getStatus().equals(VoterStatus.VOTED)) {
             log.warn("Rejected voter validation because voterId={} already voted", voter.getId());
-            throw new ValidationException("Voter has already voted for this election");
+            throw new ValidationException(BackendErrorCodes.VOTER_ALREADY_VOTED);
         }
 
         Election election = voter.getElection();
 
         if (!election.getStatus().equals(ElectionStatus.ACTIVE)) {
-            throw new ValidationException("Election is already closed");
+            throw new ValidationException(BackendErrorCodes.ELECTION_CLOSED);
         }
 
         String sessionToken = java.util.UUID.randomUUID().toString();
@@ -89,6 +94,15 @@ public class VoterServiceImpl implements VoterService {
                 .toList()))
             .toList();
 
+        String language = "en";
+        Long creatorId = election.getCreatorId();
+        if (creatorId != null) {
+            language = userRepository.findById(creatorId)
+                .map(creator -> creator.getLanguage())
+                .filter(lang -> lang != null && !lang.isBlank())
+                .orElse("en");
+        }
+
         log.info("Created voting session for voterId={} electionId={}", voter.getId(), election.getId());
         return new VoterValidationResponseDto(
             sessionToken,
@@ -99,7 +113,8 @@ public class VoterServiceImpl implements VoterService {
             election.getStartAt(),
             election.getEndAt(),
             election.getPublicKey(),
-            questionDto
+            questionDto,
+            language
         );
     }
 
@@ -113,27 +128,27 @@ public class VoterServiceImpl implements VoterService {
 
         if (toVote.voterToken() == null || toVote.voterToken().isBlank()) {
             log.warn("Rejected ballot for electionId={} because no voting token was provided", toVote.electionId());
-            throw new ValidationException("Invalid session: No voting token provided.");
+            throw new ValidationException(BackendErrorCodes.INVALID_SESSION);
         }
 
-        Voter voter = voterRepository.findByVotingToken(toVote.voterToken()).orElseThrow(() -> new ValidationException("Invalid or expired voting token"));
+        Voter voter = voterRepository.findByVotingToken(toVote.voterToken()).orElseThrow(() -> new ValidationException(BackendErrorCodes.INVALID_TOKEN));
         if (voter.getTokenExpiry() == null || voter.getTokenExpiry().isBefore(OffsetDateTime.now())) {
             voter.setVotingToken(null);
             voter.setTokenExpiry(null);
             voterRepository.save(voter);
             log.warn("Rejected ballot for electionId={} because voting session expired", toVote.electionId());
-            throw new ValidationException("Your voting session has expired. Please reload the link from your email.");
+            throw new ValidationException(BackendErrorCodes.SESSION_EXPIRED);
         }
 
         if (!voter.getStatus().equals(VoterStatus.INVITED)) {
             log.warn("Rejected ballot for electionId={} with voter status={}", toVote.electionId(), voter.getStatus());
-            throw new ValidationException("Vote has already been cast.");
+            throw new ValidationException(BackendErrorCodes.ALREADY_VOTED);
         }
 
         Election election = voter.getElection();
 
         if (!election.getStatus().equals(ElectionStatus.ACTIVE)) {
-            throw new ValidationException("Election is already closed");
+            throw new ValidationException(BackendErrorCodes.ELECTION_CLOSED);
         }
 
         List<QuestionBallotDto> questions = toVote.questions();
@@ -142,7 +157,7 @@ public class VoterServiceImpl implements VoterService {
         Set<Long> dtoIds = new HashSet<>();
         for (QuestionBallotDto questionDto : questions) {
             if (!dtoIds.add(questionDto.questionId())) {
-                throw new ValidationException("Duplicate ID found in request: " + questionDto.questionId());
+                throw new ValidationException(BackendErrorCodes.DUPLICATE_OPTION_ID);
             }
         }
 
@@ -152,7 +167,7 @@ public class VoterServiceImpl implements VoterService {
         }
 
         if (dtoIds.size() != electionIds.size() || !electionIds.containsAll(dtoIds)) {
-            throw new ValidationException("The questions provided do not match the election.");
+            throw new ValidationException(BackendErrorCodes.QUESTIONS_MISMATCH);
         }
 
 
@@ -172,14 +187,14 @@ public class VoterServiceImpl implements VoterService {
             BigInteger computedY = BigInteger.ONE;
             for (OptionBallotDto option : question.options()) {
                 if (!zkpVerificationService.verifyGeneralizedDisjunctiveZkp(bigIntElectionId, option.x(), option.y(), option.disjunctiveZkp(), h, 0, 1)) {
-                    errors.add("Disjunctive Zero Knowledge Proof could not be verified.");
+                    errors.add(BackendErrorCodes.ZKP_DISJUNCTIVE_FAILED);
                 }
 
                 BigInteger optX = new BigInteger(option.x());
                 BigInteger optY = new BigInteger(option.y());
 
                 if (optX.signum() <= 0 || optY.signum() <= 0) {
-                    errors.add("Option ciphertext components must be positive.");
+                    errors.add(BackendErrorCodes.INVALID_CIPHERTEXT);
                     continue;
                 }
 
@@ -192,21 +207,21 @@ public class VoterServiceImpl implements VoterService {
                 BigInteger overallY = new BigInteger(question.overallZkp().y());
 
                 if (overallX.signum() <= 0 || overallY.signum() <= 0) {
-                    errors.add("Overall ciphertext components must be positive.");
+                    errors.add(BackendErrorCodes.OVERALL_CIPHERTEXT_INVALID);
                 } else if (!computedX.equals(overallX) || !computedY.equals(overallY)) {
-                    errors.add("Overall Zero Knowledge Proof is not just all options multiplied");
+                    errors.add(BackendErrorCodes.OVERALL_ZKP_MISMATCH);
                 }
 
                 //for single choice its 1L
                 if (!zkpVerificationService.verifyOverallZkp(bigIntElectionId, question.overallZkp(), h, 1L)) {
-                    errors.add("Overall Zero Knowledge Proof could not be verified.");
+                    errors.add(BackendErrorCodes.OVERALL_ZKP_FAILED);
                 }
             } else if (Objects.equals(question.questionType(), "MULTIPLE_CHOICE")) {
                 if (!zkpVerificationService.verifyOverallProofEmptyBallot(bigIntElectionId, question.blankProof(), question.overallZkp(), h, question.questionMin(), question.questionMax())) {
-                    errors.add("Disjunctive Zero Knowledge Proof could not be verified.");
+                    errors.add(BackendErrorCodes.ZKP_DISJUNCTIVE_FAILED);
                 }
                 if (!zkpVerificationService.verifyBlankProof(bigIntElectionId, question.blankProof(), h)) {
-                    errors.add("Blank Proof could not be verified.");
+                    errors.add(BackendErrorCodes.BLANK_PROOF_FAILED);
                 }
             }
 
@@ -223,7 +238,7 @@ public class VoterServiceImpl implements VoterService {
 
         if (!errors.isEmpty()) {
             log.warn("Rejected ballot for electionId={} with {} validation errors", election.getId(), errors.size());
-            throw new ValidationListException("Casting the Vote Failed", errors);
+            throw new ValidationListException(BackendErrorCodes.CAST_VOTE_FAILED, errors);
         }
 
         ballotEntity.setVotes(voteList);

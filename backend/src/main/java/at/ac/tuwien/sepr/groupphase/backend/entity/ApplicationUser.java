@@ -42,6 +42,10 @@ public class ApplicationUser {
 
     private LocalDateTime lockedUntil;
 
+    /// Preferred UI language of the user (e.g. "en", "de", "zh"); used to localize outgoing mails.
+    /// Nullable so the column can be added to existing rows; null is treated as English.
+    private String language = "en";
+
     //constructors
     public ApplicationUser() {
     }
@@ -109,11 +113,22 @@ public class ApplicationUser {
         this.lockedUntil = lockedUntil;
     }
 
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
+    }
+
     @PrePersist
     @PreUpdate
     private void ensureDefaults() {
         if (failedLoginAttempts == null) {
             failedLoginAttempts = 0;
+        }
+        if (language == null) {
+            language = "en";
         }
     }
 }

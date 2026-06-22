@@ -1,20 +1,20 @@
 <template>
   <div class="auth-page">
     <div class="auth-card">
-      <p class="eyebrow">Verify your Account</p>
-      <h1 id="verification-heading">{{ t("verification.title", "Enter Verification Code") }}</h1>
+      <p class="eyebrow">{{ t("verification.eyebrow") }}</p>
+      <h1 id="verification-heading">{{ t("verification.title") }}</h1>
 
       <form class="verification-form" @submit.prevent="handleVerify">
         <div class="field">
-          <label for="code">{{ t("verification.codeLabel", "Verification Code") }}</label>
-          <InputText id="code" v-model="verificationCode" type="text" :placeholder="t('verification.codePlaceholder', 'Enter your code')" required autofocus />
+          <label for="code">{{ t("verification.codeLabel") }}</label>
+          <InputText id="code" v-model="verificationCode" type="text" :placeholder="t('verification.codePlaceholder')" required autofocus />
         </div>
 
         <Button
           id="verification-submit"
           class="btn-primary"
           type="submit"
-          :label="isLoading ? t('verification.submitLoading', 'Verifying...') : t('verification.submit', 'Verify')"
+          :label="isLoading ? t('verification.submitLoading') : t('verification.submit')"
           :loading="isLoading"
         />
       </form>
@@ -28,21 +28,21 @@
           type="button"
           class="link-btn"
           text
-          :label="t('verification.noEmail', 'Didn\'t receive an email?')"
+          :label="t('verification.noEmail')"
           @click="showResendForm = true"
         />
 
         <form v-else id="verification-resend-form" class="resend-form" @submit.prevent="handleResendEmail">
           <div class="field">
-            <label for="resend-email">{{ t("verification.emailLabel", "Email Address") }}</label>
-            <InputText id="resend-email" v-model="resendEmail" type="email" :placeholder="t('verification.emailPlaceholder', 'Enter your email')" required />
+            <label for="resend-email">{{ t("verification.emailLabel") }}</label>
+            <InputText id="resend-email" v-model="resendEmail" type="email" :placeholder="t('verification.emailPlaceholder')" required />
           </div>
 
           <Button
             id="verification-resend-submit"
             class="btn-primary"
             type="submit"
-            :label="isResending ? t('verification.resendLoading', 'Sending...') : t('verification.resendSubmit', 'Resend Code')"
+            :label="isResending ? t('verification.resendLoading') : t('verification.resendSubmit')"
             :loading="isResending"
           />
 
@@ -51,7 +51,7 @@
       </div>
 
       <div class="footer-links">
-        <RouterLink id="verification-back-link" to="/">{{ t("verification.back", "Back") }}</RouterLink>
+        <RouterLink id="verification-back-link" to="/">{{ t("verification.back") }}</RouterLink>
       </div>
     </div>
   </div>
@@ -94,7 +94,7 @@ const handleVerify = async () => {
 
     router.push({ name: "home" });
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : "Verification failed";
+    errorMessage.value = error instanceof Error ? error.message : t("verification.verificationFailed");
   } finally {
     isLoading.value = false;
   }
@@ -115,10 +115,10 @@ const handleResendEmail = async () => {
       body: JSON.stringify({ email }),
     });
 
-    resendSuccessMessage.value = t("verification.resendSuccess", "Code sent successfully!");
+    resendSuccessMessage.value = t("verification.resendSuccess");
     resendEmail.value = "";
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : "Failed to resend code";
+    errorMessage.value = error instanceof Error ? error.message : t("verification.resendFailed");
   } finally {
     isResending.value = false;
   }

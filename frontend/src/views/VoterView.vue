@@ -24,7 +24,7 @@
               <div v-for="(option, oIndex) in selectableOptions(question)" :key="option.id" class="option-row">
                 <RadioButton v-if="question.type === 'SINGLE_CHOICE'" :inputId="`q-${qIndex}-${oIndex}`" :name="`question-${qIndex}`" :value="option.id" v-model="answers[qIndex]" />
                 <Checkbox v-else :inputId="`q-${qIndex}-${oIndex}`" :value="option.id" v-model="answers[qIndex]" @change="handleSelection(question, qIndex)" />
-                <label :for="`q-${qIndex}-${oIndex}`">{{ option.text }}</label>
+                <label :for="`q-${qIndex}-${oIndex}`">{{ optionLabel(option) }}</label>
               </div>
 
               <button
@@ -64,10 +64,21 @@
       </form>
     </div>
 
+    <div v-else-if="errorMessage || errorSubtitle || errorMessageArray.length > 0" class="auth-card">
+      <p class="eyebrow">{{ t("common.brand") }}</p>
+      <div v-if="errorMessageArray.length > 0" class="error-list">
+        <p v-for="(err, index) in errorMessageArray" :key="index" class="error-message">
+          {{ t(err.key, err.params) }}
+        </p>
+      </div>
+      <p v-if="errorMessage" class="error-message-title">{{ errorMessage }}</p>
+      <p v-if="errorSubtitle" class="error-message-subtitle">{{ errorSubtitle }}</p>
+    </div>
+
     <div v-if="isSubmitting" class="loading-overlay">
       <div class="loading-spinner-box">
         <div class="spinner"></div>
-        <p class="loading-text">Ballot is being encrypted...</p>
+        <p class="loading-text">{{ t("voter.ballotEncrypting") }}</p>
       </div>
     </div>
 
@@ -92,6 +103,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
 import { useApi } from "@/composables/useApi";
+import { i18n } from "@/i18n";
 import Button from "primevue/button";
 import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
@@ -149,6 +161,20 @@ function formatQuestionType(type) {
 
 function hasOptions(question) {
   return Array.isArray(question.options) && question.options.length > 0;
+}
+
+function optionLabel(option) {
+  return option.text === EMPTY_BALLOT_OPTION_TEXT ? t("voter.abstain") : option.text;
+}
+
+// Voters have no language selector, so the voter UI follows the election's language.
+// Set the global locale (like SettingsStore) so the thank-you page inherits it too.
+function applyElectionLanguage(language) {
+  const map = { en: "en", de: "de", zh: "ch", ch: "ch" };
+  const target = map[(language || "").toLowerCase()];
+  if (target) {
+    i18n.global.locale.value = target;
+  }
 }
 
 function getEmptyBallotOption(question) {
@@ -486,7 +512,7 @@ async function submitVote() {
   clearErrorMessage();
 
   if (!election.value?.publicKey) {
-    setErrorMessage("Loading encryption parameters, please wait and try again.");
+    setErrorMessage(t("voter.loadingEncryptionParams"));
     isSubmitting.value = false;
     return;
   }
@@ -508,7 +534,7 @@ async function submitVote() {
 
     navigateToThankYou();
   } catch (error) {
-    handleRequestError(error, "submit vote failed");
+    handleRequestError(error, t("voter.submitFailed"));
   } finally {
     isSubmitting.value = false;
   }
@@ -529,6 +555,7 @@ onMounted(async () => {
     });
 
     sessionToken.value = response.voterToken;
+    applyElectionLanguage(response.language);
     election.value = {
       id: response.id,
       title: response.title,
@@ -551,7 +578,7 @@ onMounted(async () => {
       return;
     }
 
-    setErrorMessage(error.message || "Validation failed.");
+    setErrorMessage(error.message || t("voter.validationFailed"));
   }
 });
 </script>

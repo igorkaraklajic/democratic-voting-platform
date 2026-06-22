@@ -7,6 +7,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.create.QuestionCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.TransferCreateDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
+import at.ac.tuwien.sepr.groupphase.backend.exception.BackendErrorCodes;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionValidator;
 import org.jsoup.Jsoup;
@@ -31,7 +32,7 @@ public class ElectionValidatorImpl implements ElectionValidator {
     public void validateForCreate(ElectionCreateDto dto) throws ValidationListException {
         log.trace("validate(dtoPresent={})", dto != null);
         if (dto == null) {
-            throw new ValidationListException("Election data cannot be empty", null);
+            throw new ValidationListException(BackendErrorCodes.ELECTION_DATA_EMPTY, null);
         }
         // The public key is the only create-only field and is already enforced by @NotEmpty bean
         // validation; everything else shares the same domain rules as an update.
@@ -41,7 +42,7 @@ public class ElectionValidatorImpl implements ElectionValidator {
 
     public void validateForUpdate(ElectionUpdateDto dto) throws ValidationListException {
         if (dto == null) {
-            throw new ValidationListException("Election data cannot be empty", null);
+            throw new ValidationListException(BackendErrorCodes.ELECTION_DATA_EMPTY, null);
         }
         validateCommon(dto.title(), dto.description(), dto.startAt(), dto.endAt(),
             dto.questions(), dto.customMail(), dto.transfers());
@@ -69,7 +70,7 @@ public class ElectionValidatorImpl implements ElectionValidator {
 
         if (!validationErrors.isEmpty()) {
             log.warn("Election validation failed with {} errors", validationErrors.size());
-            throw new ValidationListException("Error during Validation of Election Data", validationErrors);
+            throw new ValidationListException(BackendErrorCodes.ELECTION_VALIDATION_FAILED, validationErrors);
         }
     }
 
@@ -80,11 +81,11 @@ public class ElectionValidatorImpl implements ElectionValidator {
         OffsetDateTime now = OffsetDateTime.now();
 
         if (startAt != null && startAt.isBefore(now)) {
-            validationErrors.add("Election start date cannot be in the past");
+            validationErrors.add(BackendErrorCodes.ELECTION_START_IN_PAST);
         }
 
         if (endAt != null && startAt != null && endAt.isBefore(startAt)) {
-            validationErrors.add("Election end date must be after the start date");
+            validationErrors.add(BackendErrorCodes.ELECTION_END_BEFORE_START);
         }
     }
 
@@ -119,9 +120,9 @@ public class ElectionValidatorImpl implements ElectionValidator {
 
         if (election.getStatus().equals(ElectionStatus.ACTIVE)) {
             List<String> validationErrors = new ArrayList<>();
-            validationErrors.add("Active election cannot be deleted");
+            validationErrors.add(BackendErrorCodes.ELECTION_ACTIVE_DELETE);
             log.warn("Rejected delete validation for active election id={}", election.getId());
-            throw new ValidationListException("Active election cannot be deleted", validationErrors);
+            throw new ValidationListException(BackendErrorCodes.ELECTION_ACTIVE_DELETE, validationErrors);
         }
     }
 
@@ -157,7 +158,7 @@ public class ElectionValidatorImpl implements ElectionValidator {
 
         boolean hasNoOverlap = Collections.disjoint(fromEmails, toEmails);
         if (!hasNoOverlap) {
-            validationErrors.add("Election has transitive transfers present");
+            validationErrors.add(BackendErrorCodes.ELECTION_TRANSITIVE_TRANSFER);
         }
     }
 }

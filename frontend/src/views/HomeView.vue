@@ -46,7 +46,7 @@
                   {{ election.title ?? election.name }}
                 </router-link>
               </h2>
-              <span class="status-pill" :class="statusClass(election.status)">{{ election.status ?? t("home.unknownStatus") }}</span>
+              <span class="status-pill" :class="statusClass(election.status)">{{ statusLabel(election.status) }}</span>
             </div>
             <p class="election-description">{{ election.description || t("home.noDescription") }}</p>
           </div>
@@ -108,6 +108,19 @@ const filteredElections = computed(() => {
     return title.includes(query) || description.includes(query) || status.includes(query);
   });
 });
+
+const statusLabel = (status) => {
+  switch (String(status ?? "").toUpperCase()) {
+    case "ACTIVE":
+      return t("common.states.active");
+    case "CLOSED":
+      return t("common.states.closed");
+    case "SCHEDULED":
+      return t("common.states.scheduled");
+    default:
+      return t("common.states.unknown");
+  }
+};
 
 const statusClass = (status) => {
   const normalizedStatus = (status ?? "").toLowerCase();

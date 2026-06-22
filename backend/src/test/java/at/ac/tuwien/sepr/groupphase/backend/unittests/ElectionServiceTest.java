@@ -119,7 +119,7 @@ public class ElectionServiceTest {
     public void givenStartDateInPast_whenCreateElection_thenThrowsValidationListException() {
         ValidationListException ex = assertThrows(ValidationListException.class,
             () -> electionService.createElection(anElection().withStartAt(OffsetDateTime.now().minusHours(1)).build(), CREATOR_EMAIL));
-        assertTrue(ex.errors().stream().anyMatch(e -> e.contains("past")));
+        assertTrue(ex.errors().stream().anyMatch(e -> e.contains("electionStartInPast")));
         assertEquals(0, electionRepository.count());
     }
 
@@ -130,7 +130,7 @@ public class ElectionServiceTest {
                 .withStartAt(OffsetDateTime.now().plusHours(2))
                 .withEndAt(OffsetDateTime.now().plusHours(1))
                 .build(), CREATOR_EMAIL));
-        assertTrue(ex.errors().stream().anyMatch(e -> e.contains("end date must be after the start date")));
+        assertTrue(ex.errors().stream().anyMatch(e -> e.contains("electionEndBeforeStart")));
         assertEquals(0, electionRepository.count());
     }
 

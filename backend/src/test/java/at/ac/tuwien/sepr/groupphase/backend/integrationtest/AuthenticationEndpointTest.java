@@ -169,7 +169,7 @@ public class AuthenticationEndpointTest {
 
         assertAll(
             () -> assertEquals(HttpStatus.UNAUTHORIZED.value(), response.getStatus()),
-            () -> assertEquals("Username or password is incorrect", response.getContentAsString())
+            () -> assertTrue(response.getContentAsString().contains("credentialsIncorrect"))
         );
     }
 

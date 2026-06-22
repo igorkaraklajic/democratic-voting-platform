@@ -23,7 +23,7 @@
           <h2 class="election-title">{{ election.title }}</h2>
           <p class="election-description">{{ election.description || t("home.noDescription") }}</p>
           <div class="meta-row">
-            <span class="status-pill">{{ election.status }}</span>
+            <span class="status-pill">{{ statusLabel(election.status) }}</span>
             <span v-if="election.endAt" class="meta-text">{{ formatDateTime(election.endAt) }}</span>
           </div>
         </div>
@@ -34,7 +34,7 @@
           <div class="form-actions">
             <button type="button" class="btn-secondary btn-small" @click.prevent="triggerFileUpload">
               <i class="pi pi-upload"></i>
-              {{ t('results.uploadKeyFile') }}
+              {{ t("results.uploadKeyFile") }}
             </button>
 
             <input
@@ -61,11 +61,11 @@
           <p class="election-description">{{ election.description || t("home.noDescription") }}</p>
           <div class="election-meta">
             <div class="meta-item">
-              <span class="meta-label">{{ t('results.startTime') }}</span>
+              <span class="meta-label">{{ t("results.startTime") }}</span>
               <span class="meta-value">{{ formatDateTime(election.startAt) }}</span>
             </div>
             <div class="meta-item">
-              <span class="meta-label">{{ t('results.endTime') }}</span>
+              <span class="meta-label">{{ t("results.endTime") }}</span>
               <span class="meta-value">{{ formatDateTime(election.endAt) }}</span>
             </div>
           </div>
@@ -74,11 +74,8 @@
         <div class="turnout-card">
           <div class="turnout-header">
             <div>
-              <h3>{{ t('results.voterTurnout') }}</h3>
-              <p>{{ t('results.voterTurnoutDescription', {
-                cast: getCastBallotCount(resultData),
-                eligible: getEligibleVoterCount(resultData),
-              }) }}</p>
+              <h3>{{ t("results.voterTurnout") }}</h3>
+              <p>{{ t("results.eligibleVotersCast", { cast: getCastBallotCount(resultData), eligible: getEligibleVoterCount(resultData) }) }}</p>
             </div>
 
             <div class="turnout-actions">
@@ -89,7 +86,7 @@
           <div
               class="turnout-progress"
               role="progressbar"
-              :aria-label="t('results.voterTurnoutAriaLabel', { turnout: formatVoterTurnout(getVoterTurnout(resultData)) })"
+              :aria-label="`${t('results.voterTurnout')} ${formatVoterTurnout(getVoterTurnout(resultData))}`"
               :aria-valuenow="getVoterTurnoutPercentage(getVoterTurnout(resultData))"
               aria-valuemin="0"
               aria-valuemax="100"
@@ -99,8 +96,8 @@
           </div>
 
           <div class="turnout-scale">
-            <span>{{ t('results.zeroPercent') }}</span>
-            <span>{{ t('results.hundredPercent') }}</span>
+            <span>0%</span>
+            <span>100%</span>
           </div>
         </div>
 
@@ -117,16 +114,16 @@
                 <!-- 1. The Header: Handles renaming ABSTAIN to Abstain -->
                 <div class="option-header">
                   <span class="option-text">
-                    {{ option.text === 'ABSTAIN' ? t('results.abstain') : option.text }}
+                    {{ option.text === 'ABSTAIN' ? t("results.abstain") : option.text }}
                   </span>
 
                   <span class="vote-count">
                     {{ option.numOfVotes }}
                     {{ option.text === 'ABSTAIN'
-                      ? (option.numOfVotes === 1 ? t('results.time') : t('results.times'))
-                      : (option.numOfVotes === 1 ? t('results.vote') : t('results.votes'))
+                      ? (option.numOfVotes === 1 ? t("results.timeCountSingular") : t("results.timeCountPlural"))
+                      : (option.numOfVotes === 1 ? t("results.voteCountSingular") : t("results.voteCountPlural"))
                     }}
-                  </span>
+</span>
                 </div>
 
                 <!-- 2. The Progress Bar: Only shows if the option is NOT 'ABSTAIN' -->
@@ -139,7 +136,7 @@
 
                 <!-- 3. The Percentage: Only shows if the option is NOT 'ABSTAIN' -->
                 <span v-if="option.text !== 'ABSTAIN'" class="percentage">
-                  {{ getSharePercentage(option.numOfVotes, question.options) }}%
+                  {{ getPercentage(option.numOfVotes, question.options) }}%
                 </span>
 
               </div>
@@ -147,31 +144,20 @@
 
 
             <div class="question-footer">
-              <span class="total-votes">
-                {{ t('results.totalVotes') }}: {{ getTotalVotes(question.options) }}
-              </span>
+              <span class="total-votes">{{ t("results.totalVotes") }} {{ getTotalVotes(question.options) }}</span>
             </div>
           </div>
         </div>
 
-        <Button
-          :label="t('results.downloadPdf')"
-          icon="pi pi-file-pdf"
-          severity="info"
-          :loading="isExportingPdf"
-          :disabled="isExportingPdf"
-          @click="handlePDFExport"
-        />
+        <div v-if="showRawData" class="raw-data-section">
+          <h3>{{ t("results.rawJsonData") }}</h3>
+          <pre>{{ resultText }}</pre>
+        </div>
+
+        <Button :label="t('results.downloadDraftPdf')" icon="pi pi-file-pdf" severity="info" @click="handlePDFExport"/>
 
         <ElectionPDFExporter ref="pdfExporterRef" :election="election" :resultData="resultData"/>
       </section>
-    </div>
-
-    <div v-if="isExportingPdf" class="pdf-loading-overlay">
-      <div class="pdf-loading-card">
-        <i class="pi pi-spin pi-spinner pdf-loading-spinner"></i>
-        <p class="pdf-loading-text">Generating PDF…</p>
-      </div>
     </div>
   </div>
 </template>
@@ -196,6 +182,25 @@ const {apiFetch} = useApi();
 const route = useRoute();
 const keyStore = useElectionPrivateKeyStore();
 
+const statusLabel = (status) => {
+  switch (String(status ?? "").toUpperCase()) {
+    case "ACTIVE":
+      return t("common.states.active");
+    case "CLOSED":
+      return t("common.states.closed");
+    case "SCHEDULED":
+      return t("common.states.scheduled");
+    default:
+      return t("common.states.unknown");
+  }
+};
+
+const formatQuestionType = (type) => {
+  if (type === "SINGLE_CHOICE") return t("common.questionTypes.singleChoice");
+  if (type === "MULTIPLE_CHOICE") return t("common.questionTypes.multipleChoice");
+  return t("common.questionTypes.unknown");
+};
+
 const election = ref(null);
 const loading = ref(true);
 const loadError = ref("");
@@ -211,12 +216,6 @@ const isReadingFile = ref(false);
 //=================
 // Functions
 //=================
-function formatQuestionType(type) {
-  if (type === "SINGLE_CHOICE") return t("common.questionTypes.singleChoice");
-  if (type === "MULTIPLE_CHOICE") return t("common.questionTypes.multipleChoice");
-  return t("common.questionTypes.unknown");
-}
-
 function formatDateTime(value) {
   if (!value) return "";
   const date = new Date(value);
@@ -231,19 +230,9 @@ function formatDateTime(value) {
 }
 
 const pdfExporterRef = ref(null);
-const isExportingPdf = ref(false);
-const handlePDFExport = async () => {
-  if (!pdfExporterRef.value || isExportingPdf.value) {
-    return;
-  }
-
-  isExportingPdf.value = true;
-  try {
-    await pdfExporterRef.value.triggerDownload();
-  } catch (error) {
-    console.error("Error while generating PDF:", error);
-  } finally {
-    isExportingPdf.value = false;
+const handlePDFExport = () => {
+  if (pdfExporterRef.value) {
+    pdfExporterRef.value.triggerDownload();
   }
 };
 
@@ -382,15 +371,8 @@ function decryptTallyValue(option, privateKey, fallbackLimit) {
 
   const {c1, c2} = getOptionCiphertext(option);
 
-  if (c1 === null || c2 === null) {
-    if (option.numOfVotes !== undefined && option.numOfVotes !== null && Number.isFinite(Number(option.numOfVotes))) {
-      return Number(option.numOfVotes);
-    }
-    return null;
-  }
-
-  if (privateKey === null) {
-    return null;
+  if (c1 === null || c2 === null || privateKey === null) {
+    return option.numOfVotes ?? null;
   }
 
   const p = CryptoConstants.P;
@@ -529,12 +511,6 @@ async function fetchResults({preserveResult = false} = {}) {
     const secretKeyPayload = parseSecretKeyInput(secretKeyText.value);
     const privateKey = getPrivateKeyFromSecret(parseSecretKeyInput(secretKeyText.value)) ?? getPrivateKeyFromSecret(keyStore.privateKey);
 
-    if (privateKey === null) {
-      resultError.value = t("results.invalidKeyFormat");
-      isSubmitting.value = false;
-      return;
-    }
-
     const payload = {
       creatorId: election.value.creatorId,
       electionId: election.value.id,
@@ -552,39 +528,8 @@ async function fetchResults({preserveResult = false} = {}) {
     const parsedData = typeof data === "string" ? JSON.parse(data) : data;
     const fallbackLimit = Number(election.value.voterCount ?? election.value.voters?.length ?? election.value.maxVotes ?? 1000);
 
-    //this is a check if key correct
-    const normalizedData = normalizeResultsPayload(parsedData, privateKey, fallbackLimit);
-    let totalOptionsChecked = 0;
-    let failedDecryptions = 0;
-
-    if (normalizedData && Array.isArray(normalizedData.questions)) {
-      normalizedData.questions.forEach(question => {
-        if (Array.isArray(question.options)) {
-          question.options.forEach(option => {
-            const c1 = option.c1 ?? option.cypherX ?? option.x ?? option.C1 ?? option.ciphertext?.c1 ?? option.ciphertext?.x;
-            const c2 = option.c2 ?? option.cypherY ?? option.y ?? option.C2 ?? option.ciphertext?.c2 ?? option.ciphertext?.y;
-
-
-            if (c1 !== undefined && c2 !== undefined && c1 !== null && c2 !== null) {
-              totalOptionsChecked++;
-              if (option.numOfVotes === null) {
-                failedDecryptions++;
-              }
-            }
-          });
-        }
-      });
-    }
-
-
-    if (totalOptionsChecked > 0 && failedDecryptions === totalOptionsChecked) {
-      resultError.value = t("results.wrongKey");
-      resultData.value = null; // Bleibt auf der Formular-Seite
-    } else {
-      resultText.value = JSON.stringify(parsedData, null, 2);
-      resultData.value = normalizedData;
-    }
-
+    resultText.value = JSON.stringify(parsedData, null, 2);
+    resultData.value = normalizeResultsPayload(parsedData, privateKey, fallbackLimit);
   } catch (error) {
     console.error("Error while fetching results:", error);
     resultError.value = t("results.fetchError");
@@ -607,14 +552,6 @@ function getPercentage(votes, options) {
   const maxVotes = Math.max(...validOptions.map(opt => opt.numOfVotes || 0));
   if (maxVotes === 0) return 0;
   return Math.round((votes / maxVotes) * 100);
-}
-
-// Share of all ballots cast for this question (sums to ~100% across options),
-// distinct from getPercentage() which scales the bar against the leading candidate.
-function getSharePercentage(votes, options) {
-  const total = getTotalVotes(options);
-  if (total === 0) return 0;
-  return Math.round((votes / total) * 100);
 }
 
 function toggleRawView() {
@@ -1178,37 +1115,5 @@ pre {
   .btn-secondary {
     width: 100%;
   }
-}
-
-.pdf-loading-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(13, 45, 58, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-}
-
-.pdf-loading-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 32px 40px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  box-shadow: 0 24px 48px rgba(15, 32, 44, 0.28);
-}
-
-.pdf-loading-spinner {
-  font-size: 2rem;
-  color: #0f5e79;
-}
-
-.pdf-loading-text {
-  margin: 0;
-  font-weight: 600;
-  color: #0d2d3a;
 }
 </style>

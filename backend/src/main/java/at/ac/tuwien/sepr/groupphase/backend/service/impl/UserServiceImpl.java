@@ -11,6 +11,7 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserRegistrationResponseDt
 import at.ac.tuwien.sepr.groupphase.backend.dto.login.UserResendCodeDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
+import at.ac.tuwien.sepr.groupphase.backend.exception.BackendErrorCodes;
 import at.ac.tuwien.sepr.groupphase.backend.exception.DuplicateEmailException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
@@ -106,27 +107,27 @@ public class UserServiceImpl implements UserService {
     public ApplicationUser findApplicationUserByEmail(String email) {
         log.trace("findApplicationUserByEmail(email={})", email);
         return userRepository.findByEmailIgnoreCase(normalizeEmail(email))
-            .orElseThrow(() -> new NotFoundException(String.format("Could not find the user with the email address %s", email)));
+            .orElseThrow(() -> new NotFoundException(BackendErrorCodes.USER_NOT_FOUND));
     }
 
     @Override
     public String login(UserLoginDto userLoginDto) {
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userLoginDto.getEmail()))
-            .orElseThrow(() -> new BadCredentialsException("Username or password is incorrect"));
+            .orElseThrow(() -> new BadCredentialsException(BackendErrorCodes.CREDENTIALS_INCORRECT));
         log.trace("login(email={})", applicationUser.getEmail());
         if (!isEnabled(applicationUser)) {
             log.warn("Rejected login for disabled account {}", applicationUser.getEmail());
-            throw new BadCredentialsException("Account has not been confirmed yet");
+            throw new BadCredentialsException(BackendErrorCodes.ACCOUNT_NOT_CONFIRMED);
         }
 
         if (isLocked(applicationUser)) {
             log.warn("Rejected login for locked account {}", applicationUser.getEmail());
-            throw new BadCredentialsException("Username or password is incorrect");
+            throw new BadCredentialsException(BackendErrorCodes.CREDENTIALS_INCORRECT);
         }
 
         if (!passwordEncoder.matches(userLoginDto.getPassword(), applicationUser.getPassword())) {
             recordFailedLogin(applicationUser);
-            throw new BadCredentialsException("Username or password is incorrect");
+            throw new BadCredentialsException(BackendErrorCodes.CREDENTIALS_INCORRECT);
         }
 
         resetLoginAttempts(applicationUser);
@@ -147,7 +148,7 @@ public class UserServiceImpl implements UserService {
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
             log.warn("Rejected duplicate registration for {}", email);
-            throw new DuplicateEmailException("An account with this e-mail address already exists");
+            throw new DuplicateEmailException(BackendErrorCodes.EMAIL_DUPLICATE);
         }
 
         passwordValidator.validatePassword(email, userRegistrationDto.password());
@@ -157,20 +158,20 @@ public class UserServiceImpl implements UserService {
         if (userName == null || userName.isEmpty()) {
             log.warn("Validation failed: Provided username for {} was empty or null", email);
             List<String> errors = new ArrayList<>();
-            errors.add("Username cannot be empty");
-            throw new ValidationListException("Validation failed", errors);
+            errors.add(BackendErrorCodes.USERNAME_EMPTY);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_FAILED, errors);
         }
 
         if (userName.length() > 20) {
             List<String> errors = new ArrayList<>();
-            errors.add("Username is too long (max 20 characters)");
-            throw new ValidationListException("Validation failed", errors);
+            errors.add(BackendErrorCodes.USERNAME_TOO_LONG);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_FAILED, errors);
         }
 
         if (userName.length() < 4) {
             List<String> errors = new ArrayList<>();
-            errors.add("Username is too short (min 4 characters)");
-            throw new ValidationListException("Validation failed", errors);
+            errors.add(BackendErrorCodes.USERNAME_TOO_SHORT);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_FAILED, errors);
         }
 
         ApplicationUser applicationUser = new ApplicationUser(email, userName, passwordEncoder.encode(userRegistrationDto.password()));
@@ -187,7 +188,7 @@ public class UserServiceImpl implements UserService {
             return new UserRegistrationResponseDto(savedUser.getId(), savedUser.getEmail(), savedUser.getUserName());
         } catch (DataIntegrityViolationException e) {
             log.warn("Rejected duplicate registration after database constraint violation for {}", email);
-            throw new DuplicateEmailException("An account with this e-mail address already exists");
+            throw new DuplicateEmailException(BackendErrorCodes.EMAIL_DUPLICATE);
         }
     }
 
@@ -197,18 +198,18 @@ public class UserServiceImpl implements UserService {
         log.trace("changePassword(email={})", creatorEmail);
 
         if (!Objects.equals(creatorEmail, changePwDto.email())) {
-            throw new ValidationListException("You dont have the rights to change the password of another account", new ArrayList<>());
+            throw new ValidationListException(BackendErrorCodes.PASSWORD_WRONG_OWNER, new ArrayList<>());
         }
 
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(changePwDto.email()))
-            .orElseThrow(() -> new ValidationListException("Username or password is incorrect", new ArrayList<>()));
+            .orElseThrow(() -> new ValidationListException(BackendErrorCodes.CREDENTIALS_INCORRECT, new ArrayList<>()));
 
         if (!isEnabled(applicationUser) || isLocked(applicationUser)) {
-            throw new ValidationListException("Username or password is incorrect", new ArrayList<>());
+            throw new ValidationListException(BackendErrorCodes.CREDENTIALS_INCORRECT, new ArrayList<>());
         }
 
         if (!passwordEncoder.matches(changePwDto.oldPassword(), applicationUser.getPassword())) {
-            throw new ValidationListException("Username or password is incorrect", new ArrayList<>());
+            throw new ValidationListException(BackendErrorCodes.CREDENTIALS_INCORRECT, new ArrayList<>());
         }
 
         passwordValidator.validatePassword(changePwDto.email(), changePwDto.newPassword());
@@ -223,7 +224,7 @@ public class UserServiceImpl implements UserService {
         log.trace("getUserName for user with email: {}", userMail);
 
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userMail))
-            .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + userMail));
+            .orElseThrow(() -> new UsernameNotFoundException(BackendErrorCodes.USER_NOT_FOUND));
 
         return new UserDto(
             applicationUser.getEmail(),
@@ -238,30 +239,30 @@ public class UserServiceImpl implements UserService {
 
 
         ApplicationUser applicationUser = userRepository.findByEmailIgnoreCase(normalizeEmail(userMail))
-            .orElseThrow(() -> new ValidationListException("user not found", new ArrayList<>()));
+            .orElseThrow(() -> new ValidationListException(BackendErrorCodes.USER_NOT_FOUND, new ArrayList<>()));
 
         if (!isEnabled(applicationUser) || isLocked(applicationUser)) {
             log.warn("Failed username change attempt: User {} is either disabled or locked", userMail);
-            throw new ValidationListException("Account is not active", new ArrayList<>());
+            throw new ValidationListException(BackendErrorCodes.ACCOUNT_NOT_ACTIVE, new ArrayList<>());
         }
 
         if (changeUserNameDto.userName() == null || changeUserNameDto.userName().isEmpty()) {
             log.warn("Validation failed: Provided username for {} was empty or null", userMail);
             List<String> errors = new ArrayList<>();
-            errors.add("Username cannot be empty");
-            throw new ValidationListException("Validation failed", errors);
+            errors.add(BackendErrorCodes.USERNAME_EMPTY);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_FAILED, errors);
         }
 
         if (changeUserNameDto.userName().length() > 20) {
             List<String> errors = new ArrayList<>();
-            errors.add("Username is too long (max 20 characters)");
-            throw new ValidationListException("Validation failed", errors);
+            errors.add(BackendErrorCodes.USERNAME_TOO_LONG);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_FAILED, errors);
         }
 
         if (changeUserNameDto.userName().length() < 4) {
             List<String> errors = new ArrayList<>();
-            errors.add("Username is too short (min 4 characters)");
-            throw new ValidationListException("Validation failed", errors);
+            errors.add(BackendErrorCodes.USERNAME_TOO_SHORT);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_FAILED, errors);
         }
 
         applicationUser.setUserName(changeUserNameDto.userName());
@@ -290,8 +291,8 @@ public class UserServiceImpl implements UserService {
 
         if (optionalCodeEntity.isEmpty()) {
             ArrayList<String> list = new ArrayList<>();
-            list.add("Code not found");
-            throw new ValidationListException("Validation of code failed: Code not found", list);
+            list.add(BackendErrorCodes.CODE_NOT_FOUND);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_CODE_FAILED, list);
         }
 
         VerificationCode codeEntity = optionalCodeEntity.get();
@@ -300,8 +301,8 @@ public class UserServiceImpl implements UserService {
         if (codeEntity.getExpiryDate().isBefore(now)) {
             verificationCodeRepository.deleteByExpiryDateBefore(now);
             ArrayList<String> list = new ArrayList<>();
-            list.add("Code expired");
-            throw new ValidationListException("Validation of code failed: Code expired", list);
+            list.add(BackendErrorCodes.CODE_EXPIRED);
+            throw new ValidationListException(BackendErrorCodes.VALIDATION_CODE_FAILED, list);
         }
 
         ApplicationUser user = userRepository.getReferenceById(codeEntity.getUserId());
@@ -309,8 +310,8 @@ public class UserServiceImpl implements UserService {
         if (isEnabled(user)) {
             verificationCodeRepository.deleteByUserId(user.getId());
             ArrayList<String> list = new ArrayList<>();
-            list.add("User is already verified");
-            throw new ValidationListException("User is already verified", list);
+            list.add(BackendErrorCodes.ALREADY_VERIFIED);
+            throw new ValidationListException(BackendErrorCodes.ALREADY_VERIFIED, list);
         }
 
         user.setEnabled(true);
@@ -334,8 +335,8 @@ public class UserServiceImpl implements UserService {
         if (isEnabled(applicationUser)) {
             verificationCodeRepository.deleteByUserId(applicationUser.getId());
             ArrayList<String> list = new ArrayList<>();
-            list.add("Account is already activated");
-            throw new ValidationListException("Account is already activated", list);
+            list.add(BackendErrorCodes.ALREADY_ACTIVATED);
+            throw new ValidationListException(BackendErrorCodes.ALREADY_ACTIVATED, list);
         }
 
         verificationCodeRepository.deleteByUserId(applicationUser.getId());
@@ -346,8 +347,8 @@ public class UserServiceImpl implements UserService {
         } catch (Exception e) {
             log.error("Could not resend account confirmation e-mail to {}", applicationUser.getEmail(), e);
             ArrayList<String> list = new ArrayList<>();
-            list.add("Could not resend email");
-            throw new ValidationListException("Resending Code failed", list);
+            list.add(BackendErrorCodes.EMAIL_RESEND_FAILED);
+            throw new ValidationListException(BackendErrorCodes.RESEND_FAILED, list);
         }
         log.info("Resent account confirmation e-mail to {}", applicationUser.getEmail());
         return new UserRegistrationResponseDto(applicationUser.getId(), applicationUser.getEmail(), applicationUser.getUserName());
@@ -413,5 +414,31 @@ public class UserServiceImpl implements UserService {
         SecureRandom random = new SecureRandom();
         int code = 100000 + random.nextInt(900000);
         return String.valueOf(code);
+    }
+
+    @Override
+    @Transactional
+    public void updatePreferredLanguage(String email, String languageTag) {
+        String normalized = normalizeLanguage(languageTag);
+        userRepository.findByEmailIgnoreCase(normalizeEmail(email)).ifPresent(user -> {
+            if (!normalized.equals(user.getLanguage())) {
+                user.setLanguage(normalized);
+                userRepository.save(user);
+            }
+        });
+    }
+
+    private static String normalizeLanguage(String languageTag) {
+        if (languageTag == null) {
+            return "en";
+        }
+        String tag = languageTag.trim().toLowerCase(Locale.ROOT);
+        if (tag.startsWith("de")) {
+            return "de";
+        }
+        if (tag.startsWith("zh") || tag.startsWith("ch")) {
+            return "zh";
+        }
+        return "en";
     }
 }
