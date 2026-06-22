@@ -18,6 +18,7 @@ import java.util.List;
  * @param endAt time at which election should stop
  * @param publicKey The ElGamal public key used by the frontend to encrypt choices
  * @param questions questions of the elections
+ * @param language the election's language ("en", "de", "zh") so the voter UI can match it
  */
 public record VoterValidationResponseDto(
     String voterToken,
@@ -29,6 +30,7 @@ public record VoterValidationResponseDto(
     OffsetDateTime endAt,
     @NotBlank(message = "Election public key must be provided for encryption")
     String publicKey,
-    List<QuestionResponseDto> questions
+    List<QuestionResponseDto> questions,
+    String language
 ) {
 }

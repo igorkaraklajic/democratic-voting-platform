@@ -10,11 +10,13 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.exception.NotFoundException;
 import at.ac.tuwien.sepr.groupphase.backend.exception.ValidationListException;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import at.ac.tuwien.sepr.groupphase.backend.service.UserService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.annotation.Secured;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,16 +40,20 @@ public class ElectionEndpoint {
 
     private static final Logger log = LoggerFactory.getLogger(ElectionEndpoint.class);
     private final ElectionService electionService;
+    private final UserService userService;
 
-    public ElectionEndpoint(ElectionService electionService) {
+    public ElectionEndpoint(ElectionService electionService, UserService userService) {
         this.electionService = electionService;
+        this.userService = userService;
     }
 
     @Secured("ROLE_USER")
     @GetMapping("/mail-preview")
-    public ElectionMailPreviewDto getElectionMailPreview(@RequestParam(value = "customMail", required = false) String customMail, Principal principal) {
+    public ElectionMailPreviewDto getElectionMailPreview(@RequestParam(value = "customMail", required = false) String customMail, Principal principal,
+        @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
         log.trace("getElectionMailPreview()");
         String creatorEmail = principal.getName();
+        userService.updatePreferredLanguage(creatorEmail, acceptLanguage);
         return electionService.getElectionMailPreview(customMail, creatorEmail);
     }
 
@@ -60,21 +67,25 @@ public class ElectionEndpoint {
 
     @Secured("ROLE_USER")
     @PutMapping("/{id}")
-    public ElectionResponseDto updateElection(@PathVariable("id") long id, @Valid @RequestBody ElectionUpdateDto toUpdate, Principal principal) throws NotFoundException, ValidationListException {
+    public ElectionResponseDto updateElection(@PathVariable("id") long id, @Valid @RequestBody ElectionUpdateDto toUpdate, Principal principal,
+        @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) throws NotFoundException, ValidationListException {
 
         String creatorEmail = principal.getName();
         log.trace("updateElection(id={}, creatorEmail={}, questions={}, voters={})",
             id, creatorEmail, toUpdate.questions().size(), toUpdate.voters().size());
+        userService.updatePreferredLanguage(creatorEmail, acceptLanguage);
         return electionService.updateElection(id, toUpdate, creatorEmail);
     }
 
     @Secured("ROLE_USER")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate, Principal principal) throws ValidationListException {
+    public ElectionResponseDto createElection(@Valid @RequestBody ElectionCreateDto toCreate, Principal principal,
+        @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) throws ValidationListException {
         String creatorEmail = principal.getName();
         log.trace("createElection(creatorEmail={}, questions={}, voters={})",
             creatorEmail, toCreate.questions().size(), toCreate.voters().size());
+        userService.updatePreferredLanguage(creatorEmail, acceptLanguage);
         return electionService.createElection(toCreate, creatorEmail);
     }
 

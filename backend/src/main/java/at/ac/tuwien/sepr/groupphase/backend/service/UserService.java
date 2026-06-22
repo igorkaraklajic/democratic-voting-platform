@@ -95,5 +95,14 @@ public interface UserService extends UserDetailsService {
     UserRegistrationResponseDto confirmAccount(UserConfirmCodeDto userConfirmCodeDto) throws ValidationListException;
 
     UserRegistrationResponseDto resendCode(UserResendCodeDto userResendCodeDto) throws ValidationListException;
+
+    /**
+     * Store the user's preferred UI language so that outgoing mails can be localized.
+     * The tag is normalized to one of the supported languages ("en", "de", "zh").
+     *
+     * @param email the user's email address
+     * @param languageTag the language tag received from the client (e.g. an Accept-Language value)
+     */
+    void updatePreferredLanguage(String email, String languageTag);
 }
 

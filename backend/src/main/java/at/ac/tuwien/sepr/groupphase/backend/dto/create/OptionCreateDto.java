@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto.create;
 
+import at.ac.tuwien.sepr.groupphase.backend.exception.BackendErrorCodes;
 import at.ac.tuwien.sepr.groupphase.backend.validation.NoHtml;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -10,9 +11,9 @@ import jakarta.validation.constraints.Size;
  * @param text name of the option
  */
 public record OptionCreateDto(
-    @NotBlank
-    @Size(max = 255, message = "Option text must not exceed 255 characters")
-    @NoHtml
+    @NotBlank(message = BackendErrorCodes.OPTION_TEXT_EMPTY)
+    @Size(max = 255, message = BackendErrorCodes.OPTION_TEXT_TOO_LONG)
+    @NoHtml(message = BackendErrorCodes.OPTION_TEXT_HTML)
     String text
 ) {
 }

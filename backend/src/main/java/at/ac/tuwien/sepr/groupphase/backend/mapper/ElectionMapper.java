@@ -4,7 +4,6 @@ import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionUpdateDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionContextDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.create.ElectionCreateDto;
-import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -18,8 +17,19 @@ public interface ElectionMapper {
     @Mapping(target = "voterTurnout", expression = "java(calculateVoterTurnout(election))")
     ElectionContextDto toContextDto(Election election);
 
+    // id, creatorId, status and ballots are assigned by JPA / the service, not the create DTO.
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "creatorId", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "encryptedBallots", ignore = true)
     Election toEntity(ElectionCreateDto dto);
 
+    // As above; the public key is create-only and therefore not part of an update.
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "creatorId", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "encryptedBallots", ignore = true)
+    @Mapping(target = "publicKey", ignore = true)
     Election toEntity(ElectionUpdateDto dto);
 
     /**

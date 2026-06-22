@@ -1,7 +1,7 @@
 <template>
   <div class="auth-page">
     <div class="auth-card">
-      <p class="eyebrow">VoteFlow</p>
+      <p class="eyebrow">{{ t("common.brand") }}</p>
       <h1>{{ t("settings.title") }}</h1>
       <p class="page-copy">{{ t("settings.subtitle") }}</p>
 
@@ -22,7 +22,7 @@
               <Button icon="pi pi-check" class="p-button-rounded p-button-success p-button-text" :loading="isUpdatingUsername" @click="handleSaveUsername" />
               <Button icon="pi pi-times" class="p-button-rounded p-button-danger p-button-text" :disabled="isUpdatingUsername" @click="cancelEditing" />
             </div>
-            <p class="profile-note">Note that this name will appear in the emails that are sent out to the voters</p>
+            <p class="profile-note">{{ t("settings.profileNote") }}</p>
           </div>
         </div>
 
@@ -61,7 +61,7 @@
       <p v-if="deleteAccountError" class="error-message">{{ deleteAccountError }}</p>
 
       <div class="footer-links">
-        <span>VoteFlow Settings</span>
+        <span>{{ t("settings.footerBrand") }}</span>
         <router-link to="/Home">
           {{ t("common.actions.backHome") }}
         </router-link>
@@ -182,9 +182,9 @@ const themeOptions = computed(() => [
 ]);
 
 const languageOptions = computed(() => [
-  { label: "English", value: "en" },
-  { label: "Deutsch", value: "de" },
-  { label: "中文", value: "ch" },
+  { label: t("settings.languageOptions.en"), value: "en" },
+  { label: t("settings.languageOptions.de"), value: "de" },
+  { label: t("settings.languageOptions.ch"), value: "ch" },
 ]);
 
 const toggleTheme = () => {

@@ -14,6 +14,7 @@
 
 <script setup>
 import { onBeforeUnmount, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useApi } from "@/composables/useApi";
 
 const props = defineProps({
@@ -36,6 +37,7 @@ const props = defineProps({
 });
 
 const { apiFetch } = useApi();
+const { locale } = useI18n();
 
 const previewText = ref("");
 const loading = ref(false);
@@ -89,6 +91,7 @@ const scheduleLoadPreview = () => {
 };
 
 watch(() => props.customMail, scheduleLoadPreview, { immediate: true });
+watch(locale, scheduleLoadPreview);
 
 onBeforeUnmount(() => {
   if (timeoutId) {

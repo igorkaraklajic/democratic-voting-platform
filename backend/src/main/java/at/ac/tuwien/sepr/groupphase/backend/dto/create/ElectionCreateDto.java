@@ -1,5 +1,6 @@
 package at.ac.tuwien.sepr.groupphase.backend.dto.create;
 
+import at.ac.tuwien.sepr.groupphase.backend.exception.BackendErrorCodes;
 import at.ac.tuwien.sepr.groupphase.backend.validation.NoHtml;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
@@ -23,29 +24,29 @@ import java.util.List;
  * @param customMail text that will be sent to all voters
  */
 public record ElectionCreateDto(
-    @NotBlank(message = "cannot be empty")
-    @Size(max = 255, message = "must not exceed 255 characters")
-    @NoHtml
+    @NotBlank(message = BackendErrorCodes.TITLE_EMPTY)
+    @Size(max = 255, message = BackendErrorCodes.TITLE_TOO_LONG)
+    @NoHtml(message = BackendErrorCodes.TITLE_HTML)
     String title,
-    @Size(max = 1023, message = "must not exceed 1023 characters")
-    @NoHtml
+    @Size(max = 1023, message = BackendErrorCodes.DESCRIPTION_TOO_LONG)
+    @NoHtml(message = BackendErrorCodes.DESCRIPTION_HTML)
     String description,
-    @NotNull
-    @FutureOrPresent
+    @NotNull(message = BackendErrorCodes.START_AT_REQUIRED)
+    @FutureOrPresent(message = BackendErrorCodes.START_AT_IN_PAST)
     OffsetDateTime startAt,
-    @NotNull
-    @Future
+    @NotNull(message = BackendErrorCodes.END_AT_REQUIRED)
+    @Future(message = BackendErrorCodes.END_AT_IN_PAST)
     OffsetDateTime endAt,
     @Valid
-    @NotEmpty
+    @NotEmpty(message = BackendErrorCodes.QUESTIONS_EMPTY)
     List<QuestionCreateDto> questions,
     @Valid
-    @NotEmpty
+    @NotEmpty(message = BackendErrorCodes.VOTERS_EMPTY)
     List<VoterCreateDto> voters,
-    @Size(max = 4096, message = "must not exceed 4096 characters")
-    @NoHtml
+    @Size(max = 4096, message = BackendErrorCodes.CUSTOM_MAIL_TOO_LONG)
+    @NoHtml(message = BackendErrorCodes.CUSTOM_MAIL_HTML)
     String customMail,
-    @NotEmpty
+    @NotEmpty(message = BackendErrorCodes.PUBLIC_KEY_EMPTY)
     String publicKey,
     @Valid
     List<TransferCreateDto> transfers

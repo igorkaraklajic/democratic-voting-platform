@@ -24,7 +24,7 @@
 
         <div style="display: flex; align-items: center;">
           <span class="status-pill" :class="statusClass(election.status)">
-            {{ election.status ?? t("home.unknownStatus") }}
+            {{ statusLabel(election.status) }}
           </span>
         </div>
       </div>
@@ -32,14 +32,14 @@
 
       <div class="turnout-card container">
         <div class="turnout-header">
-          <h3>Voter turnout</h3>
+          <h3>{{ t("review.voterTurnout") }}</h3>
           <div class="turnout-actions">
             <span class="turnout-value">{{ formatVoterTurnout(election.voterTurnout) }}</span>
-            <Button v-if="election.status === 'ACTIVE'" class="turnout-update-button" type="button" :disabled="isUpdatingTurnout" :label="isUpdatingTurnout ? 'Updating...' : 'Update voter turnout'" @click="refreshVoterTurnout" />
+            <Button v-if="election.status === 'ACTIVE'" class="turnout-update-button" type="button" :disabled="isUpdatingTurnout" :label="isUpdatingTurnout ? t('review.updating') : t('review.updateVoterTurnout')" @click="refreshVoterTurnout" />
           </div>
         </div>
 
-        <p class="turnout-count">{{ getCastBallotCount(election) }} of {{ getEligibleVoterCount(election) }} voters have voted.</p>
+        <p class="turnout-count">{{ t("review.votersHaveVoted", { cast: getCastBallotCount(election), eligible: getEligibleVoterCount(election) }) }}</p>
 
         <div
           class="turnout-progress"
@@ -85,7 +85,7 @@
           </p>
 
           <div class="options-container">
-            <div v-for="(option, oIndex) in selectableOptions(question)" :key="oIndex" class="option-row">
+            <div v-for="(option, oIndex) in visibleOptions(question)" :key="oIndex" class="option-row">
               <input
                 :type="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'"
                 :id="'opt-' + qIndex + '-' + oIndex"
@@ -95,21 +95,9 @@
                 @change="handleSelection(question, qIndex)"
               />
               <label :for="'opt-' + qIndex + '-' + oIndex">
-                {{ option.text }}
+                {{ optionLabel(option) }}
               </label>
             </div>
-
-            <button
-              v-if="getAbstainOption(question)"
-              type="button"
-              class="abstain-toggle"
-              :class="{ 'abstain-toggle--active': isAbstainSelected(question, qIndex) }"
-              :aria-pressed="isAbstainSelected(question, qIndex)"
-              @click="toggleAbstain(question, qIndex)"
-            >
-              <i :class="isAbstainSelected(question, qIndex) ? 'pi pi-check-circle' : 'pi pi-circle'"></i>
-              <span>{{ isAbstainSelected(question, qIndex) ? t("voter.abstainActive") : t("voter.abstain") }}</span>
-            </button>
           </div>
 
           <div class="preview-info" v-if="question.type === 'MULTIPLE_CHOICE'">
@@ -128,7 +116,7 @@
       <div class="form-section">
         <div class="form-grid">
           <div class="field">
-            <h3>Voters ({{ election.voters?.length || 0 }})</h3>
+            <h3>{{ t("review.votersHeading", { count: election.voters?.length || 0 }) }}</h3>
 
             <div class="container review-list-container scrollable-list">
               <ul v-if="election.voters && election.voters.length > 0" class="review-list">
@@ -173,7 +161,7 @@
       <router-link :to="`/results/${election.id}`" class="btn-primary" v-if="election.status === 'CLOSED'">
         {{ t("review.results") }}
       </router-link>
-      <Button v-if="election.status != 'ACTIVE'" @click="deleteElection" class="btn-danger" severity="danger" label="Delete" />
+      <Button v-if="election.status != 'ACTIVE'" @click="deleteElection" class="btn-danger" severity="danger" :label="t('review.delete')" />
     </div>
   </div>
 
@@ -199,8 +187,7 @@ const route = useRoute();
 const election = ref(null);
 const previewData = ref({});
 const isUpdatingTurnout = ref(false);
-const EMPTY_BALLOT_OPTION_TEXT = "Empty ballot";
-const ABSTAIN_OPTION_TEXT = "ABSTAIN";
+const EMPTY_BALLOT_OPTION_TEXT = "ABSTAIN";
 
 const visibleOptions = (question) => {
   const options = question.options || [];
@@ -213,48 +200,30 @@ const visibleOptions = (question) => {
   return options;
 };
 
+const optionLabel = (option) => {
+  return option.text === EMPTY_BALLOT_OPTION_TEXT ? t("voter.abstain") : option.text;
+};
+
 const formatQuestionType = (type) => {
   if (type === "SINGLE_CHOICE") return t("common.questionTypes.singleChoice");
   if (type === "MULTIPLE_CHOICE") return t("common.questionTypes.multipleChoice");
   return t("common.questionTypes.unknown");
 };
 
-const getAbstainOption = (question) => {
-  return visibleOptions(question).find((option) => option.text === ABSTAIN_OPTION_TEXT) ?? null;
-};
 
-const selectableOptions = (question) => {
-  return visibleOptions(question).filter((option) => option.text !== ABSTAIN_OPTION_TEXT);
-};
 
-const isAbstainSelected = (question, qIndex) => {
-  if (!getAbstainOption(question)) {
-    return false;
-  }
-
-  const selected = previewData.value[qIndex];
-  if (Array.isArray(selected)) {
-    return selected.includes(ABSTAIN_OPTION_TEXT);
-  }
-
-  return selected === ABSTAIN_OPTION_TEXT;
-};
-
-const toggleAbstain = (question, qIndex) => {
-  if (!getAbstainOption(question)) {
-    return;
-  }
-
-  const currentlySelected = isAbstainSelected(question, qIndex);
-
-  if (question.type === "MULTIPLE_CHOICE") {
-    previewData.value[qIndex] = currentlySelected ? [] : [ABSTAIN_OPTION_TEXT];
-  } else {
-    previewData.value[qIndex] = currentlySelected ? null : ABSTAIN_OPTION_TEXT;
+const statusLabel = (status) => {
+  switch (String(status ?? "").toUpperCase()) {
+    case "ACTIVE":
+      return t("common.states.active");
+    case "CLOSED":
+      return t("common.states.closed");
+    case "SCHEDULED":
+      return t("common.states.scheduled");
+    default:
+      return t("common.states.unknown");
   }
 };
-
-
 
 const statusClass = (status) => {
   const normalizedStatus = (status ?? "").toLowerCase();
@@ -353,7 +322,7 @@ const refreshVoterTurnout = async () => {
       eligibleVoterCount: data.eligibleVoterCount,
       castBallotCount: data.castBallotCount,
     };
-    notifications.success("Voter turnout updated.");
+    notifications.success(t("review.turnoutUpdated"));
   } catch (error) {
     console.error("Error while updating voter turnout:", error);
     notifications.apiError(error, t("createElection.errors.network"));
@@ -363,10 +332,10 @@ const refreshVoterTurnout = async () => {
 };
 
 const deleteElection = async () => {
-  if (window.confirm("Delete this election?")) {
+  if (window.confirm(t("review.deleteConfirm"))) {
     try {
       await apiFetch(`/api/elections/${election.value.id}`, { method: "DELETE" });
-      notifications.success("Election deleted.");
+      notifications.success(t("review.electionDeleted"));
       router.push("/Home");
     } catch (error) {
       console.error("Error of button:", error);
@@ -377,14 +346,7 @@ const deleteElection = async () => {
 
 const handleSelection = (question, qIndex) => {
   if (question.type === "MULTIPLE_CHOICE") {
-    let selected = previewData.value[qIndex] || [];
-
-    // Selecting a regular option clears any abstain selection.
-    if (selected.includes(ABSTAIN_OPTION_TEXT)) {
-      selected = selected.filter((text) => text !== ABSTAIN_OPTION_TEXT);
-      previewData.value[qIndex] = selected;
-    }
-
+    const selected = previewData.value[qIndex] || [];
     if (question.maxChoices && selected.length > question.maxChoices) {
       notifications.warn(t("review.maxChoicesExceeded", { maxChoices: question.maxChoices }));
       previewData.value[qIndex].pop();
@@ -710,48 +672,6 @@ h3, h4 {
   height: 12px;
 }
 
-.abstain-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  width: fit-content;
-  padding: 10px 16px;
-  background: #ffffff;
-  color: #4f6671;
-  border: 1px solid #d5dde3;
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.abstain-toggle:hover {
-  border-color: #0f5e79;
-  color: #0f5e79;
-}
-
-.abstain-toggle--active {
-  background: #0f5e79;
-  border-color: #0f5e79;
-  color: #ffffff;
-  box-shadow: 0 6px 14px rgba(15, 94, 121, 0.25);
-}
-
-.abstain-toggle--active:hover {
-  color: #ffffff;
-}
-
-.abstain-toggle i {
-  font-size: 1rem;
-}
-
 /* Status pill styles */
 .status-pill {
   display: inline-flex;
@@ -846,4 +766,3 @@ h3, h4 {
   }
 }
 </style>
-<!-- The fancy Abstain was done with help of AI -->

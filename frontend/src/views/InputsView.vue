@@ -1,43 +1,45 @@
 <template>
   <div class="inputs-container">
-    <h1>Input Components Showcase</h1>
+    <h1>{{ t("inputs.title") }}</h1>
 
     <div class="form-group">
-      <label for="select">Select:</label>
-      <Select id="select" v-model="selectedCity" :options="cities" optionLabel="name" optionValue="code" placeholder="Select a city" />
+      <label for="select">{{ t("inputs.selectLabel") }}</label>
+      <Select id="select" v-model="selectedCity" :options="cities" optionLabel="name" optionValue="code" :placeholder="t('inputs.selectPlaceholder')" />
     </div>
 
     <div class="form-group">
-      <label for="multiselect">MultiSelect:</label>
-      <MultiSelect id="multiselect" filter v-model="selectedCountries" :options="countries" optionLabel="name" optionValue="code" placeholder="Select countries" />
+      <label for="multiselect">{{ t("inputs.multiselectLabel") }}</label>
+      <MultiSelect id="multiselect" filter v-model="selectedCountries" :options="countries" optionLabel="name" optionValue="code" :placeholder="t('inputs.multiselectPlaceholder')" />
     </div>
 
     <div class="form-group">
-      <label for="checkbox">Checkbox:</label>
-      <Checkbox id="checkbox" v-model="agreeTerms" :binary="true" label="I agree to the terms" />
+      <label for="checkbox">{{ t("inputs.checkboxLabel") }}</label>
+      <Checkbox id="checkbox" v-model="agreeTerms" :binary="true" :label="t('inputs.checkboxText')" />
     </div>
 
     <div class="form-group">
-      <label for="datepicker">DatePicker:</label>
-      <DatePicker id="datepicker" v-model="selectedDate" placeholder="Select a date" />
+      <label for="datepicker">{{ t("inputs.datePickerLabel") }}</label>
+      <DatePicker id="datepicker" v-model="selectedDate" :placeholder="t('inputs.datePickerPlaceholder')" />
     </div>
 
     <div class="form-group">
-      <label for="textarea">Textarea:</label>
-      <Textarea id="textarea" v-model="notes" autoResize rows="5" cols="30" placeholder="Write some notes" />
+      <label for="textarea">{{ t("inputs.textareaLabel") }}</label>
+      <Textarea id="textarea" v-model="notes" autoResize rows="5" cols="30" :placeholder="t('inputs.textareaPlaceholder')" />
     </div>
 
     <div class="form-group">
-      <Button label="Submit" @click="handleSubmit" />
-      <Button label="Back to Home" severity="secondary" @click="goHome" />
+      <Button :label="t('inputs.submit')" @click="handleSubmit" />
+      <Button :label="t('inputs.backHome')" severity="secondary" @click="goHome" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n();
 const router = useRouter();
 
 const selectedCity = ref(null);
@@ -46,19 +48,19 @@ const agreeTerms = ref(false);
 const selectedDate = ref(null);
 const notes = ref("");
 
-const cities = [
-  { name: "New York", code: "ny" },
-  { name: "London", code: "lnd" },
-  { name: "Paris", code: "par" },
-  { name: "Tokyo", code: "tok" },
-];
+const cities = computed(() => [
+  { name: t("inputs.cities.newYork"), code: "ny" },
+  { name: t("inputs.cities.london"), code: "lnd" },
+  { name: t("inputs.cities.paris"), code: "par" },
+  { name: t("inputs.cities.tokyo"), code: "tok" },
+]);
 
-const countries = [
-  { name: "United States", code: "us" },
-  { name: "Germany", code: "de" },
-  { name: "France", code: "fr" },
-  { name: "Spain", code: "es" },
-];
+const countries = computed(() => [
+  { name: t("inputs.countries.us"), code: "us" },
+  { name: t("inputs.countries.de"), code: "de" },
+  { name: t("inputs.countries.fr"), code: "fr" },
+  { name: t("inputs.countries.es"), code: "es" },
+]);
 
 const handleSubmit = () => {
   console.log("Form submitted:", {
