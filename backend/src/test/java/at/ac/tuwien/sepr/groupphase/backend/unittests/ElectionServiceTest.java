@@ -1,6 +1,8 @@
 package at.ac.tuwien.sepr.groupphase.backend.unittests;
 
+import at.ac.tuwien.sepr.groupphase.backend.dto.ElectionResultsRequestDto;
 import at.ac.tuwien.sepr.groupphase.backend.dto.response.ElectionResponseDto;
+import at.ac.tuwien.sepr.groupphase.backend.dto.result.ElectionResultsDto;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ApplicationUser;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Election;
 import at.ac.tuwien.sepr.groupphase.backend.entity.ElectionStatus;
@@ -13,6 +15,7 @@ import at.ac.tuwien.sepr.groupphase.backend.repository.EncryptedBallotEntityRepo
 import at.ac.tuwien.sepr.groupphase.backend.repository.UserRepository;
 import at.ac.tuwien.sepr.groupphase.backend.repository.VoterRepository;
 import at.ac.tuwien.sepr.groupphase.backend.service.ElectionService;
+import jakarta.validation.ValidationException;
 import org.bouncycastle.asn1.x9.OtherInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -250,5 +253,45 @@ public class ElectionServiceTest {
 
         assertThrows(ValidationListException.class, () -> electionService.deleteElection(id, CREATOR_EMAIL));
         assertEquals(1, electionRepository.count());
+    }
+
+    // ----- getElectionResults -----
+
+    @Test
+    public void givenClosedElectionOwnedByCreator_whenGetResults_thenReturnAggregatedData() throws Exception {
+        long id = electionService.createElection(anElection().build(), CREATOR_EMAIL).electionId();
+        Election election = electionRepository.findById(id).orElseThrow();
+        election.setStatus(ElectionStatus.CLOSED);
+        electionRepository.save(election);
+
+        ElectionResultsDto results = electionService.getElectionResults(
+            new ElectionResultsRequestDto(id), CREATOR_EMAIL);
+
+        assertAll(
+            () -> assertEquals(id, results.electionId()),
+            () -> assertEquals(ElectionStatus.CLOSED, electionRepository.findById(id).orElseThrow().getStatus()),
+            () -> assertNotNull(results.questions())
+        );
+    }
+
+    @Test
+    public void givenActiveElection_whenGetResults_thenThrowsValidationException() throws Exception {
+        long id = electionService.createElection(anElection().build(), CREATOR_EMAIL).electionId();
+
+        assertThrows(ValidationException.class, () ->
+            electionService.getElectionResults(new ElectionResultsRequestDto(id), CREATOR_EMAIL));
+    }
+
+    @Test
+    public void givenElectionOwnedByOther_whenGetResults_thenThrowsValidationException() throws Exception {
+        long id = electionService.createElection(anElection().build(), CREATOR_EMAIL).electionId();
+        Election election = electionRepository.findById(id).orElseThrow();
+        election.setStatus(ElectionStatus.CLOSED);
+        electionRepository.save(election);
+
+        saveUser(OTHER_USER_EMAIL, OTHER_USERNAME);
+
+        assertThrows(ValidationException.class, () ->
+            electionService.getElectionResults(new ElectionResultsRequestDto(id), OTHER_USER_EMAIL));
     }
 }
