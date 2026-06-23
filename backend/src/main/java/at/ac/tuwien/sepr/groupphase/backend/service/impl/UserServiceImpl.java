@@ -183,8 +183,15 @@ public class UserServiceImpl implements UserService {
 
             VerificationCode code = new VerificationCode(generateVerificationCode(), applicationUser.getId(), OffsetDateTime.now().plusHours(1));
             verificationCodeRepository.save(code);
-            emailService.sendAccountConfirmationMail(email, code);
-            log.info("Registered account and sent confirmation e-mail to {}", savedUser.getEmail());
+            try {
+                emailService.sendAccountConfirmationMail(email, code);
+                log.info("Registered account and sent confirmation e-mail to {}", savedUser.getEmail());
+            } catch (Exception e) {
+                // Self-hosted/dev deployments may run without working SMTP. The account and its
+                // verification code are already persisted, so registration must still succeed even
+                // if the confirmation mail cannot be delivered; the code can be resent or confirmed otherwise.
+                log.error("Registered account but failed to send confirmation e-mail to {}", savedUser.getEmail(), e);
+            }
             return new UserRegistrationResponseDto(savedUser.getId(), savedUser.getEmail(), savedUser.getUserName());
         } catch (DataIntegrityViolationException e) {
             log.warn("Rejected duplicate registration after database constraint violation for {}", email);

@@ -8,6 +8,7 @@ import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -25,7 +26,8 @@ class EmailServiceIntegrationTest {
     @Autowired
     private EmailService emailService;
 
-    private final String FRONTEND_URL = "https://localhost:5173";
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
 
     @Test
     void verifyRealSpringMailConfigurationWorks() throws Exception {
@@ -46,7 +48,7 @@ class EmailServiceIntegrationTest {
             () -> assertEquals("Confirmation mail", mail.getSubject(), "Der E-Mail-Betreff ist falsch"),
             () -> assertEquals(recipient, mail.getAllRecipients()[0].toString(), "Der E-Mail-Empfänger stimmt nicht"),
             () -> assertTrue(content.contains("Confirmation Code: INT_1234"), "Der Bestätigungscode fehlt im E-Mail-Inhalt"),
-            () -> assertTrue(content.contains(FRONTEND_URL + "/code"), "Der Code-Link fehlt im E-Mail-Inhalt")
+            () -> assertTrue(content.contains(frontendUrl + "/code"), "Der Code-Link fehlt im E-Mail-Inhalt")
         );
     }
 }

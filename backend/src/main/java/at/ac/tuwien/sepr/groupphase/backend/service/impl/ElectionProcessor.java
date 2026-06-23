@@ -110,9 +110,15 @@ public class ElectionProcessor {
                     List.of(keyVoter), true, creator));
             }
         }
-        emailService.sendCustomEmails(mails);
-
-        log.info("Sent {} invitation mails for election id={}", mails.size(), election.getId());
+        try {
+            emailService.sendCustomEmails(mails);
+            log.info("Sent {} invitation mails for election id={}", mails.size(), election.getId());
+        } catch (Exception e) {
+            // Self-hosted/dev deployments may run without working SMTP. Voter fingerprints are already
+            // persisted, so the election must still start even if invitation mails cannot be delivered.
+            log.error("Failed to send {} invitation mails for election id={}; election still started",
+                mails.size(), election.getId(), e);
+        }
     }
 
     @Transactional
