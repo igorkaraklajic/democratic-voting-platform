@@ -170,7 +170,7 @@
     <div v-if="isExportingPdf" class="pdf-loading-overlay">
       <div class="pdf-loading-card">
         <i class="pi pi-spin pi-spinner pdf-loading-spinner"></i>
-        <p class="pdf-loading-text">Generating PDF…</p>
+        <p class="pdf-loading-text">{{ t("results.generatingPdf") }}</p>
       </div>
     </div>
   </div>
