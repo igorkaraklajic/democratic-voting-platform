@@ -322,7 +322,7 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
     }
 
 
-    private BigInteger hashToBigIntModQ(BigInteger electionId, String label, List<?> items) {
+    public BigInteger hashToBigIntModQ(BigInteger electionId, String label, List<?> items) {
         log.trace("hashToBigIntModQ(label={}, items={})", label, items.size());
 
         SHA256Digest digest = new SHA256Digest();
@@ -346,7 +346,7 @@ public class ZkpVerificationServiceImpl implements ZkpVerificationService {
      * @param items - The list of items to serialize
      * @param digest - The target collecting the bytes
      */
-    private void serializeAndPushItem(SHA256Digest digest, List<?> items) {
+    public void serializeAndPushItem(SHA256Digest digest, List<?> items) {
         for (Object item : items) {
             byte[] itemBytes;
             if (item instanceof BigInteger bigIntItem) {

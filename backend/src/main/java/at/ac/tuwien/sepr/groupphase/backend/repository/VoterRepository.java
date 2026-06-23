@@ -15,4 +15,10 @@ public interface VoterRepository extends JpaRepository<Voter, Long> {
 
     @Query("SELECT voter.email FROM Voter voter WHERE voter.election.id = :electionId")
     Set<String> findEmailsByElectionId(@Param("electionId") Long electionId);
+
+    @Query("SELECT v FROM Voter v WHERE v.email = :email AND v.election.id = :electionId")
+    Optional<Voter> findByEmailAndElectionId(@Param("email") String email, @Param("electionId") Long electionId);
 }
+
+
+

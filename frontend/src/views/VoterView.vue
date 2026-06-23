@@ -109,7 +109,6 @@ import Checkbox from "primevue/checkbox";
 import InputText from "primevue/inputtext";
 import RadioButton from "primevue/radiobutton";
 import { CryptoUtils } from "@/composables/useCrypto.js";
-import { CryptoConstants } from "@/composables/CryptoConstants.js";
 
 //=================
 // Variables
