@@ -760,6 +760,7 @@ h3 {
 
 .flex-1 {
   flex: 1;
+  min-width: 0;
 }
 
 .question-grid {
