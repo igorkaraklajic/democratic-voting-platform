@@ -86,10 +86,10 @@ public class ElectionDataGenerator {
         sprechiWahl.setQuestions(new ArrayList<>(List.of(
             buildQuestion(sprechiWahl, "Wer soll Sprechi werden?",
                 QuestionType.SINGLE_CHOICE, 1, 1,
-                List.of("Alice", "Klara", "Florentina")),
+                List.of("Alice", "Klara", "Florentina", "ABSTAIN")),
             buildQuestion(sprechiWahl, "Was sind die wichtigsten Themen?",
                 QuestionType.MULTIPLE_CHOICE, 1, 2,
-                List.of("Mentoring", "Sponsoring", "Buffet-Wein :p", "Hackathon"))
+                List.of("Mentoring", "Sponsoring", "Buffet-Wein :p", "Hackathon", "ABSTAIN"))
         )));
         sprechiWahl.setVoters(buildVoters(sprechiWahl, "sprecherinnenwahl", 9, VoterStatus.PENDING));
         saveWithKey(sprechiWahl);
@@ -106,13 +106,13 @@ public class ElectionDataGenerator {
         alumnoes.setQuestions(new ArrayList<>(List.of(
             buildQuestion(alumnoes, "Wähle unsere:n Präsident:in",
                 QuestionType.SINGLE_CHOICE, 1, 1,
-                List.of("Wichael Meilch", "Kiklas Napella", "Gemini")),
+                List.of("Wichael Meilch", "Kiklas Napella", "Gemini", "ABSTAIN")),
             buildQuestion(alumnoes, "Wähle unsere:n Kassier:in",
                 QuestionType.SINGLE_CHOICE, 1, 1,
-                List.of("Kürk", "Klara")),
+                List.of("Kürk", "Klara", "ABSTAIN")),
             buildQuestion(alumnoes, "Wähle deine Rechnungsprüfer:innen",
                 QuestionType.MULTIPLE_CHOICE, 1, 2,
-                List.of("Tina", "Flo", "Reiner", "Lukas", "Dominik"))
+                List.of("Tina", "Flo", "Reiner", "Lukas", "Dominik", "ABSTAIN"))
         )));
         alumnoes.setVoters(buildVoters(alumnoes, "alumn", 10, VoterStatus.PENDING));
         saveWithKey(alumnoes);
@@ -130,10 +130,10 @@ public class ElectionDataGenerator {
         mensa.setQuestions(new ArrayList<>(List.of(
             buildQuestion(mensa, "Montag",
                 QuestionType.SINGLE_CHOICE, 1, 1,
-                List.of("Veganes Curry", "Pulled pork burger", "Spinat Lasagne")),
+                List.of("Veganes Curry", "Pulled pork burger", "Spinat Lasagne", "ABSTAIN")),
             buildQuestion(mensa, "Dienstag",
                 QuestionType.MULTIPLE_CHOICE, 1, 2,
-                List.of("Mehr Burger", "Palatschinken", "Butter Brezn", "Joghurt"))
+                List.of("Mehr Burger", "Palatschinken", "Butter Brezn", "Joghurt", "ABSTAIN"))
         )));
         mensa.setVoters(buildVoters(mensa, "mensa", 8, VoterStatus.INVITED));
         saveWithKey(mensa);
@@ -150,10 +150,10 @@ public class ElectionDataGenerator {
         boardElection.setQuestions(new ArrayList<>(List.of(
             buildQuestion(boardElection, "Ich unterstütze ... als Kandidat:in für die Sprecher:innen-Wahl",
                 QuestionType.MULTIPLE_CHOICE, 1, 5,
-                List.of("Michael", "Florentina", "Ale", "Martin", "Alexander", "Rudi", "Rüdiger", "Leonard", "Raul", "Rakhmann")),
+                List.of("Michael", "Florentina", "Ale", "Martin", "Alexander", "Rudi", "Rüdiger", "Leonard", "Raul", "Rakhmann", "ABSTAIN")),
             buildQuestion(boardElection, "Ich entlaste den Vorstand des letzten Jahres",
                 QuestionType.SINGLE_CHOICE, 1, 1,
-                List.of("Ja", "Nein"))
+                List.of("Ja", "Nein", "ABSTAIN"))
         )));
         boardElection.setVoters(buildVoters(boardElection, "sprecherwahl", 50, VoterStatus.VOTED));
         saveWithKey(boardElection, 20);
