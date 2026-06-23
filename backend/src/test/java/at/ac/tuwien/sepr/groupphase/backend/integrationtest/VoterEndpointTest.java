@@ -46,26 +46,6 @@ public class VoterEndpointTest {
         voterRepository.deleteAll();
     }
 
-    /*
-    @Test
-    public void givenValidFingerprint_whenValidateVoter_thenPublicResponseDoesNotExposeSensitiveFields() throws Exception {
-        voterRepository.save(new Voter(null, ELECTION_ID, VOTER_EMAIL, VoterStatus.INVITED, VALID_FINGERPRINT));
-
-        MockHttpServletResponse response = validateFingerprint(VALID_FINGERPRINT);
-
-        assertAll(
-            () -> assertEquals(HttpStatus.OK.value(), response.getStatus()),
-            () -> assertEquals(MediaType.APPLICATION_JSON_VALUE, response.getContentType()),
-            () -> assertTrue(response.getContentAsString().contains("\"electionId\":" + ELECTION_ID)),
-            () -> assertTrue(response.getContentAsString().contains("\"status\":\"INVITED\"")),
-            () -> assertFalse(response.getContentAsString().contains(VOTER_EMAIL)),
-            () -> assertFalse(response.getContentAsString().contains(VALID_FINGERPRINT)),
-            () -> assertFalse(response.getContentAsString().contains("voterFingerprint")),
-            () -> assertFalse(response.getContentAsString().contains("email"))
-        );
-    }
-
-     */
 
     @Test
     public void givenBlankFingerprint_whenValidateVoter_thenBadRequest() throws Exception {
