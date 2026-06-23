@@ -37,7 +37,6 @@ class EmailServiceTest {
 
     @BeforeEach
     void setUp() {
-        mailSender = mock(JavaMailSender.class);
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
         messageSource.setBasename("messages");
         messageSource.setDefaultEncoding("UTF-8");
@@ -73,14 +72,21 @@ class EmailServiceTest {
         verify(mailSender, times(1)).send(messageCaptor.capture());
 
         SimpleMailMessage sentMessage = messageCaptor.getValue()[0];
-        assertEquals("voter@example.com", sentMessage.getTo()[0]);
-        assertEquals("Election 2026", sentMessage.getSubject());
-
         String body = sentMessage.getText();
-        assertTrue(body.contains("Please join our election."));
-        assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=fingerprint-123"));
 
-        assertEquals(VoterStatus.INVITED, voter.getStatus());
+        assertAll("Check email body and status",
+            () -> {
+                assert sentMessage.getTo() != null;
+                assertEquals("voter@example.com", sentMessage.getTo()[0], "Empfängeradresse inkorrekt");
+            },
+            () -> assertEquals("Election 2026", sentMessage.getSubject(), "Betreff inkorrekt"),
+            () -> {
+                assert body != null;
+                assertTrue(body.contains("Please join our election."), "Body enthält nicht den custom text");
+                assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=fingerprint-123"), "Link fehlt oder ist falsch");
+            },
+            () -> assertEquals(VoterStatus.INVITED, voter.getStatus(), "Voter-Status wurde nicht auf INVITED gesetzt")
+        );
     }
 
     @Test
@@ -109,8 +115,13 @@ class EmailServiceTest {
         SimpleMailMessage sentMessage = messageCaptor.getValue()[0];
         String body = sentMessage.getText();
 
-        assertTrue(body.contains("Your vote has been transferred to original@example.com"));
-        assertEquals(VoterStatus.INVITED, voter.getStatus());
+        assertAll("check messages of transferring voters",
+            () -> {
+                assert body != null;
+                assertTrue(body.contains("Your vote has been transferred to original@example.com"), "Transfer-Nachricht fehlt im Text");
+            },
+            () -> assertEquals(VoterStatus.INVITED, voter.getStatus(), "Der Status des Proxys wurde nicht auf INVITED gesetzt")
+        );
     }
 
     @Test
@@ -125,21 +136,30 @@ class EmailServiceTest {
         verify(mailSender, times(1)).send(messageCaptor.capture());
 
         SimpleMailMessage sentMessage = messageCaptor.getValue();
-        assertEquals("admin@example.com", sentMessage.getTo()[0]);
-        assertEquals("Confirmation mail", sentMessage.getSubject());
-
         String body = sentMessage.getText();
-        assertTrue(body.contains("Confirmation Code: SECRET_1234"));
-        assertTrue(body.contains(FRONTEND_URL + "/code"));
+
+        assertAll("check account confirmation mail",
+            () -> {
+                assert sentMessage.getTo() != null;
+                assertEquals("admin@example.com", sentMessage.getTo()[0], "Empfänger-E-Mail ist inkorrekt");
+            },
+            () -> assertEquals("Confirmation mail", sentMessage.getSubject(), "Betreff der Bestätigungs-Mail ist inkorrekt"),
+            () -> {
+                assert body != null;
+                assertTrue(body.contains("Confirmation Code: SECRET_1234"), "Bestätigungscode fehlt im Text");
+                assertTrue(body.contains(FRONTEND_URL + "/code"), "Code-Eingabe-Link fehlt im Text");
+            }
+        );
     }
 
     @Test
-    void buildElectionInvitationPreviewText_ShouldUsePreviewFingerprint() {
+    void mailCustomBody_ShouldUsePreviewFingerprint() {
         String previewText = emailService.buildElectionInvitationPreviewText("Hello Admins", admin);
 
-        // This is a pure functional method return, no mock verification needed!
-        assertTrue(previewText.contains("Hello Admins"));
-        assertTrue(previewText.contains("fingerprint=preview-voter-fingerprint"));
+        assertAll("voter mail preview shows custom body and fingerprint",
+            () -> assertTrue(previewText.contains("Hello Admins"), "Vorschautext enthält den Inhalt nicht"),
+            () -> assertTrue(previewText.contains("fingerprint=preview-voter-fingerprint"), "Vorschautext enthält nicht den Preview-Fingerprint")
+        );
     }
 
     @Test
@@ -160,12 +180,15 @@ class EmailServiceTest {
         String body = captureSentMessage().getText();
 
         assertAll(
-            () -> assertTrue(body.startsWith("Dear members,\nplease cast your vote.")),
-            () -> assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=recipient-fingerprint")),
-            () -> assertTrue(body.contains("delegator@example.com")),
-            () -> assertTrue(body.contains("transfer")),
-            () -> assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=delegator-fingerprint")),
-            () -> assertTrue(body.endsWith("Best regards,\n" + ADMIN_NAME + "\n" + ADMIN_EMAIL)),
+            () -> {
+                assert body != null;
+                assertTrue(body.startsWith("Dear members,\nplease cast your vote."));
+                assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=recipient-fingerprint"));
+                assertTrue(body.contains("delegator@example.com"));
+                assertTrue(body.contains("transfer"));
+                assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=delegator-fingerprint"));
+                assertTrue(body.endsWith("Best regards,\n" + ADMIN_NAME + "\n" + ADMIN_EMAIL));
+            },
             () -> assertEquals(VoterStatus.INVITED, recipient.getStatus())
         );
     }

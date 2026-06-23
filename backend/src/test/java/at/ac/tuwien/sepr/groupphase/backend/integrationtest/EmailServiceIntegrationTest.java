@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,12 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ActiveProfiles("test")
 class EmailServiceIntegrationTest {
 
-    // Starts a fake SMTP server on port 3025 automatically before this test runs
     @RegisterExtension
     static GreenMailExtension greenMail = new GreenMailExtension(ServerSetupTest.SMTP);
 
     @Autowired
-    private EmailService emailService; // Real Spring-injected service, no mocks
+    private EmailService emailService;
+
+    private final String FRONTEND_URL = "https://localhost:5173";
 
     @Test
     void verifyRealSpringMailConfigurationWorks() throws Exception {
@@ -31,18 +33,20 @@ class EmailServiceIntegrationTest {
         VerificationCode code = new VerificationCode();
         code.setCode("INT_1234");
 
-        // triggers the JavaMailSender over localhost network
         emailService.sendAccountConfirmationMail(recipient, code);
 
-        //Read the email out of the local network buffer
         MimeMessage[] receivedMessages = greenMail.getReceivedMessages();
-        assertEquals(1, receivedMessages.length);
+
+        assertEquals(1, receivedMessages.length, "Es wurde nicht genau eine E-Mail empfangen");
 
         MimeMessage mail = receivedMessages[0];
-        assertEquals("Confirmation mail", mail.getSubject());
-        assertEquals(recipient, mail.getAllRecipients()[0].toString());
-
         String content = mail.getContent().toString();
-        assertTrue(content.contains("Confirmation Code: INT_1234"));
+
+        assertAll("Eigenschaften der empfangenen Netzwerk-E-Mail prüfen",
+            () -> assertEquals("Confirmation mail", mail.getSubject(), "Der E-Mail-Betreff ist falsch"),
+            () -> assertEquals(recipient, mail.getAllRecipients()[0].toString(), "Der E-Mail-Empfänger stimmt nicht"),
+            () -> assertTrue(content.contains("Confirmation Code: INT_1234"), "Der Bestätigungscode fehlt im E-Mail-Inhalt"),
+            () -> assertTrue(content.contains(FRONTEND_URL + "/code"), "Der Code-Link fehlt im E-Mail-Inhalt")
+        );
     }
 }
