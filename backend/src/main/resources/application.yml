@@ -33,16 +33,16 @@ spring:
     locale-resolver: fixed
 
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:${MAIL_USERNAME:}}
+    password: ${SPRING_MAIL_PASSWORD:${MAIL_PASSWORD:}}
     properties.mail.smtp:
-      auth: true
-      starttls.enable: true
+      auth: ${SPRING_MAIL_SMTP_AUTH:true}
+      starttls.enable: ${SPRING_MAIL_STARTTLS:true}
 
 app:
-  frontend-url: ${FRONTEND_URL:https://localhost:5173}
+  frontend-url: ${FRONTEND_URL:http://localhost:8080}
 
 security:
   auth:
