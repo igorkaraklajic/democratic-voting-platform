@@ -5,6 +5,7 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
+import at.ac.tuwien.sepr.groupphase.backend.service.MailQueueService;
 import at.ac.tuwien.sepr.groupphase.backend.service.impl.EmailServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,6 +28,9 @@ class EmailServiceTest {
 
     @Mock
     private JavaMailSender mailSender;
+
+    @Mock
+    private MailQueueService mailQueueService;
 
     private static final String ADMIN_NAME = "Election Admin";
     private static final String ADMIN_EMAIL = "admin@example.com";
@@ -40,14 +45,14 @@ class EmailServiceTest {
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
         messageSource.setBasename("messages");
         messageSource.setDefaultEncoding("UTF-8");
-        emailService = new EmailServiceImpl(mailSender, FRONTEND_URL, messageSource);
+        emailService = new EmailServiceImpl(mailSender, mailQueueService, FRONTEND_URL, "Pnyx", messageSource);
 
         admin = new ApplicationUser(ADMIN_EMAIL, ADMIN_NAME, "ABC");
         admin.setEnabled(true);
     }
 
     @Test
-    void sendCustomEmail_WhenNoTransferredVote_ShouldSendInvitationAndSetStatusToInvited() {
+    void sendCustomEmail_WhenNoTransferredVote_ShouldEnqueueInvitationAndSetStatusToInvited() {
 
         Voter voter = new Voter();
         voter.setEmail("voter@example.com");
@@ -67,30 +72,22 @@ class EmailServiceTest {
                 admin
             )));
 
-        //catches the email object
-        ArgumentCaptor<SimpleMailMessage[]> messageCaptor = ArgumentCaptor.forClass(SimpleMailMessage[].class);
-        verify(mailSender, times(1)).send(messageCaptor.capture());
+        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailQueueService, times(1)).enqueue(eq("voter@example.com"), eq("Election 2026"), bodyCaptor.capture(), anyString());
+        // Custom mails are queued, not sent directly.
+        verifyNoInteractions(mailSender);
 
-        SimpleMailMessage sentMessage = messageCaptor.getValue()[0];
-        String body = sentMessage.getText();
+        String body = bodyCaptor.getValue();
 
-        assertAll("Check email body and status",
-            () -> {
-                assert sentMessage.getTo() != null;
-                assertEquals("voter@example.com", sentMessage.getTo()[0], "Empfängeradresse inkorrekt");
-            },
-            () -> assertEquals("Election 2026", sentMessage.getSubject(), "Betreff inkorrekt"),
-            () -> {
-                assert body != null;
-                assertTrue(body.contains("Please join our election."), "Body enthält nicht den custom text");
-                assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=fingerprint-123"), "Link fehlt oder ist falsch");
-            },
+        assertAll("Check enqueued mail body and voter status",
+            () -> assertTrue(body.contains("Please join our election."), "Body enthält nicht den custom text"),
+            () -> assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=fingerprint-123"), "Link fehlt oder ist falsch"),
             () -> assertEquals(VoterStatus.INVITED, voter.getStatus(), "Voter-Status wurde nicht auf INVITED gesetzt")
         );
     }
 
     @Test
-    void sendCustomEmail_WhenHasTransferredVote_ShouldSendTransferMessage() {
+    void sendCustomEmail_WhenHasTransferredVote_ShouldEnqueueTransferMessage() {
         Voter voter = new Voter();
         voter.setEmail("proxy@example.com");
 
@@ -108,18 +105,10 @@ class EmailServiceTest {
                 admin
             )));
 
-        //captures created mail object
-        ArgumentCaptor<SimpleMailMessage[]> messageCaptor = ArgumentCaptor.forClass(SimpleMailMessage[].class);
-        verify(mailSender, times(1)).send(messageCaptor.capture());
-
-        SimpleMailMessage sentMessage = messageCaptor.getValue()[0];
-        String body = sentMessage.getText();
+        String body = captureEnqueuedBody();
 
         assertAll("check messages of transferring voters",
-            () -> {
-                assert body != null;
-                assertTrue(body.contains("Your vote has been transferred to original@example.com"), "Transfer-Nachricht fehlt im Text");
-            },
+            () -> assertTrue(body.contains("Your vote has been transferred to original@example.com"), "Transfer-Nachricht fehlt im Text"),
             () -> assertEquals(VoterStatus.INVITED, voter.getStatus(), "Der Status des Proxys wurde nicht auf INVITED gesetzt")
         );
     }
@@ -134,6 +123,8 @@ class EmailServiceTest {
 
         ArgumentCaptor<SimpleMailMessage> messageCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender, times(1)).send(messageCaptor.capture());
+        // Confirmation mails are latency-sensitive and bypass the queue.
+        verifyNoInteractions(mailQueueService);
 
         SimpleMailMessage sentMessage = messageCaptor.getValue();
         String body = sentMessage.getText();
@@ -177,11 +168,10 @@ class EmailServiceTest {
                 admin
             )));
 
-        String body = captureSentMessage().getText();
+        String body = captureEnqueuedBody();
 
         assertAll(
             () -> {
-                assert body != null;
                 assertTrue(body.startsWith("Dear members,\nplease cast your vote."));
                 assertTrue(body.contains(FRONTEND_URL + "/verify?fingerprint=recipient-fingerprint"));
                 assertTrue(body.contains("delegator@example.com"));
@@ -209,7 +199,7 @@ class EmailServiceTest {
                 admin
             )));
 
-        String body = captureSentMessage().getText();
+        String body = captureEnqueuedBody();
 
         assertFalse(body.contains("\\n"));
         assertTrue(body.contains("Your vote has been transferred to recipient@example.com.\n\n"));
@@ -226,11 +216,10 @@ class EmailServiceTest {
         assertTrue(preview.endsWith("Best regards,\nElection Admin\nadmin@example.com"));
     }
 
-    private SimpleMailMessage captureSentMessage() {
-        ArgumentCaptor<SimpleMailMessage[]> captor = ArgumentCaptor.forClass(SimpleMailMessage[].class);
-        verify(mailSender).send(captor.capture());
-        SimpleMailMessage[] sentMessages = captor.getValue();
-        return sentMessages[0];
+    private String captureEnqueuedBody() {
+        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailQueueService).enqueue(anyString(), any(), bodyCaptor.capture(), anyString());
+        return bodyCaptor.getValue();
     }
 
     private Voter voter(String email, String fingerprint) {

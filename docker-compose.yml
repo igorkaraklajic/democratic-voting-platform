@@ -3,10 +3,13 @@ services:
   backend:
     build:
       context: .
-      dockerfile: backend/Dockerfile
-    image: voteflow-backend:latest
+      args:
+        APP_NAME: ${APP_NAME:-Pnyx}
+        MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:from-email}
+        WEB_ADDRESS: ${WEB_ADDRESS:-web-address}
+    image: pnyx-backend:latest
     env_file:
-      - ./backend/.env
+      - ./.env
     ports:
       - "8080:8080"
     volumes:

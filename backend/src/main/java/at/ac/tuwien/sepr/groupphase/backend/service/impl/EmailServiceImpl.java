@@ -5,6 +5,7 @@ import at.ac.tuwien.sepr.groupphase.backend.entity.VerificationCode;
 import at.ac.tuwien.sepr.groupphase.backend.entity.Voter;
 import at.ac.tuwien.sepr.groupphase.backend.entity.VoterStatus;
 import at.ac.tuwien.sepr.groupphase.backend.service.EmailService;
+import at.ac.tuwien.sepr.groupphase.backend.service.MailQueueService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,68 +14,54 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 @Service
 public class EmailServiceImpl implements EmailService {
 
+    @Value("${spring.mail.properties.mail.smtp.from}")
+    private String fromAddress;
     private static final Logger log = LoggerFactory.getLogger(EmailServiceImpl.class);
     private static final String PREVIEW_FINGERPRINT = "preview-voter-fingerprint";
-    // Number of mails handed to the mail server per JavaMailSender.send() call.
-    private static final int MAIL_BATCH_SIZE = 50;
     private final JavaMailSender mailSender;
+    private final MailQueueService mailQueueService;
     private final String frontendUrl;
+    private final String appName;
     private final MessageSource messageSource;
 
-    public EmailServiceImpl(JavaMailSender mailSender, @Value("${app.frontend-url}") String frontendUrl, MessageSource messageSource) {
+    public EmailServiceImpl(JavaMailSender mailSender, MailQueueService mailQueueService,
+                            @Value("${app.frontend-url}") String frontendUrl,
+                            @Value("${app.name:Pnyx}") String appName, MessageSource messageSource) {
         this.mailSender = mailSender;
+        this.mailQueueService = mailQueueService;
         this.frontendUrl = frontendUrl;
+        this.appName = appName;
         this.messageSource = messageSource;
     }
 
     /**
-     * Sends custom election mails in batches, reusing a single mail-server connection per batch.
+     * Enqueues custom election mails for rate-limited, asynchronous delivery instead of sending them
+     * directly. Each voter is marked INVITED on enqueue so the periodic resend job does not queue the
+     * same invitation again before the mail has actually been dispatched.
      *
-     * @param requests the mails to send
+     * @param requests the mails to enqueue
      */
     @Override
     public void sendCustomEmails(List<CustomEmailRequest> requests) {
-        for (int from = 0; from < requests.size(); from += MAIL_BATCH_SIZE) {
-            int to = Math.min(from + MAIL_BATCH_SIZE, requests.size());
-            sendBatch(requests.subList(from, to));
+        for (CustomEmailRequest request : requests) {
+            mailQueueService.enqueue(request.voter().getEmail(), request.subject(), buildCustomBody(request), appName);
+            request.voter().setStatus(VoterStatus.INVITED);
         }
     }
 
-
-    private void sendBatch(List<CustomEmailRequest> batch) {
-        Map<SimpleMailMessage, Voter> voterByMessage = new LinkedHashMap<>();
-        for (CustomEmailRequest request : batch) {
-            voterByMessage.put(buildCustomEmail(request), request.voter());
-        }
-        SimpleMailMessage[] messages = voterByMessage.keySet().toArray(new SimpleMailMessage[0]);
-
-        mailSender.send(messages);
-        for (Voter voter : voterByMessage.values()) {
-            voter.setStatus(VoterStatus.INVITED);
-        }
-    }
-
-    private SimpleMailMessage buildCustomEmail(CustomEmailRequest request) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom("VoteFlow");
-        message.setTo(request.voter().getEmail());
-        message.setSubject(request.subject());
+    private String buildCustomBody(CustomEmailRequest request) {
         Locale locale = localeFor(request.creator());
         if (!request.hasTransferredVote()) {
-            message.setText(buildElectionInvitationText(request.customBody(), request.creator(), request.voter().getVoterFingerprint(),
-                request.transferredEmails(), locale));
-        } else {
-            message.setText(baseTextTransfer(request.transferredEmails().getFirst(), request.creator(), locale));
+            return buildElectionInvitationText(request.customBody(), request.creator(), request.voter().getVoterFingerprint(),
+                request.transferredEmails(), locale);
         }
-        return message;
+        return baseTextTransfer(request.transferredEmails().getFirst(), request.creator(), locale);
     }
 
     /**
@@ -132,13 +119,13 @@ public class EmailServiceImpl implements EmailService {
         Locale locale = Locale.ENGLISH;
         SimpleMailMessage message = new SimpleMailMessage();
 
-        message.setFrom("VoteFlow");
+        message.setFrom(fromAddress);
         message.setTo(to);
         message.setSubject(msg("email.confirmation.subject", locale));
-        message.setText(msg("email.confirmation.intro", locale)
+        message.setText(msg("email.confirmation.intro", locale, appName)
             + "\n\n" + msg("email.confirmation.codeLabel", locale) + " " + code.getCode()
             + "\n" + msg("email.confirmation.enterHere", locale) + " " + frontendUrl + "/code"
-            + "\n\n" + msg("email.bestRegards", locale) + "\n" + msg("email.confirmation.team", locale));
+            + "\n\n" + msg("email.bestRegards", locale) + "\n" + msg("email.confirmation.team", locale, appName));
         mailSender.send(message);
     }
 

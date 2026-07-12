@@ -7,7 +7,7 @@
         <div class="cover-accent"></div>
 
         <div class="cover-center">
-          <span class="cover-brand">VoteFlow</span>
+          <span class="cover-brand">{{ appName }}</span>
           <p class="cover-kicker">Election Results Document</p>
           <h1 class="cover-title">{{ election.title }}</h1>
           <div class="cover-divider"></div>
@@ -152,14 +152,15 @@
       <!-- ===================== THANK YOU ===================== -->
       <section class="closing no-break">
         <div class="closing-accent"></div>
-        <span class="closing-brand">VoteFlow</span>
-        <h2 class="closing-title">Thank you for using VoteFlow</h2>
+        <span class="closing-brand">{{ appName }}</span>
+        <h2 class="closing-title">Thank you for using {{ appName }}</h2>
         <p class="closing-text">
-          We hope your election ran smoothly. Thank you for trusting VoteFlow to run
+          We hope your election ran smoothly. Thank you for trusting {{ appName }} to run
           "{{ election.title }}" — we look forward to powering your next vote.
         </p>
         <div class="closing-divider"></div>
-        <p class="closing-contact">office.voteflow@gmail.com</p>
+        <p class="closing-contact">{{ webAdress }}</p>
+        <p class="closing-contact">{{ contactMail }}</p>
       </section>
     </div>
   </div>
@@ -168,6 +169,11 @@
 <script setup>
 import { computed, ref } from "vue";
 import html2pdf from "html2pdf.js";
+
+// Branding injected from env vars (see frontend/.env) so name/contact are not hard-coded.
+const appName = import.meta.env.VITE_APP_NAME || "Pnyx";
+const contactMail = import.meta.env.VITE_MAIL_FROM_ADDRESS || "pnyx@setman.at";
+const webAdress = import.meta.env.VITE_WEB_ADRESS || "pnyx.setman.at";
 
 const props = defineProps({
   election: { type: Object, required: true },
@@ -351,7 +357,7 @@ const triggerDownload = () => {
         pdf.setPage(i);
         pdf.setFontSize(8);
         pdf.setTextColor(150, 150, 150);
-        pdf.text("VoteFlow", 14, height - 8);
+        pdf.text(appName, 14, height - 8);
         pdf.text(`Page ${i} of ${total}`, width - 14, height - 8, { align: "right" });
       }
     })

@@ -1,6 +1,6 @@
 {
   "common": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "actions": {
       "add": "Hinzufügen",
       "backHome": "Zurück zur Startseite",
@@ -36,7 +36,7 @@
     }
   },
   "login": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "title": "Anmelden",
     "emailLabel": "Benutzername",
     "emailPlaceholder": "Benutzername",
@@ -71,7 +71,7 @@
     "resendFailed": "Code konnte nicht erneut gesendet werden"
   },
   "thankYou": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "title": "Danke für Ihre Stimme!",
     "message": "Ihre Antwort wurde gespeichert."
   },
@@ -221,7 +221,7 @@
     "loading": "Lädt...",
     "errorLoadingUsername": "Benutzername konnte nicht geladen werden.",
     "changeUsernameFailed": "Benutzername konnte nicht geändert werden.",
-    "footerBrand": "VoteFlow Einstellungen",
+    "footerBrand": "{appName} Einstellungen",
     "languageOptions": {
       "en": "English",
       "de": "Deutsch",
@@ -256,7 +256,7 @@
     }
   },
   "register": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "title": "Registrieren",
     "emailLabel": "E-Mail",
     "emailPlaceholder": "name{'@'}example.com",
@@ -309,7 +309,7 @@
     "delete": "Löschen"
   },
   "voter": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "subtitle": "Bitte beantworten Sie die folgenden Fragen.",
     "questionType": "{type}",
     "yourAnswer": "Ihre Antwort",
@@ -423,7 +423,7 @@
     "noTransfers": "Noch keine Übertragungen hinzugefügt."
   },
   "pdf": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "mainTitle": "Wahldokumentation",
     "status": "Status",
     "endedSuccessfully": "Erfolgreich beendet",
@@ -436,7 +436,7 @@
     "introTitle": "Einführung",
     "introText": "Dieses Dokument dient als umfassende Aufzeichnung des Wahlprozesses und bietet einen Überblick über die Wahldetails, Fragen und Optionen, die den Wählern vorgelegt wurden. Es dient Prüfungszwecken und soll die Transparenz des Wahlprozesses gewährleisten.",
     "questionsTitle": "Haben Sie Fragen zum Wahlprozess oder zu den Ergebnissen?",
-    "questionsText": "Unser kompetentes VoteFlow-Team beantwortet gerne alle Fragen zu diesem Dokument und den Ergebnissen Ihres Wahlprojekts.",
+    "questionsText": "Unser kompetentes {appName}-Team beantwortet gerne alle Fragen zu diesem Dokument und den Ergebnissen Ihres Wahlprojekts.",
     "cryptoVerificationTitle": "Kryptografische Verifizierung",
     "authorityKey": "Behördenschlüssel",
     "verified": "Verifiziert",
@@ -445,13 +445,13 @@
     "e2eVerifiability": "Ende-zu-Ende-Verifizierbarkeit",
     "elgamalEncrypted": "ElGamal-verschlüsselt",
     "contactSupport": "Kontaktieren Sie unseren Support",
-    "contactEmail": "E-Mail: office.voteflow{'@'}gmail.com",
+    "contactEmail": "E-Mail: {mailFrom}",
     "cryptoNote": "Kryptografischer Hinweis: Diese Wahl verwendet Frontend-ElGamal-homomorphe Verschlüsselung und Zero-Knowledge-Beweise (ZKP), um die Ende-zu-Ende-Stimmzettelintegrität zu gewährleisten. Der Status \"Bewiesen\" zeigt an, dass mathematische Beweise bestätigen, dass die aufgezeichneten Stimmzettel mit den entschlüsselten Ergebnissen übereinstimmen und nicht verändert wurden. Dies gilt nicht für lokale clientseitige Sicherheitsumgebungen.",
-    "footerOrg": "VoteFlow — TU WIEN Projekt",
+    "footerOrg": "{appName} — TU WIEN Projekt",
     "footerAddress1": "Karlsplatz 13",
     "footerAddress2": "1040 Wien, Österreich",
     "footerUrl": "https://vote.setman.at/",
-    "footerMail": "Mail: office.voteflow{'@'}gmail.com",
+    "footerMail": "Mail: {mailFrom}",
     "page": "Seite {number}",
     "startTime": "Startzeit:",
     "endTime": "Endzeit:",

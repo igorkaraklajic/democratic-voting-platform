@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import basicSsl from '@vitejs/plugin-basic-ssl'
+//import basicSsl from '@vitejs/plugin-basic-ssl'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       vue(),
-      basicSsl(),
+      //basicSsl(),
     ],
     resolve: {
       alias: {
@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => {
     },
 
     server: {
+      host: true,
+      allowedHosts: true,
       proxy: {
         '/api': {
           target: backendBaseUrl,

@@ -15,11 +15,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -62,9 +63,9 @@ public class ElectionProcessor {
                                                           voter -> getTransferredEmails(voter, transfers)));
 
         Set<String> transferredEmailsSet = votingMap.values()
-                                                 .stream()
-                                                 .flatMap(List::stream)
-                                                 .collect(Collectors.toSet());
+                                                    .stream()
+                                                    .flatMap(List::stream)
+                                                    .collect(Collectors.toSet());
 
         Map<Voter, List<String>> clearedTransfers = votingMap.entrySet()
                                                              .stream()
@@ -84,7 +85,7 @@ public class ElectionProcessor {
                                                                     entry -> entry.getValue()
                                                                                   .stream()
                                                                                   .map(votersByEmail::get)
-                                                                                  .filter(v -> v != null)
+                                                                                  .filter(Objects::nonNull)
                                                                                   .toList()
                                                                 ));
 

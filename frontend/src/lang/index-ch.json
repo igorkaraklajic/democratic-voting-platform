@@ -1,6 +1,6 @@
 {
   "common": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "actions": {
       "add": "添加",
       "backHome": "返回首页",
@@ -36,7 +36,7 @@
     }
   },
   "login": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "title": "登录",
     "emailLabel": "用户名",
     "emailPlaceholder": "用户名",
@@ -71,7 +71,7 @@
     "resendFailed": "重新发送代码失败"
   },
   "thankYou": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "title": "感谢您的投票！",
     "message": "您的回答已保存。"
   },
@@ -221,7 +221,7 @@
     "loading": "加载中...",
     "errorLoadingUsername": "无法加载用户名。",
     "changeUsernameFailed": "无法更改用户名。",
-    "footerBrand": "VoteFlow 设置",
+    "footerBrand": "{appName} 设置",
     "languageOptions": {
       "en": "English",
       "de": "Deutsch",
@@ -256,7 +256,7 @@
     }
   },
   "register": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "title": "注册",
     "emailLabel": "电子邮箱",
     "emailPlaceholder": "name{'@'}example.com",
@@ -307,7 +307,7 @@
     "delete": "删除"
   },
   "voter": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "subtitle": "请回答以下问题。",
     "questionType": "{type}",
     "yourAnswer": "您的回答",
@@ -421,7 +421,7 @@
     "noTransfers": "暂无转移记录。"
   },
   "pdf": {
-    "brand": "VoteFlow",
+    "brand": "{appName}",
     "mainTitle": "选举文档",
     "status": "状态",
     "endedSuccessfully": "已成功结束",
@@ -434,7 +434,7 @@
     "introTitle": "简介",
     "introText": "本文档是选举过程的全面记录，提供了向选民呈现的选举详情、问题和选项的概述。本文档旨在用于审计目的，确保选举过程的透明度。",
     "questionsTitle": "您对选举过程或结果有疑问吗？",
-    "questionsText": "我们专业的 VoteFlow 团队很乐意回答您关于本文档和选举项目结果的任何问题。",
+    "questionsText": "我们专业的 {appName} 团队很乐意回答您关于本文档和选举项目结果的任何问题。",
     "cryptoVerificationTitle": "密码学验证",
     "authorityKey": "授权密钥",
     "verified": "已验证",
@@ -443,13 +443,13 @@
     "e2eVerifiability": "端到端可验证性",
     "elgamalEncrypted": "ElGamal 加密",
     "contactSupport": "联系我们的支持团队",
-    "contactEmail": "邮箱：office.voteflow{'@'}gmail.com",
+    "contactEmail": "邮箱：{mailFrom}",
     "cryptoNote": "密码学说明：本次选举使用前端 ElGamal 同态加密和零知识证明 (ZKP) 来确保端到端 (E2E) 选票完整性。状态「已证明」表明数学证明确认所记录的选票与解密结果一致，且在传输过程中未被篡改。这不涉及本地客户端安全环境。",
-    "footerOrg": "VoteFlow — TU WIEN 项目",
+    "footerOrg": "{appName} — TU WIEN 项目",
     "footerAddress1": "Karlsplatz 13",
     "footerAddress2": "1040 维也纳，奥地利",
     "footerUrl": "https://vote.setman.at/",
-    "footerMail": "邮件：office.voteflow{'@'}gmail.com",
+    "footerMail": "邮件：{mailFrom}",
     "page": "第 {number} 页",
     "startTime": "开始时间：",
     "endTime": "结束时间：",

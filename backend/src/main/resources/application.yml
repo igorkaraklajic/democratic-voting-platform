@@ -40,10 +40,25 @@ spring:
     properties.mail.smtp:
       auth: ${SPRING_MAIL_SMTP_AUTH:true}
       starttls.enable: ${SPRING_MAIL_STARTTLS:true}
+      #from: the central sender/contact address of all outgoing mails
+      from: ${MAIL_FROM_ADDRESS}
+      #fromName: the name of the sender (No-Reply)
+      fromName: ${SPRING_MAIL_FROM_NAME}
 
 app:
-  frontend-url: ${FRONTEND_URL:http://localhost:8080}
-
+  # Application/brand name shown in mails and other generated content.
+  name: ${APP_NAME:VoteFlow}
+  frontend-url: ${FRONTEND_URL:https://daylong-scaling-marigold.ngrok-free.dev}
+# Database-backed outgoing mail queue. Mails are buffered in the `mail_queue` table and dispatched
+# by a scheduled worker at a throttled rate instead of being sent all at once.
+mail:
+  queue:
+    # Maximum mails handed to the mail server per rolling minute.
+    rate-per-minute: ${MAIL_QUEUE_RATE_PER_MINUTE:100}
+    # Delivery attempts before a mail is marked FAILED and no longer retried.
+    max-attempts: ${MAIL_QUEUE_MAX_ATTEMPTS:3}
+    # How often the dispatcher drains the queue, in milliseconds.
+    poll-interval-ms: ${MAIL_QUEUE_POLL_INTERVAL_MS:5000}
 security:
   auth:
     header: Authorization
@@ -55,7 +70,7 @@ security:
     max-failed-attempts: 3
     lock-duration-seconds: 900
   jwt:
-    secret: ?E(H+MbQeThWmZq4t7w!z%C*F-J@NcRfUjXn2r5u8x/A?D(G+KbPdSgVkYp3s6v9
+    secret: ${JWT_SECRET_KEY}
     type: JWT
     issuer: secure-backend
     audience: secure-app
@@ -88,10 +103,7 @@ management:
       exposure:
         include:
           - health
-          - info
-          - shutdown
           - metrics
-          - env
   prometheus:
     metrics:
       export:
@@ -104,5 +116,18 @@ spring:
       on-cloud-platform: kubernetes
   lifecycle:
     timeout-per-shutdown-phase: 30s
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: your-email
+    password: your-password
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+    from: ${MAIL_FROM_ADDRESS}
+    fromName: ${SPRING_MAIL_FROM_NAME:No-Reply}
 server:
   shutdown: graceful

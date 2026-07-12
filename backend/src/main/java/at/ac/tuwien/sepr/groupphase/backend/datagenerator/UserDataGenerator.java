@@ -32,7 +32,7 @@ public class UserDataGenerator {
                              PasswordEncoder passwordEncoder,
                              PasswordValidator passwordValidator,
                              @Value("${dev-data.generated-user.email:admin@email.com}") String generatedUserEmail,
-                             @Value("${dev-data.generated-user.email:VoteFlowTeam}") String generatedUserName,
+                             @Value("${dev-data.generated-user.userName:VoteFlowTeam}") String generatedUserName,
                              @Value("${dev-data.generated-user.password:VoteFlow9!Safe}") String generatedUserPassword) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
